@@ -4,6 +4,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, usePage } from '@inertiajs/react';
 import Toast from '@/Components/Toast';
+import ReloadButton from '@/Components/shared/ReloadButton';
 import { confirmLogout } from '@/Helpers/logout';
 import {
     LayoutDashboard, ClipboardCheck, AlertTriangle, LogOut, Settings, Siren, BarChart3, X, Users, ChevronLeft, MoreHorizontal, FolderKanban, ShieldCheck,
@@ -69,6 +70,8 @@ export default function ReviewLayout({ title = 'Review', children }) {
                         <h1 className="truncate text-base font-bold leading-tight">{title}</h1>
                         <p className="text-[10px] font-semibold uppercase leading-none tracking-wider text-brand-400">{roleName}</p>
                     </div>
+                    <ReloadButton confirm={!isTopLevel} />
+
                     <Link
                         href="/profile"
                         className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-500 text-sm font-bold text-ink-900"

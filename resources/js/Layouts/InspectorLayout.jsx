@@ -6,6 +6,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, usePage } from '@inertiajs/react';
 import Toast from '@/Components/Toast';
+import ReloadButton from '@/Components/shared/ReloadButton';
 import {
     LayoutDashboard,
     Settings,
@@ -108,6 +109,8 @@ export default function InspectorLayout({ children, user }) {
                             Inspector
                         </p>
                     </div>
+
+                    <ReloadButton confirm={!isTopLevel} />
 
                     <Link
                         href="/profile"

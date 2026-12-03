@@ -17,6 +17,7 @@ import AttendancePanel from './Components/AttendancePanel';
 import StaffSelfService from './Components/StaffSelfService';
 import PerformancePanel from './Components/PerformancePanel';
 import { completeness, isNewThisWeek, isActiveStatus, isPendingStatus } from './Components/staffUtils';
+import ReloadButton from '@/Components/shared/ReloadButton';
 
 const SORTS = [
     { key: 'newest', label: 'Newest first' },
@@ -282,8 +283,9 @@ export default function CompanyDetails({
             <div className="min-h-screen bg-gray-100 pb-28">
                 {/* Top bar */}
                 <header className="sticky top-0 z-40 bg-ink-900 text-white shadow-md">
-                    <div className="mx-auto max-w-7xl px-4 py-1 sm:px-6 lg:px-8">
-                        <img src="/images/sbc-header.png" alt="Safety Buddy - CMERI" className="h-14 w-auto max-w-full object-contain" />
+                    <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-1 sm:px-6 lg:px-8">
+                        <img src="/images/sbc-header.png" alt="Safety Buddy - CMERI" className="h-14 w-auto min-w-0 object-contain" />
+                        <ReloadButton />
                     </div>
                 </header>
 

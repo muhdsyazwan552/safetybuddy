@@ -14,7 +14,7 @@ export function subconLinks(token, leaderKey) {
     };
 }
 
-function LinkRow({ icon: Icon, tone, title, hint, url, companyName, warn }) {
+function LinkRow({ icon: Icon, tone, title, hint, url, companyName, role, warn }) {
     const [copied, setCopied] = useState(false);
 
     const copy = async () => {
@@ -35,7 +35,7 @@ function LinkRow({ icon: Icon, tone, title, hint, url, companyName, warn }) {
         setTimeout(() => setCopied(false), 2000);
     };
 
-    const message = `Register as staff of ${companyName} (Safety Buddy):\n${url}`;
+    const message = `Register as ${role} of ${companyName} (Safety Buddy):\n${url}`;
     const canShare = typeof navigator !== 'undefined' && !!navigator.share;
 
     return (
@@ -79,7 +79,7 @@ function LinkRow({ icon: Icon, tone, title, hint, url, companyName, warn }) {
                     <MessageCircle className="h-4 w-4" /> WhatsApp
                 </a>
                 <a
-                    href={`mailto:?subject=${encodeURIComponent(`Staff registration – ${companyName}`)}&body=${encodeURIComponent(message)}`}
+                    href={`mailto:?subject=${encodeURIComponent(`${role} registration – ${companyName}`)}&body=${encodeURIComponent(message)}`}
                     className="inline-flex items-center gap-1.5 rounded-lg bg-sky-50 px-3 py-1.5 text-xs font-bold text-sky-700 hover:bg-sky-100"
                 >
                     <Mail className="h-4 w-4" /> Email
@@ -87,7 +87,7 @@ function LinkRow({ icon: Icon, tone, title, hint, url, companyName, warn }) {
                 {canShare && (
                     <button
                         type="button"
-                        onClick={() => navigator.share({ title: `${companyName} staff registration`, text: message, url }).catch(() => {})}
+                        onClick={() => navigator.share({ title: `${companyName} ${role} registration`, text: message, url }).catch(() => {})}
                         className="inline-flex items-center gap-1.5 rounded-lg bg-gray-100 px-3 py-1.5 text-xs font-bold text-gray-700 hover:bg-gray-200"
                     >
                         <Share2 className="h-4 w-4" /> Share…
@@ -164,6 +164,7 @@ export default function ShareSubconLink({ company, open, onClose }) {
                             <LinkRow
                                 icon={UserPlus}
                                 tone="bg-brand-100 text-brand-900"
+                                role="Staff"
                                 title="Staff registration link"
                                 hint="Workers can add themselves to the company."
                                 url={links.staff}
@@ -174,6 +175,7 @@ export default function ShareSubconLink({ company, open, onClose }) {
                                 <LinkRow
                                     icon={ShieldAlert}
                                     tone="bg-amber-100 text-amber-700"
+                                    role="Contractor Representative"
                                     title="Leader link"
                                     hint="Register, edit and remove staff for this company."
                                     url={links.leader}

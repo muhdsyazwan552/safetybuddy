@@ -5,6 +5,7 @@ import React from 'react';
 import { Head } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
 import Toast from '@/Components/Toast';
+import ReloadButton from '@/Components/shared/ReloadButton';
 import CaseCard from '@/Components/shared/CaseCard';
 import ReviewProgress from '@/Components/shared/ReviewProgress';
 import { ReplyBox } from './Components/CasesPanel';
@@ -22,10 +23,11 @@ export default function CaseDetail({ company, item, public_token, leader_key }) 
                         <BackLink href={`/subcon/${public_token}/leader/${leader_key}`} className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10" aria-label="Back">
                             <ArrowLeft className="h-5 w-5" />
                         </BackLink>
-                        <div className="min-w-0 leading-tight">
+                        <div className="min-w-0 flex-1 leading-tight">
                             <p className="truncate text-[15px] font-extrabold">{item.series_code || `${kind} #${item.id}`}</p>
                             <p className="truncate text-[11px] font-semibold text-brand-400">{company.name}{company.code ? ` · ${company.code}` : ''}</p>
                         </div>
+                        <ReloadButton confirm />
                     </div>
                 </header>
 
