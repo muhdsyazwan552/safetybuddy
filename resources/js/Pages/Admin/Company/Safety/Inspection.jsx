@@ -113,7 +113,7 @@ const Inspection = ({
   };
 
   const handlePhotoUpload = (e, id) => {
-    const files = validFiles(e.target.files, { maxMB: 5, title: 'Photo not accepted' }, e.target);
+    const files = validFiles(e.target.files, { maxMB: 10, title: 'Photo not accepted' }, e.target);
     if (!files.length) return;
     updateInspectionItem(id, 'photos', [...(inspectionItems.find(item => item.id === id).photos || []), ...files]);
   };
@@ -665,7 +665,7 @@ const Inspection = ({
                               <div className="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center hover:border-green-400 transition-colors">
                                 <input
                                   type="file"
-                                  accept="image/jpeg,image/png"
+                                  accept="image/*,.heic,.heif"
                                   multiple
                                   onChange={(e) => handlePhotoUpload(e, item.id)}
                                   className="hidden"

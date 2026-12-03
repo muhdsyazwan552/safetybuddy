@@ -304,10 +304,10 @@ function TrainingProviderApply({ application, plan, canPurchase, hasActiveSafety
         <label htmlFor="registration-document" className="mt-2 flex cursor-pointer flex-col items-center gap-1 rounded-2xl border-2 border-dashed border-ink-200 bg-white p-6 text-center text-sm text-ink-500 hover:border-brand-400">
           <Upload className="h-6 w-6 text-ink-400" />
           <span><strong className="text-ink-900">Click to upload</strong> or drag and drop file</span>
-          <span className="text-xs">PDF, JPG or PNG (Max. 5 MB)</span>
+          <span className="text-xs">Photo or PDF (Max. 10 MB)</span>
           {form.data.registration_document && <span className="mt-1 font-semibold text-brand-800">{form.data.registration_document.name}</span>}
         </label>
-        <input id="registration-document" type="file" accept=".pdf,.png,.jpg,.jpeg" className="sr-only" onChange={event => form.setData('registration_document', validFiles(event.target.files, { maxMB: 5, pdf: true, title: 'Document not accepted' }, event.target)[0] ?? null)} />
+        <input id="registration-document" type="file" accept="image/*,.heic,.heif,application/pdf,.pdf" className="sr-only" onChange={event => form.setData('registration_document', validFiles(event.target.files, { maxMB: 10, pdf: true, title: 'Document not accepted' }, event.target)[0] ?? null)} />
         {form.errors.registration_document && <p className="mt-2 text-sm text-rose-600">{form.errors.registration_document}</p>}
       </div>
       <button disabled={!canPurchase || form.processing} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand-400 px-6 py-3 font-black text-ink-950 transition hover:bg-brand-300 disabled:cursor-not-allowed disabled:opacity-50">{form.processing ? 'Submitting…' : 'Submit Registration'} <ArrowRight className="h-4 w-4" /></button>

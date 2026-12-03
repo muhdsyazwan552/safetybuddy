@@ -428,8 +428,8 @@ const Toolbox = ({ title, projects = [], toolboxTopics, toolboxTalks: talksFromL
                           <div className="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center hover:border-blue-400 transition-colors duration-200">
                             <input
                               type="file"
-                              accept="image/jpeg,image/png"
-                              onChange={(e) => setData('attendance_photo', validFiles(e.target.files, { maxMB: 5, title: 'Photo not accepted' }, e.target)[0] ?? null)}
+                              accept="image/*,.heic,.heif"
+                              onChange={(e) => setData('attendance_photo', validFiles(e.target.files, { maxMB: 10, title: 'Photo not accepted' }, e.target)[0] ?? null)}
                               className="hidden"
                               id="attendance-photo"
                             />
@@ -446,8 +446,8 @@ const Toolbox = ({ title, projects = [], toolboxTopics, toolboxTalks: talksFromL
                           <div className="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center hover:border-blue-400 transition-colors duration-200">
                             <input
                               type="file"
-                              accept="image/jpeg,image/png"
-                              onChange={(e) => setData('group_photo', validFiles(e.target.files, { maxMB: 5, title: 'Photo not accepted' }, e.target)[0] ?? null)}
+                              accept="image/*,.heic,.heif"
+                              onChange={(e) => setData('group_photo', validFiles(e.target.files, { maxMB: 10, title: 'Photo not accepted' }, e.target)[0] ?? null)}
                               className="hidden"
                               id="group-photo"
                             />

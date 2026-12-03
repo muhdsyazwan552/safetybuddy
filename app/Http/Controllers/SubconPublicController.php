@@ -181,7 +181,7 @@ class SubconPublicController extends Controller
             'passport_topics.*' => 'integer',
             'cert_title' => 'nullable|required_with:cert_file|string|max:255',
             'cert_expiry' => 'nullable|date',
-            'cert_file' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'cert_file' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
         ], [
             'passport_topics.required' => 'Tick every Safety Passport item before registering.',
             'cert_title.required_with' => 'Give the certification a name.',

@@ -82,11 +82,11 @@ class CompanyLogoUploadTest extends TestCase
         Storage::disk('public')->assertMissing($legacy);
     }
 
-    public function test_company_logo_must_be_an_allowed_image_under_two_megabytes(): void
+    public function test_company_logo_must_be_an_allowed_image_under_ten_megabytes(): void
     {
         $this->actingAs(User::findOrFail(1))->post(route('company.details.logo'), ['logo' => UploadedFile::fake()->create('notes.txt', 1)])
             ->assertSessionHasErrors('logo');
-        $this->actingAs(User::findOrFail(1))->post(route('company.details.logo'), ['logo' => UploadedFile::fake()->image('large.png')->size(3000)])
+        $this->actingAs(User::findOrFail(1))->post(route('company.details.logo'), ['logo' => UploadedFile::fake()->image('large.png')->size(11000)])
             ->assertSessionHasErrors('logo');
         $this->assertNull(DB::table('company')->where('id', 2)->value('logo_path'));
     }

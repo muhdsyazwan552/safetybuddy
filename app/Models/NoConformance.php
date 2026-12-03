@@ -33,6 +33,7 @@ class NoConformance extends Model
         'comment',
         'subcon_response',
         'response_photo',
+        'response_photos',
         'responded_at',
         'responded_by',
         'return_reason',
@@ -42,6 +43,7 @@ class NoConformance extends Model
         'date_open' => 'date',
         'date_close' => 'date',
         'responded_at' => 'datetime',
+        'response_photos' => 'array',
     ];
 
     public function inspection()

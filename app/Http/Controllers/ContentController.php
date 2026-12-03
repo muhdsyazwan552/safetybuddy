@@ -626,7 +626,7 @@ class ContentController extends Controller
 
                     // ── Impact & Recording ─────────────────────────────────────
                     'lti_man_hours_lost'     => $inc->lti_man_hours_lost,
-                    'attachment_upload'      => UploadedAssets::url($inc->attachment_upload),
+                    'attachments'            => array_values(array_filter(UploadedAssets::photoUrls($inc->attachment_upload))),
 
                     // ── Status ─────────────────────────────────────────────────
                     'status'                 => $inc->status, // 'open' | 'in progress' | 'closed'

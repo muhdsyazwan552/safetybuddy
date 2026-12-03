@@ -1,5 +1,6 @@
 import BackLink from '@/Components/shared/BackLink';
 import { validFiles } from '@/Helpers/fileCheck';
+import { showAlert } from '@/Helpers/alert';
 import React, { useState, useEffect } from 'react';
 import { Head, useForm } from '@inertiajs/react';
 import AppLayout from '@/Pages/Admin/Company/Safety/Layout';
@@ -78,12 +79,38 @@ const steps = [
   { label: 'Impact' },
 ];
 
+const MAX_ATTACHMENTS = 5;
+
+// Mandatory fields per step; mirrors the rules in IncidentController@store
+const requiredFields = [
+  {
+    incident_date: 'Please enter the date of the incident.',
+    company_id: 'Company is required.',
+    project_id: 'Please select the project / site.',
+    location: 'Please enter the location.',
+    responsible_by: 'Please select the responsible person.',
+  },
+  { incident_id: 'Please select the incident type.' },
+  {
+    incident_description: 'Please describe the incident.',
+    immediate_cause: 'Please select the immediate cause.',
+  },
+  { immediate_action: 'Please select the immediate action taken.' },
+  {},
+];
+
+const missingFields = (step, data) => Object.fromEntries(
+  Object.entries(requiredFields[step]).filter(([field]) => !String(data[field] ?? '').trim())
+);
+
 // ─── Main Component ─────────────────────────────────────────────────────────
 
 const IncidentCreate = ({
   title = 'Report Incident',
   portal = 'admin',
   selfStaffId = null,
+  attachmentMaxKb = 10240,
+  attachmentTotalKb = 51200,
   endpoints = { store: '/incident', assignments: '/incident/project-assignments/', staff: '/incident/subcon-staff/', back: '/incident-statistic' },
   userCompanyId,
   projects = [],
@@ -100,10 +127,13 @@ const IncidentCreate = ({
   const [isLoadingAssignments, setIsLoadingAssignments] = useState(false);
   const [subconStaff, setSubconStaff] = useState([]);
   const [isLoadingStaff, setIsLoadingStaff] = useState(false);
+  const asSize = (kb) => (kb >= 1024 ? `${Number((kb / 1024).toFixed(1))} MB` : `${kb} KB`);
+  const attachmentLimit = asSize(attachmentMaxKb);
+  const totalLimit = asSize(attachmentTotalKb);
   const isInspector = portal === 'inspector';
   const Layout = isInspector ? InspectorLayout : AppLayout;
 
-  const { data, setData, post, processing, errors, reset } = useForm({
+  const { data, setData, post, processing, errors, setError, clearErrors, reset } = useForm({
     // Basic Information
     incident_date: '',
     company_id: userCompanyId || '', // Auto-set from auth user's company
@@ -127,7 +157,7 @@ const IncidentCreate = ({
     incident_description: '',
     immediate_cause: '',
     underlying_cause: '',
-    attachment_upload: null,
+    attachments: [],
 
     // Follow-up & Actions
     immediate_action: '',
@@ -164,6 +194,7 @@ const IncidentCreate = ({
           setData('subcon_company_id', '');
           setData('responsible_by', selfStaffId ? String(selfStaffId) : '');
           setData('review_by', '');
+          if (selfStaffId) clearErrors('responsible_by');
           setIsLoadingAssignments(false);
         })
         .catch(err => {
@@ -194,17 +225,87 @@ const IncidentCreate = ({
   const toggleInvolved = (id) =>
     setData('staff_ids', data.staff_ids.includes(id) ? data.staff_ids.filter(x => x !== id) : [...data.staff_ids, id]);
 
-  const selectedType = incidentTypes.find(t => String(t.id) === String(data.incident_id));
 
+  const isLastStep = currentStep === steps.length - 1;
+
+  const clearAttachmentErrors = () =>
+    clearErrors(...Object.keys(errors).filter(key => key.startsWith('attachments')), 'attachments');
+  const attachmentError = Object.entries(errors).find(([key]) => key.startsWith('attachments'))?.[1];
+
+  // Adds the picked files to those already chosen, within the count and total size limits
+  const addAttachments = (e) => {
+    const picked = validFiles(e.target.files, { maxMB: attachmentMaxKb / 1024, pdf: true, title: 'Attachment not accepted' });
+    e.target.value = ''; // so a removed file can be picked again
+    const files = [...data.attachments];
+    let total = files.reduce((sum, file) => sum + file.size, 0);
+    const skipped = [];
+    picked.forEach((file) => {
+      if (files.length >= MAX_ATTACHMENTS || total + file.size > attachmentTotalKb * 1024) {
+        skipped.push(file.name);
+        return;
+      }
+      files.push(file);
+      total += file.size;
+    });
+    if (skipped.length) {
+      showAlert.warning(`Not added: ${skipped.join(', ')}. You can attach up to ${MAX_ATTACHMENTS} files, ${totalLimit} in total.`, 'Attachment limit reached');
+    }
+    clearAttachmentErrors();
+    setData('attachments', files);
+  };
+
+  const removeAttachment = (index) => {
+    clearAttachmentErrors();
+    setData('attachments', data.attachments.filter((_, i) => i !== index));
+  };
+
+  // Updates a field and drops its error message
+  const change = (field) => (e) => {
+    setData(field, e.target.value);
+    clearErrors(field);
+  };
+
+  // Shows the messages for a step's missing fields; true when nothing is missing
+  const validateStep = (step) => {
+    const missing = missingFields(step, data);
+    clearErrors(...Object.keys(requiredFields[step]));
+    if (Object.keys(missing).length === 0) return true;
+    setError(missing);
+    return false;
+  };
+
+  // Only the Submit button on the last page sends the report
   const handleSubmit = (e) => {
-    e.preventDefault();
+    // detail > 1: second click of a double-click on "Continue" landing on "Submit"
+    if (!isLastStep || processing || e.detail > 1) return;
+
+    const invalidStep = steps.findIndex((_, i) => !validateStep(i));
+    if (invalidStep !== -1) {
+      setCurrentStep(invalidStep);
+      return;
+    }
+
     post(endpoints.store, {
       forceFormData: true,
       onSuccess: () => reset(),
+      onError: (submissionErrors) => {
+        // Go back to the first step that has a rejected field
+        const fieldSteps = [
+          ['incident_date', 'company_id', 'project_id', 'subcon_company_id', 'location', 'responsible_by'],
+          ['incident_id', 'injury_id', 'body_part'],
+          ['staff_ids', 'incident_description', 'immediate_cause', 'underlying_cause', 'attachments'],
+          ['immediate_action', 'corrective'],
+        ];
+        const rejected = Object.keys(submissionErrors).map(key => key.split('.')[0]);
+        const step = fieldSteps.findIndex(fields => fields.some(field => rejected.includes(field)));
+        if (step !== -1) setCurrentStep(step);
+      },
     });
   };
 
-  const goNext = () => setCurrentStep(s => Math.min(s + 1, steps.length - 1));
+  const goNext = () => {
+    if (validateStep(currentStep)) setCurrentStep(s => Math.min(s + 1, steps.length - 1));
+  };
   const goPrev = () => setCurrentStep(s => Math.max(s - 1, 0));
 
   // ── Immediate cause options
@@ -281,6 +382,35 @@ const IncidentCreate = ({
     'Respiratory System', 'Skin', 'Multiple Body Parts', 'Other (Specify)',
   ];
 
+  // ── Summary shown on the last step: one group per earlier step
+  const nameOf = (list, id) => list.find(item => String(item.id) === String(id))?.name ?? '';
+  const summary = [
+    [
+      ['Date of Incident', data.incident_date && new Date(data.incident_date).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })],
+      ['Company', nameOf(companies, data.company_id)],
+      ['Project / Site Name', nameOf(projects, data.project_id)],
+      ['Contractor / Subcontractor', nameOf(filteredSubconCompanies, data.subcon_company_id)],
+      ['Location', data.location],
+      ['Responsible Person', nameOf(filteredStaffList, data.responsible_by)],
+    ],
+    [
+      ['Incident Type', nameOf(incidentTypes, data.incident_id)],
+      ['Injury Type', nameOf(injuryTypes, data.injury_id)],
+      ['Body Part Affected', data.body_part],
+    ],
+    [
+      ['Subcontractor staff involved', subconStaff.filter(p => data.staff_ids.includes(p.id)).map(p => p.name).join(', '), true],
+      ['Incident Description', data.incident_description, true],
+      ['Immediate Cause', data.immediate_cause],
+      ['Underlying Cause', data.underlying_cause],
+      ['Evidence / Photo Upload', data.attachments.map(file => file.name).join('\n'), true],
+    ],
+    [
+      ['Immediate Action Taken', data.immediate_action],
+      ['Corrective / Preventive Action', data.corrective],
+    ],
+  ];
+
   return (
     <Layout>
       <Head title={title} />
@@ -330,7 +460,8 @@ const IncidentCreate = ({
           ))}
         </nav>
 
-        <form onSubmit={handleSubmit} encType="multipart/form-data">
+        {/* Enter must never send the report, so native submission is always blocked */}
+        <form onSubmit={e => e.preventDefault()} noValidate>
 
           {/* ── STEP 0: Basic Information ───────────────────────────────── */}
           {currentStep === 0 && (
@@ -341,7 +472,7 @@ const IncidentCreate = ({
                   required
                   type="datetime-local"
                   value={data.incident_date}
-                  onChange={e => setData('incident_date', e.target.value)}
+                  onChange={change('incident_date')}
                   error={errors.incident_date}
                 />
 
@@ -349,7 +480,7 @@ const IncidentCreate = ({
                   label="Company"
                   required
                   value={data.company_id}
-                  onChange={e => setData('company_id', e.target.value)}
+                  onChange={change('company_id')}
                   error={errors.company_id}
                   disabled
                 >
@@ -362,7 +493,7 @@ const IncidentCreate = ({
                   label="Project / Site Name"
                   required
                   value={data.project_id}
-                  onChange={e => setData('project_id', e.target.value)}
+                  onChange={change('project_id')}
                   error={errors.project_id}
                 >
                   <option value="">Select Project</option>
@@ -374,7 +505,7 @@ const IncidentCreate = ({
                 <Select
                   label="Contractor / Subcontractor"
                   value={data.subcon_company_id}
-                  onChange={e => setData('subcon_company_id', e.target.value)}
+                  onChange={change('subcon_company_id')}
                   error={errors.subcon_company_id}
                   disabled={isLoadingAssignments || !data.project_id}
                 >
@@ -388,9 +519,10 @@ const IncidentCreate = ({
                   label="Location"
                   required
                   type="text"
+                  maxLength={255}
                   placeholder="e.g. Kuching, Level 3 Site Office"
                   value={data.location}
-                  onChange={e => setData('location', e.target.value)}
+                  onChange={change('location')}
                   error={errors.location}
                 />
 
@@ -398,7 +530,7 @@ const IncidentCreate = ({
                   label="Responsible Person"
                   required
                   value={data.responsible_by}
-                  onChange={e => setData('responsible_by', e.target.value)}
+                  onChange={change('responsible_by')}
                   error={errors.responsible_by}
                   disabled={isLoadingAssignments || !data.project_id || !!selfStaffId}
                 >
@@ -432,7 +564,7 @@ const IncidentCreate = ({
                   label="Incident Type"
                   required
                   value={data.incident_id}
-                  onChange={e => setData('incident_id', e.target.value)}
+                  onChange={change('incident_id')}
                   error={errors.incident_id}
                 >
                   <option value="">Select Incident Type</option>
@@ -444,7 +576,7 @@ const IncidentCreate = ({
                 <Select
                   label="Injury Type"
                   value={data.injury_id}
-                  onChange={e => setData('injury_id', e.target.value)}
+                  onChange={change('injury_id')}
                   error={errors.injury_id}
                 >
                   <option value="">Select Injury Type</option>
@@ -456,7 +588,7 @@ const IncidentCreate = ({
                 <Select
                   label="Body Part Affected"
                   value={data.body_part}
-                  onChange={e => setData('body_part', e.target.value)}
+                  onChange={change('body_part')}
                   error={errors.body_part}
                 >
                   <option value="">Select Body Part</option>
@@ -510,7 +642,7 @@ const IncidentCreate = ({
                   required
                   placeholder="Provide a chronological description of the event..."
                   value={data.incident_description}
-                  onChange={e => setData('incident_description', e.target.value)}
+                  onChange={change('incident_description')}
                   error={errors.incident_description}
                 />
 
@@ -519,7 +651,7 @@ const IncidentCreate = ({
                     label="Immediate Cause"
                     required
                     value={data.immediate_cause}
-                    onChange={e => setData('immediate_cause', e.target.value)}
+                    onChange={change('immediate_cause')}
                     error={errors.immediate_cause}
                   >
                     <option value="">Select Immediate Cause</option>
@@ -529,7 +661,7 @@ const IncidentCreate = ({
                   <Select
                     label="Underlying Cause"
                     value={data.underlying_cause}
-                    onChange={e => setData('underlying_cause', e.target.value)}
+                    onChange={change('underlying_cause')}
                     error={errors.underlying_cause}
                   >
                     <option value="">Select Underlying Cause (Optional)</option>
@@ -537,7 +669,7 @@ const IncidentCreate = ({
                   </Select>
                 </div>
 
-                {/* Attachment */}
+                {/* Attachments */}
                 <div>
                   <Label>Evidence / Photo Upload</Label>
                   <label className="group flex flex-col items-center justify-center w-full h-36 border-2 border-dashed border-slate-200 rounded-xl cursor-pointer hover:border-blue-400 hover:bg-blue-50/50 transition-all">
@@ -547,19 +679,30 @@ const IncidentCreate = ({
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
                         </svg>
                       </div>
-                      <p className="text-sm font-semibold text-slate-600">
-                        {data.attachment_upload ? data.attachment_upload.name : 'Choose file or drag and drop'}
-                      </p>
-                      <p className="text-[11px] text-slate-400 mt-1 uppercase tracking-tighter font-bold">PDF, JPG, PNG (Max 10MB)</p>
+                      <p className="text-sm font-semibold text-slate-600">Choose files or take photos</p>
+                      <p className="text-[11px] text-slate-400 mt-1 uppercase tracking-tighter font-bold">Photos or PDF (Up to {MAX_ATTACHMENTS} files, {attachmentLimit} each, {totalLimit} in total)</p>
                     </div>
                     <input
                       type="file"
+                      multiple
                       className="hidden"
-                      accept=".pdf,.jpg,.jpeg,.png"
-                      onChange={e => setData('attachment_upload', validFiles(e.target.files, { maxMB: 10, pdf: true, title: 'Attachment not accepted' }, e.target)[0] ?? null)}
+                      accept="image/*,.heic,.heif,application/pdf,.pdf"
+                      onChange={addAttachments}
                     />
                   </label>
-                  <Error msg={errors.attachment_upload} />
+                  {data.attachments.length > 0 && (
+                    <ul className="mt-2 divide-y divide-slate-100 rounded-md border border-slate-200">
+                      {data.attachments.map((file, i) => (
+                        <li key={`${file.name}-${i}`} className="flex items-center justify-between gap-3 px-3 py-2">
+                          <span className="text-sm text-slate-700 break-all">{file.name}</span>
+                          <button type="button" className="text-xs font-semibold text-slate-600 underline" onClick={() => removeAttachment(i)}>
+                            Remove
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <Error msg={attachmentError} />
                 </div>
               </div>
             </Section>
@@ -573,7 +716,7 @@ const IncidentCreate = ({
                   label="Immediate Action Taken"
                   required
                   value={data.immediate_action}
-                  onChange={e => setData('immediate_action', e.target.value)}
+                  onChange={change('immediate_action')}
                   error={errors.immediate_action}
                 >
                   <option value="">Select Immediate Action</option>
@@ -583,7 +726,7 @@ const IncidentCreate = ({
                 <Select
                   label="Corrective / Preventive Action"
                   value={data.corrective}
-                  onChange={e => setData('corrective', e.target.value)}
+                  onChange={change('corrective')}
                   error={errors.corrective}
                 >
                   <option value="">Select Corrective Action</option>
@@ -609,26 +752,39 @@ const IncidentCreate = ({
               </div> */}
 
               {/* Summary review before submit */}
-              <div className="bg-slate-900 rounded-xl p-8 text-white shadow-xl">
-                <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-6 flex items-center gap-2">
-                  <div className="w-2 h-2 bg-blue-500 rounded-full" />
-                  Final Review Summary
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-y-8 gap-x-12">
-                  {[
-                    { label: 'Incident Date', val: data.incident_date },
-                    { label: 'Site Location', val: data.location },
-                    { label: 'Classification', val: selectedType?.name ?? data.incident_id },
-                    { label: 'Filing Status', val: data.status || 'Draft / Open' },
-                  ].map(f => (
-                    <div key={f.label} className="border-l border-slate-700 pl-4">
-                      <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest mb-1">{f.label}</p>
-                      <p className="text-sm font-medium text-slate-100">{f.val || 'Not Specified'}</p>
+              <div className="space-y-6">
+                <p className="text-sm text-slate-500">Check every detail below, then press Submit Report.</p>
+                {summary.map((group, step) => (
+                  <div key={steps[step].label} className="rounded-lg border border-slate-200 overflow-hidden">
+                    <div className="flex items-center justify-between gap-3 px-4 py-2.5 bg-slate-50 border-b border-slate-200">
+                      <h3 className="text-xs font-bold text-slate-600 uppercase tracking-widest">{steps[step].label}</h3>
+                      <button type="button" onClick={() => setCurrentStep(step)} className="text-xs font-bold text-blue-600 underline">
+                        Edit
+                      </button>
                     </div>
-                  ))}
-                </div>
+                    <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4">
+                      {group.map(([label, value, wide]) => (
+                        <div key={label} className={wide ? 'sm:col-span-2' : ''}>
+                          <dt className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mb-1">{label}</dt>
+                          <dd className={`text-sm whitespace-pre-wrap break-words ${value ? 'font-medium text-slate-800' : 'text-slate-400'}`}>
+                            {value || 'Not specified'}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
+                ))}
               </div>
             </Section>
+          )}
+
+          {Object.keys(errors).length > 0 && (
+            <div role="alert" className="mt-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+              <p className="font-bold">Please check the following before continuing:</p>
+              <ul className="mt-1 list-disc pl-5">
+                {Object.entries(errors).map(([field, msg]) => <li key={field}>{msg}</li>)}
+              </ul>
+            </div>
           )}
 
           {/* ── Navigation Buttons ──────────────────────────────────────── */}
@@ -648,8 +804,10 @@ const IncidentCreate = ({
               ))}
             </div>
 
-            {currentStep < steps.length - 1 ? (
+            {!isLastStep ? (
+              // distinct keys stop React reusing one DOM button for both actions
               <button
+                key="continue"
                 type="button"
                 onClick={goNext}
                 className="w-full sm:w-auto px-8 py-2.5 bg-ink-900 text-brand-400 rounded-lg text-sm font-bold hover:bg-ink-800 transition-all shadow-md uppercase tracking-wider"
@@ -658,7 +816,9 @@ const IncidentCreate = ({
               </button>
             ) : (
               <button
-                type="submit"
+                key="submit"
+                type="button"
+                onClick={handleSubmit}
                 disabled={processing}
                 className="w-full sm:w-auto px-8 py-2.5 bg-blue-600 text-white rounded-lg text-sm font-bold hover:bg-blue-700 transition-all shadow-lg shadow-blue-200 disabled:opacity-60 flex items-center justify-center gap-3 uppercase tracking-wider"
               >

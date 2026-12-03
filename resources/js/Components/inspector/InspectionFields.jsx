@@ -150,14 +150,14 @@ export default function InspectionFields({
                         <span className="text-[11px] font-bold">Add photo</span>
                         <input
                             type="file"
-                            accept="image/jpeg,image/png"
+                            accept="image/*,.heic,.heif"
                             multiple
                             className="hidden"
                             onChange={(e) => { onPickPhotos(e.target.files); e.target.value = ''; }}
                         />
                     </label>
                 </div>
-                <p className="mt-2 ml-1 text-[11px] text-gray-400">JPG / PNG, up to 5&nbsp;MB each.
+                <p className="mt-2 ml-1 text-[11px] text-gray-400">Any photo, up to 10&nbsp;MB each.
                     {newPhotos.length > 0 && newPhotos.every((p) => p.size != null) && (
                         <> New: {newPhotos.length} photo{newPhotos.length > 1 ? 's' : ''}, {formatBytes(newPhotos.reduce((t, p) => t + p.size, 0))} total.</>
                     )}

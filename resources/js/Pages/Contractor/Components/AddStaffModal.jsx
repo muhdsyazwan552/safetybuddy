@@ -186,7 +186,7 @@ export default function AddStaffModal({ isOpen, onClose, onSubmit, data, setData
                                     <input className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm" placeholder="Certificate name (e.g. Welding)" value={data.cert_title || ''} onChange={(e) => setData('cert_title', e.target.value)} />
                                     {errors.cert_title && <p className="text-xs font-medium text-red-500">{errors.cert_title}</p>}
                                     <DateInput  className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm" value={data.cert_expiry || ''} onChange={(e) => setData('cert_expiry', e.target.value)} aria-label="Expiry date" />
-                                    <input type="file" accept=".pdf,.jpg,.jpeg,.png" className="block w-full text-xs" onChange={(e) => setData('cert_file', validFiles(e.target.files, { maxMB: 5, pdf: true, title: 'Certificate not accepted' }, e.target)[0] || null)} />
+                                    <input type="file" accept="image/*,.heic,.heif,application/pdf,.pdf" className="block w-full text-xs" onChange={(e) => setData('cert_file', validFiles(e.target.files, { maxMB: 10, pdf: true, title: 'Certificate not accepted' }, e.target)[0] || null)} />
                                     {errors.cert_file && <p className="text-xs font-medium text-red-500">{errors.cert_file}</p>}
                                     <p className="text-[11px] text-gray-400">Status stays Pending until the Supervisor and Manager approve.</p>
                                 </div>

@@ -15,11 +15,28 @@ use App\Models\CompanyStaff;
 use App\Models\ProjectAssign;
 use Inertia\Inertia;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class IncidentController extends Controller
 {
+    /** Limit per file: 10 MB, or less when this server's PHP settings are lower. */
+    private function attachmentMaxKb(): int
+    {
+        return (int) floor(min(10 * 1024 * 1024, UploadedFile::getMaxFilesize(), $this->postFileBudget()) / 1024);
+    }
+
+    /** Room for all files of one request (PHP post_max_size). */
+    private function postFileBudget(): int
+    {
+        $postMaxBytes = ini_parse_quantity(ini_get('post_max_size'));
+        // Leave space for the other form fields and multipart headers.
+
+        return $postMaxBytes > 0 ? max(0, $postMaxBytes - 64 * 1024) : PHP_INT_MAX;
+    }
+
     // ─────────────────────────────────────────────────────────────────────────────
     // 1. CREATE  →  GET  /incident/create
     // ─────────────────────────────────────────────────────────────────────────────
@@ -64,6 +81,8 @@ class IncidentController extends Controller
                 'back'        => '/incident-statistic',
             ],
             'selfStaffId'     => ($this->reportsAsSelf() && $userStaff) ? $userStaff->id : null,
+            'attachmentMaxKb' => $this->attachmentMaxKb(),
+            'attachmentTotalKb' => (int) floor(min(5 * 10 * 1024 * 1024, $this->postFileBudget()) / 1024),
             'title'           => 'Report Incident',
             'userCompanyId'   => $companyId,
             'projects'        => $projects,
@@ -236,7 +255,7 @@ class IncidentController extends Controller
                 'reported_by' => optional($i->reportedBy)->name,
                 'responsible' => optional($i->responsibleBy)->name,
                 'reviewed_by' => optional($i->reviewedBy)->name,
-                'attachment' => $i->attachment_upload ? UploadedAssets::url($i->attachment_upload) : null,
+                'attachments' => array_values(array_filter(UploadedAssets::photoUrls($i->attachment_upload))),
                 'involved' => $i->involvedStaff->map(fn ($x) => ['id' => $x->id, 'name' => $x->name, 'role' => $x->role])->values(),
                 'responses' => $i->responses->map(fn ($r) => [
                     'id' => $r->id, 'type' => $r->type, 'message' => $r->message, 'by' => $r->staff_name,
@@ -284,7 +303,8 @@ class IncidentController extends Controller
             'incident_description' => ['required', 'string'],
             'immediate_cause'      => ['required', 'string', 'max:255'],
             'underlying_cause'     => ['nullable', 'string', 'max:255'],
-            'attachment_upload'    => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
+            'attachments'          => ['nullable', 'array', 'max:5'],
+            'attachments.*'        => ['file', 'mimes:pdf,jpg,jpeg,png', 'max:'.$this->attachmentMaxKb()],
             'immediate_action'     => ['required', 'string', 'max:255'],
             'corrective'           => ['nullable', 'string', 'max:255'],
             // 'manhours_lost'        => ['nullable', 'integer', 'min:0'],
@@ -293,7 +313,8 @@ class IncidentController extends Controller
         ]);
 
         $staffIds = $validated['staff_ids'] ?? [];
-        unset($validated['staff_ids']);
+        $files = array_values($validated['attachments'] ?? []);
+        unset($validated['staff_ids'], $validated['attachments']);
 
         // only staff that belong to the chosen subcontractor can be linked
         if (!empty($validated['subcon_company_id'])) {
@@ -316,22 +337,26 @@ class IncidentController extends Controller
         $validated['status']    = 'open';
         $validated['review_by'] = null;
 
-        $attachment = $request->hasFile('attachment_upload')
-            ? UploadedAssets::store($request->file('attachment_upload'), 'incidents/attachments')
-            : null;
-        $validated['attachment_upload'] = $attachment;
+        UploadedAssets::cleanupOnFailure(function ($upload) use ($validated, $staffIds, $files) {
+            try {
+                $paths = array_map(fn ($file) => $upload($file, 'incidents/attachments'), $files);
+                // one file is stored as a plain path (as before), several as a JSON list
+                $validated['attachment_upload'] = count($paths) > 1
+                    ? json_encode($paths, JSON_UNESCAPED_SLASHES)
+                    : ($paths[0] ?? null);
+            } catch (\Throwable $exception) {
+                report($exception);
 
-        try {
-            \Illuminate\Support\Facades\DB::transaction(function () use ($validated, $staffIds) {
+                throw ValidationException::withMessages([
+                    'attachments' => 'The attachments could not be saved. Please try uploading them again.',
+                ]);
+            }
+
+            DB::transaction(function () use ($validated, $staffIds) {
                 $incident = Incident::create($validated);
                 $incident->involvedStaff()->sync($staffIds);
             });
-        } catch (\Throwable $e) {
-            if ($attachment) {
-                UploadedAssets::delete($attachment);
-            }
-            throw $e;
-        }
+        });
 
         if ($request->routeIs('inspector.*')) {
             return redirect('/inspector/incidents')->with('success', 'Incident report submitted successfully.');

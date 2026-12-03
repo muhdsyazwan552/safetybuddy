@@ -80,9 +80,9 @@ function MachineryModal({ open, onClose, machine, staffs, publicToken, leaderKey
                         <label className="flex cursor-pointer items-center gap-3 rounded-2xl border-2 border-dashed border-gray-300 bg-gray-50 px-4 py-3 text-sm text-gray-600 transition hover:border-brand-500">
                             <FileUp className="h-5 w-5 shrink-0 text-gray-400" />
                             <span className="min-w-0 flex-1 truncate">
-                                {form.data.cf_file ? form.data.cf_file.name : machine?.cf_attached && !form.data.remove_cf_file ? 'CF attached – tap to replace' : 'Upload PDF or photo (max 5 MB)'}
+                                {form.data.cf_file ? form.data.cf_file.name : machine?.cf_attached && !form.data.remove_cf_file ? 'CF attached – tap to replace' : 'Upload PDF or photo (max 10 MB)'}
                             </span>
-                            <input type="file" accept=".pdf,image/jpeg,image/png" className="hidden" onChange={(e) => form.setData('cf_file', validFiles(e.target.files, { maxMB: 5, pdf: true, title: 'File not accepted' }, e.target)[0] || null)} />
+                            <input type="file" accept="image/*,.heic,.heif,application/pdf,.pdf" className="hidden" onChange={(e) => form.setData('cf_file', validFiles(e.target.files, { maxMB: 10, pdf: true, title: 'File not accepted' }, e.target)[0] || null)} />
                         </label>
                         {machine?.cf_attached && !form.data.cf_file && (
                             <label className="mt-2 flex items-center gap-2 text-xs font-semibold text-gray-500">

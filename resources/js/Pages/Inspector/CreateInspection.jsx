@@ -67,9 +67,9 @@ export default function CreateInspection({ projects = [], categories = [], evalu
         const okType = (f) => /^image\/(jpeg|png)$/.test(f.type);
         const badType = picked.filter((f) => !okType(f));
         const all = picked.filter(okType);
-        const files = all.filter((f) => f.size <= 5 * 1024 * 1024);
-        const big = all.filter((f) => f.size > 5 * 1024 * 1024);
-        if (big.length) setServerError(`Skipped (over 5 MB): ${big.map((f) => `${f.name} (${formatBytes(f.size)})`).join(', ')}`);
+        const files = all.filter((f) => f.size <= 10 * 1024 * 1024);
+        const big = all.filter((f) => f.size > 10 * 1024 * 1024);
+        if (big.length) setServerError(`Skipped (over 10 MB): ${big.map((f) => `${f.name} (${formatBytes(f.size)})`).join(', ')}`);
         if (badType.length) setServerError(`Only JPG, JPEG or PNG photos are allowed. Not added: ${badType.map((f) => f.name).join(', ')}`);
         const previews = files.map((f) => URL.createObjectURL(f));
         setItems((all) => all.map((it, i) => (i === step ? { ...it, photos: [...it.photos, ...files], previews: [...it.previews, ...previews] } : it)));

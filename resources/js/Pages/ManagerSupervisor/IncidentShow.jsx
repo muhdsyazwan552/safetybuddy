@@ -88,7 +88,6 @@ function ResponsePanel({ i, can_review, can_approve, can_reopen }) {
 // The page content, shared with the inspector's read-only incident page
 export function IncidentDetail({ incident: i, canReview = false, canApprove = false, canReopen = false, backHref = '/review/incidents' }) {
     const tone = incidentTone(i.status);
-    const isImage = isImageUrl(i.attachment);
 
     return (
             <div className="mx-auto max-w-3xl space-y-5 px-4 pb-10 pt-5">
@@ -146,17 +145,19 @@ export function IncidentDetail({ incident: i, canReview = false, canApprove = fa
 
                 <ResponsePanel i={i} can_review={canReview} can_approve={canApprove} can_reopen={canReopen} />
 
-                {i.attachment && (
+                {i.attachments.length > 0 && (
                     <SectionCard title="Evidence" icon={ShieldAlert}>
-                        {isImage ? (
-                            <ImageViewer src={i.attachment} label="Evidence" className="block overflow-hidden rounded-2xl border border-gray-200">
-                                <img src={i.attachment} alt="Evidence" className="w-full object-cover" />
-                            </ImageViewer>
-                        ) : (
-                            <a href={i.attachment} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl bg-ink-900 px-4 py-2.5 text-sm font-bold text-brand-400">
-                                <FileText className="h-4 w-4" /> Open attachment
-                            </a>
-                        )}
+                        <div className="space-y-3">
+                            {i.attachments.map((src, n) => (isImageUrl(src) ? (
+                                <ImageViewer key={src} src={src} label={`Evidence ${n + 1}`} className="block overflow-hidden rounded-2xl border border-gray-200">
+                                    <img src={src} alt={`Evidence ${n + 1}`} className="w-full object-cover" />
+                                </ImageViewer>
+                            ) : (
+                                <a key={src} href={src} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl bg-ink-900 px-4 py-2.5 text-sm font-bold text-brand-400">
+                                    <FileText className="h-4 w-4" /> Open attachment {n + 1}
+                                </a>
+                            )))}
+                        </div>
                     </SectionCard>
                 )}
             </div>

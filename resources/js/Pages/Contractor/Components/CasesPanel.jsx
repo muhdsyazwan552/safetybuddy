@@ -1,18 +1,35 @@
 // NC / CC cases raised against the company - the leader gives the reason / corrective action.
 import { caseStateOf } from '@/Components/shared/caseState';
 import { validFiles } from '@/Helpers/fileCheck';
-import React, { useState } from 'react';
+import { showAlert } from '@/Helpers/alert';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useForm } from '@inertiajs/react';
-import { ChevronRight, Loader2, Send, ShieldCheck, AlertTriangle, MessageSquareWarning } from 'lucide-react';
+import { ChevronRight, Loader2, Send, ShieldCheck, AlertTriangle, MessageSquareWarning, X } from 'lucide-react';
+
+const MAX_PHOTOS = 5;
 
 export function ReplyBox({ item, publicToken, leaderKey }) {
     const { data, setData, post, processing, errors } = useForm({
         response: item.subcon_response || '',
-        photo: null,
+        photos: [],
         leader_key: leaderKey,
     });
 
+    const previews = useMemo(() => data.photos.map((f) => URL.createObjectURL(f)), [data.photos]);
+    useEffect(() => () => previews.forEach((url) => URL.revokeObjectURL(url)), [previews]);
+    const photoError = errors.photos || Object.entries(errors).find(([key]) => key.startsWith('photos.'))?.[1];
+
     if (!['open', 'returned'].includes(item.state)) return null;
+
+    // each pick adds to the list; the input is cleared so it can be used again
+    const addPhotos = (event) => {
+        const picked = validFiles(event.target.files, { maxMB: 10, title: 'Photo not accepted' });
+        event.target.value = '';
+        if (data.photos.length + picked.length > MAX_PHOTOS) {
+            showAlert.warning(`You can attach up to ${MAX_PHOTOS} photos.`, 'Too many photos');
+        }
+        setData('photos', [...data.photos, ...picked].slice(0, MAX_PHOTOS));
+    };
 
     const send = (event) => {
         event.preventDefault();
@@ -39,23 +56,41 @@ export function ReplyBox({ item, publicToken, leaderKey }) {
                 {errors.response && <p role="alert" className="mt-1 text-sm text-red-700">{errors.response}</p>}
             </div>
             <div>
-                <label htmlFor="case-photo" className="mb-1.5 block text-sm font-semibold">Evidence photo *</label>
+                <label htmlFor="case-photo" className="mb-1.5 block text-sm font-semibold">Evidence photos *</label>
+                {previews.length > 0 && (
+                    <ul className="mb-2 flex flex-wrap gap-2">
+                        {previews.map((url, n) => (
+                            <li key={url} className="relative">
+                                <img src={url} alt={data.photos[n]?.name} className="h-20 w-20 rounded-xl border border-gray-200 object-cover" />
+                                <button
+                                    type="button"
+                                    aria-label={`Remove photo ${n + 1}`}
+                                    onClick={() => setData('photos', data.photos.filter((_, k) => k !== n))}
+                                    className="absolute -right-1.5 -top-1.5 rounded-full bg-ink-900 p-1 text-white"
+                                >
+                                    <X className="h-3 w-3" />
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
+                )}
                 <input
                     id="case-photo"
                     type="file"
-                    accept="image/jpeg,image/png"
-                    required
+                    multiple
+                    accept="image/*,.heic,.heif"
+                    disabled={data.photos.length >= MAX_PHOTOS}
                     aria-describedby="case-photo-help"
-                    aria-invalid={!!errors.photo}
-                    onChange={(e) => setData('photo', validFiles(e.target.files, { maxMB: 5, title: 'Photo not accepted' }, e.target)[0] ?? null)}
-                    className="block w-full rounded-xl border border-gray-300 p-2 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-gray-100 file:px-3 file:py-2 file:font-semibold"
+                    aria-invalid={!!photoError}
+                    onChange={addPhotos}
+                    className="block w-full rounded-xl border border-gray-300 p-2 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-gray-100 file:px-3 file:py-2 file:font-semibold disabled:opacity-40"
                 />
-                <p id="case-photo-help" className="mt-1 text-xs text-gray-600">JPG, JPEG or PNG, up to 5 MB.</p>
-                {errors.photo && <p role="alert" className="mt-1 text-sm text-red-700">{errors.photo}</p>}
+                <p id="case-photo-help" className="mt-1 text-xs text-gray-600">Up to {MAX_PHOTOS} photos ({data.photos.length} added). Any photo, 10 MB each.</p>
+                {photoError && <p role="alert" className="mt-1 text-sm text-red-700">{photoError}</p>}
             </div>
             <button
                 type="submit"
-                disabled={processing || data.response.trim().length < 5 || !data.photo}
+                disabled={processing || data.response.trim().length < 5 || data.photos.length === 0}
                 className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-ink-900 px-5 py-3 text-sm font-bold text-brand-400 disabled:opacity-40 sm:w-auto"
             >
                 {processing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}

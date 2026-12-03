@@ -91,14 +91,14 @@ export default function CertificationsSection({ staff, publicToken, leaderKey, i
                     <label className="flex cursor-pointer items-center justify-center gap-2 truncate rounded-xl border border-dashed border-gray-300 bg-white px-3 py-2.5 text-xs font-bold text-gray-600 hover:border-brand-500">
                         <Upload className="h-4 w-4 shrink-0" />
                         <span className="truncate">{form.data.file ? form.data.file.name : 'Choose file'}</span>
-                        <input ref={fileRef} type="file" accept=".pdf,image/jpeg,image/png" className="hidden" onChange={(e) => form.setData('file', validFiles(e.target.files, { maxMB: 5, pdf: true, title: 'Certificate not accepted' }, e.target)[0] || null)} />
+                        <input ref={fileRef} type="file" accept="image/*,.heic,.heif,application/pdf,.pdf" className="hidden" onChange={(e) => form.setData('file', validFiles(e.target.files, { maxMB: 10, pdf: true, title: 'Certificate not accepted' }, e.target)[0] || null)} />
                     </label>
                 </div>
                 {err.file && <p className="flex items-center gap-1 text-xs text-red-500"><AlertCircle className="h-3.5 w-3.5" />{err.file}</p>}
                 <button type="submit" disabled={form.processing || !form.data.title.trim() || !form.data.file} className="flex w-full items-center justify-center gap-2 rounded-xl bg-ink-900 py-2.5 text-sm font-bold text-brand-400 active:scale-95 transition disabled:opacity-40">
                     {form.processing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />} Upload
                 </button>
-                <p className="text-[11px] text-gray-400">PDF or image, up to 5 MB.</p>
+                <p className="text-[11px] text-gray-400">PDF or image, up to 10 MB.</p>
             </form>
         </div>
     );

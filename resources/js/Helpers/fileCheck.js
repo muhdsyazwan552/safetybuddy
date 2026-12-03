@@ -10,16 +10,16 @@ const size = (b) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.c
  * Validate files picked in a file input. Returns only the valid files and shows
  * one clear message listing every rejected file and why.
  *
- *   const [file] = validFiles(e.target.files, { maxMB: 5, pdf: true }, e.target);
+ *   const [file] = validFiles(e.target.files, { maxMB: 10, pdf: true }, e.target);
  *
- * opts.maxMB  – size limit per file (default 5)
+ * opts.maxMB  – size limit per file (default 10)
  * opts.pdf    – also accept PDF (default: JPG/JPEG/PNG only)
  * opts.title  – alert title
  * input       – the <input>; it is cleared when nothing valid was picked, so the
  *               same file can be re-selected after the user fixes it.
  */
 export function validFiles(fileList, opts = {}, input = null) {
-    const { maxMB = 5, pdf = false, title = 'File not accepted' } = opts;
+    const { maxMB = 10, pdf = false, title = 'File not accepted' } = opts;
     const files = Array.from(fileList || []);
     const accepted = [];
     const problems = [];
@@ -30,7 +30,8 @@ export function validFiles(fileList, opts = {}, input = null) {
         if (!isImage && !isPdf) {
             problems.push(`"${f.name}" is not allowed. Use ${pdf ? 'PDF, ' : ''}JPG, JPEG or PNG only.`);
         } else if (f.size > maxMB * 1048576) {
-            problems.push(`"${f.name}" is too large (${size(f.size)}). The maximum is ${maxMB} MB per file.`);
+            const limit = Number.isInteger(maxMB) ? `${maxMB} MB` : size(maxMB * 1048576);
+            problems.push(`"${f.name}" is too large (${size(f.size)}). The maximum is ${limit} per file.`);
         } else if (f.size === 0) {
             problems.push(`"${f.name}" is empty. Please choose a different file.`);
         } else {

@@ -1,4 +1,5 @@
 import ImageViewer from '@/Components/shared/ImageViewer';
+import ReplyPhotos from '@/Components/shared/ReplyPhotos';
 import BackLink from '@/Components/shared/BackLink';
 import React from 'react';
 import { Head, Link } from '@inertiajs/react';
@@ -119,11 +120,7 @@ export default function CaseShow({ item, inspector_view = false, user }) {
                                 />
                             </ul>
                         )}
-                        {item.response_photo && (
-                            <ImageViewer src={item.response_photo} label="Corrective action photo" className="mt-4 block w-fit">
-                                <img src={item.response_photo} alt="Corrective action photo" className="max-h-48 rounded-xl border border-gray-200 object-contain" />
-                            </ImageViewer>
-                        )}
+                        <ReplyPhotos photos={item.response_photos} className="mt-4" />
                         {!item.subcon_response && <p className="text-sm text-gray-500">No action submitted yet.</p>}
                 </SectionCard>
 

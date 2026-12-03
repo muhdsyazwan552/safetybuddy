@@ -650,7 +650,7 @@ class ReviewController extends Controller
                 'underlying_cause' => $i->underlying_cause,
                 'immediate_action' => $i->immediate_action,
                 'corrective' => $i->corrective,
-                'attachment' => $i->attachment_upload ? UploadedAssets::url($i->attachment_upload) : null,
+                'attachments' => array_values(array_filter(UploadedAssets::photoUrls($i->attachment_upload))),
                 'involved' => $i->involvedStaff->map(fn ($x) => ['id' => $x->id, 'name' => $x->name, 'role' => $x->role])->values(),
                 'reviewed_by' => optional($i->reviewedBy)->name,
                 'responses' => $i->responses->map(fn ($r) => [

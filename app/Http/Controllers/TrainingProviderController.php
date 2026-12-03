@@ -34,14 +34,14 @@ class TrainingProviderController extends Controller
             'registration_no' => ['required', 'string', 'max:100'],
             'owner_name' => ['required', 'string', 'max:150'],
             'email' => ['required', 'email', 'max:150'],
-            'registration_document' => ['required', 'file', 'mimes:pdf,png,jpg,jpeg', 'max:5120'],
+            'registration_document' => ['required', 'file', 'mimes:pdf,png,jpg,jpeg', 'max:10240'],
         ], [
             'company_name.required' => 'Please enter your registered company name.',
             'registration_no.required' => 'Please enter your company registration number.',
             'owner_name.required' => 'Please enter the owner\'s full name.',
             'email.required' => 'Please enter your email address.',
             'registration_document.required' => 'Please upload your company registration certificate.',
-            'registration_document.max' => 'The registration certificate must not be larger than 5 MB.',
+            'registration_document.max' => 'The registration certificate must not be larger than 10 MB.',
         ]);
 
         if (TrainingProviderApplication::where('company_id', $companyId)->whereIn('status', ['pending', 'approved'])->exists()) {

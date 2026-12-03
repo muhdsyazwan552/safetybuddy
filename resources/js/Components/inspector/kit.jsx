@@ -11,7 +11,7 @@ export const EVAL = {
 };
 export const EVAL_ORDER = ['good', 'poor', 'nonconformance', 'clientcomplaint'];
 
-export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 export function formatBytes(bytes = 0) {
     if (bytes < 1024) return `${bytes} B`;
     if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;

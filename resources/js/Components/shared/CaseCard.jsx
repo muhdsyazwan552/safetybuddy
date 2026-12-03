@@ -1,4 +1,5 @@
 import ImageViewer from '@/Components/shared/ImageViewer';
+import ReplyPhotos from '@/Components/shared/ReplyPhotos';
 // Shared card for a Non-conformance / Client complaint case.
 // Used by the subcontractor leader page and the Supervisor / Manager review portal.
 import React from 'react';
@@ -86,11 +87,7 @@ export default function CaseCard({ item, children, showReply = true, collapsible
                         {showReply && item.subcon_response && (
                             <Row label={`Subcontractor reply${item.responded_by ? ` · ${item.responded_by}` : ''}${item.responded_at ? ` · ${fmt(item.responded_at)}` : ''}`} stacked>
                                 {item.subcon_response}
-                                {item.response_photo && (
-                                    <ImageViewer src={item.response_photo} label="Corrective action photo" className="mt-2 block w-fit">
-                                        <img src={item.response_photo} alt="Corrective action photo" className="max-h-48 rounded-xl border border-gray-200 object-contain" />
-                                    </ImageViewer>
-                                )}
+                                <ReplyPhotos photos={item.response_photos} className="mt-2" />
                             </Row>
                         )}
                         {item.return_reason && (

@@ -34,5 +34,5 @@
 @foreach($i->responses as $r)<tr><td>{{ optional($r->created_at)->format('d M Y H:i') }}</td><td>{{ $r->staff_name }}@if($r->role_label)<br><span class="muted">{{ $r->role_label }}</span>@endif</td><td>{{ $r->type }}</td><td>{{ $r->message }}</td></tr>@endforeach
 </table>
 @endif
-@include('pdf._photos', ['list' => array_values(array_filter([$attachment])), 'heading' => 'Attachment'])
+@include('pdf._photos', ['list' => $attachments, 'heading' => 'Attachments'])
 @endsection

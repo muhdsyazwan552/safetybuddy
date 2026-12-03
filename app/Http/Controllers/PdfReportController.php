@@ -487,7 +487,7 @@ class PdfReportController extends Controller
 
         return $this->render('pdf.incident', [
             'i' => $i,
-            'attachment' => $this->image($i->attachment_upload),
+            'attachments' => $this->photos($i->attachment_upload),
         ] + $this->meta('Incident Report', $ref, optional($i->reviewedBy)->name, null, null, null), $ref);
     }
 

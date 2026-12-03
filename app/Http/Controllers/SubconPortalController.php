@@ -40,7 +40,7 @@ class SubconPortalController extends Controller
 
     private function fileRules(): array
     {
-        return ['file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'];
+        return ['file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'];
     }
 
     // ------------------------------------------------------------------ daily attendance
@@ -144,13 +144,14 @@ class SubconPortalController extends Controller
 
         $data = $request->validate([
             'response' => 'required|string|min:5|max:2000',
-            'photo' => 'required|mimes:jpg,jpeg,png|max:5120',
+            'photos' => 'required|array|min:1|max:5',
+            'photos.*' => 'file|mimes:jpg,jpeg,png|max:10240',
         ]);
 
-        $previousPhoto = UploadedAssets::cleanupOnFailure(function ($upload) use ($case, $data, $company) {
-            $photo = $upload($data['photo'], 'case-responses');
+        $previousPhotos = UploadedAssets::cleanupOnFailure(function ($upload) use ($case, $data, $company) {
+            $photos = array_values(array_map(fn ($file) => $upload($file, 'case-responses'), $data['photos']));
 
-            return DB::transaction(function () use ($case, $data, $company, $photo) {
+            return DB::transaction(function () use ($case, $data, $company, $photos) {
                 $current = $case->newQuery()->lockForUpdate()->findOrFail($case->id);
                 abort_if($current->status === 'closed', 422, 'This case is already closed.');
                 if ($current->subcon_response && !$current->return_reason) {
@@ -159,21 +160,22 @@ class SubconPortalController extends Controller
                     ]);
                 }
 
-                $previousPhoto = $current->response_photo;
+                $previousPhotos = $current->response_photos ?? [];
                 $current->update([
                     'subcon_response' => $data['response'],
-                    'response_photo' => $photo,
+                    'response_photo' => null,
+                    'response_photos' => $photos,
                     'responded_at' => now(),
                     'responded_by' => $company->name . ' (Leader)',
                     'return_reason' => null,
                 ]);
 
-                return $previousPhoto;
+                return $previousPhotos;
             });
         });
 
-        if ($previousPhoto) {
-            rescue(fn () => UploadedAssets::delete($previousPhoto));
+        foreach ($previousPhotos as $photo) {
+            rescue(fn () => UploadedAssets::delete($photo));
         }
 
         return back()->with('success', 'Your response was sent for review.');

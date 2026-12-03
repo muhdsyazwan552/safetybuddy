@@ -455,8 +455,8 @@ class DashboardController extends Controller
                 'attendees.*' => 'integer',
                 'categories' => 'required|array|min:1',
                 'categories.*' => 'integer|exists:toolbox_categories,id',
-                'img_group' => 'nullable|mimes:jpg,jpeg,png|max:5120',
-                'img_attendance' => 'nullable|mimes:jpg,jpeg,png|max:5120',
+                'img_group' => 'nullable|mimes:jpg,jpeg,png|max:10240',
+                'img_attendance' => 'nullable|mimes:jpg,jpeg,png|max:10240',
             ];
         } elseif ($toolbox) {
             // not conducted: attendance + Safety Passport sampling are still recorded
@@ -476,7 +476,7 @@ class DashboardController extends Controller
                 'inspections.*.location' => 'required|string|max:50',
                 'inspections.*.description' => 'required_unless:inspections.*.evaluation,good|nullable|string|max:255',
                 'inspections.*.photos' => 'required_unless:inspections.*.evaluation,good|array',
-                'inspections.*.photos.*' => 'mimes:jpg,jpeg,png|max:5120',
+                'inspections.*.photos.*' => 'mimes:jpg,jpeg,png|max:10240',
             ];
         }
         $request->validate($rules, [
@@ -644,7 +644,7 @@ class DashboardController extends Controller
                 'inspections.*.location' => 'required|string|max:50',
                 'inspections.*.description' => 'required_unless:inspections.*.evaluation,good|nullable|string|max:255',
                 'inspections.*.photos' => 'required_unless:inspections.*.evaluation,good|array',
-                'inspections.*.photos.*' => 'mimes:jpg,jpeg,png|max:5120',
+                'inspections.*.photos.*' => 'mimes:jpg,jpeg,png|max:10240',
             ]);
 
             $savedInspections = [];
@@ -845,7 +845,7 @@ class DashboardController extends Controller
     //         'location' => 'nullable|string|max:255',
     //         'inspectee_id' => 'nullable|exists:subcon_staff,id',
     //         'photos' => 'nullable|array',
-    //         'photos.*' => 'mimes:jpg,jpeg,png|max:2048',
+    //         'photos.*' => 'mimes:jpg,jpeg,png|max:10240',
     //     ]);
 
     //     $photoPaths = [];
@@ -943,7 +943,7 @@ class DashboardController extends Controller
             'location' => 'nullable|string|max:50',
             'inspectee_id' => 'nullable|exists:subcon_staff,id',
             'photos' => [\Illuminate\Validation\Rule::requiredIf($inspection->evaluation !== 'good' && count($existingPhotos) === 0), 'array'],
-            'photos.*' => 'mimes:jpg,jpeg,png|max:5120',
+            'photos.*' => 'mimes:jpg,jpeg,png|max:10240',
         ], ['evaluation.in' => 'The evaluation cannot be changed after the inspection is created.']);
 
         unset($validated['photos'], $validated['evaluation']);
@@ -1162,8 +1162,8 @@ class DashboardController extends Controller
                 $rules['attendees'] = 'required|array|min:1';
                 $rules['categories'] = 'required|array|min:1';
                 $rules['categories.*'] = 'integer|exists:toolbox_categories,id';
-                $rules['img_group'] = 'nullable|mimes:jpg,jpeg,png|max:5120';
-                $rules['img_attendance'] = 'nullable|mimes:jpg,jpeg,png|max:5120';
+                $rules['img_group'] = 'nullable|mimes:jpg,jpeg,png|max:10240';
+                $rules['img_attendance'] = 'nullable|mimes:jpg,jpeg,png|max:10240';
             }
 
             $validated = $request->validate($rules, [
@@ -1325,8 +1325,8 @@ class DashboardController extends Controller
             $rules['attendees'] = 'required|array|min:1';
             $rules['categories'] = 'required|array|min:1';
             $rules['categories.*'] = 'integer|exists:toolbox_categories,id';
-            $rules['img_group'] = 'nullable|mimes:jpg,jpeg,png|max:5120';
-            $rules['img_attendance'] = 'nullable|mimes:jpg,jpeg,png|max:5120';
+            $rules['img_group'] = 'nullable|mimes:jpg,jpeg,png|max:10240';
+            $rules['img_attendance'] = 'nullable|mimes:jpg,jpeg,png|max:10240';
         }
 
         $validated = $request->validate($rules, [

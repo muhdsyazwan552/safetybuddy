@@ -5,6 +5,7 @@ import { createInertiaApp } from '@inertiajs/react';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createRoot } from 'react-dom/client';
 import GlobalLoading, { installGlobalLoading } from '@/Components/GlobalLoading';
+import { installFilePreparation } from '@/Helpers/prepareFile';
 
 const appName = import.meta.env.VITE_APP_NAME || 'SAFETY BUDDY';
 
@@ -19,6 +20,7 @@ createInertiaApp({
         const root = createRoot(el);
 
         installGlobalLoading();
+        installFilePreparation();
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
         }
