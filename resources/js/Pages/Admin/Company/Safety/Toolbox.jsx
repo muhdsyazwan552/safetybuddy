@@ -132,7 +132,7 @@ const Toolbox = ({ title, projects = [], toolboxTopics, toolboxTalks: talksFromL
     }
 
     if (data.conducted === 'yes' && data.categories.length === 0) {
-      showAlert.warning('Select at least one toolbox category for this talk.', 'Category required');
+      showAlert.warning('Select at least one toolbox topic for this talk.', 'Topic required');
       return;
     }
 
@@ -319,7 +319,7 @@ const Toolbox = ({ title, projects = [], toolboxTopics, toolboxTalks: talksFromL
                           onChange={() => setData('conducted', 'no')}
                           className="h-4 w-4 text-gray-600 focus:ring-gray-500"
                         />
-                        <span className="ml-3 text-sm font-medium text-gray-700">No &ndash; Skip to Safety Passport Sampling.</span>
+                        <span className="ml-3 text-sm font-medium text-gray-700">No &ndash; Proceed to Safety Passport Sampling.</span>
                       </label>
                     </div>
                   </div>
@@ -330,7 +330,7 @@ const Toolbox = ({ title, projects = [], toolboxTopics, toolboxTalks: talksFromL
                         {/* Multi-select topic dropdown */}
                         <div className="col-span-2">
                           <div ref={dropdownRef} className="relative">
-                            <label className="block text-sm font-medium text-gray-700 mb-2">Category</label>
+                            <label className="block text-sm font-medium text-gray-700 mb-2">Toolbox Topic</label>
 
                             {/* Dropdown trigger */}
                             <button
@@ -340,8 +340,8 @@ const Toolbox = ({ title, projects = [], toolboxTopics, toolboxTalks: talksFromL
                             >
                               <span>
                                 {data.categories.length === 0
-                                  ? 'Select categories'
-                                  : `${data.categories.length} categor${data.categories.length !== 1 ? 'ies' : 'y'} selected`
+                                  ? 'Select toolbox topics'
+                                  : `${data.categories.length} topic${data.categories.length !== 1 ? 's' : ''} selected`
                                 }
                               </span>
                               <svg
@@ -472,6 +472,8 @@ const Toolbox = ({ title, projects = [], toolboxTopics, toolboxTalks: talksFromL
                       onChange={(ids) => setData('attendee_ids', ids)}
                       projectSelected={!!data.project_id}
                       error={errors.attendee_ids}
+                      title={data.conducted === 'yes' ? 'Who attended?' : '1. SP Sampling'}
+                      hint={data.conducted === 'yes' ? 'Tick the names of staff who attended the toolbox talk.' : 'Tick the names of staff selected for Safety Passport sampling.'}
                     />
                     {/* Safety Passport sampling per subcontractor (every talk) */}
                     <SpPerSubcon
@@ -598,7 +600,7 @@ const Toolbox = ({ title, projects = [], toolboxTopics, toolboxTalks: talksFromL
                   INSPECTION NAME
                 </th>
                 <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Category
+                  Toolbox Topic
                 </th>
                 <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   STATUS

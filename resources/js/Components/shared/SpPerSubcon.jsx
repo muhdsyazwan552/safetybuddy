@@ -38,7 +38,7 @@ export default function SpPerSubcon({ staff = [], attendees = [], value = {}, on
     return (
         <div className="rounded-2xl border border-gray-200 bg-white p-4">
             <h3 className="text-base font-extrabold text-gray-900">Safety Passport sampling</h3>
-            <p className="mb-3 text-xs text-gray-500">To verify that workers are registered under the project workforce and have acknowledged the Safety Passport rules through the Contractor Portal. Unregistered workers are considered to have unverified awareness and commitment to comply with project safety requirements.</p>
+            <p className="mb-3 text-xs text-gray-500">Check the sampled workers&rsquo; names against the system&rsquo;s list. Under Not Registered, enter the number of sampled workers whose names are not registered in the system. Enter 0 if all are registered.</p>
 
             <div className="space-y-3">
                 {groups.map((g) => {
@@ -66,7 +66,7 @@ export default function SpPerSubcon({ staff = [], attendees = [], value = {}, on
                                     />
                                 </label>
                                 <div>
-                                    <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">SP</p>
+                                    <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">Compliance Rate</p>
                                     <p className={`text-xl font-extrabold ${over ? 'text-gray-300' : 'text-ink-900'}`}>{over ? '-' : `${pct(g.sampled, n)}%`}</p>
                                 </div>
                             </div>

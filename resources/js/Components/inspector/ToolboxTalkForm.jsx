@@ -44,7 +44,7 @@ function PhotoPicker({ label, preview, existing, error, onPick, onClear, size })
 
 
 /** Tick the subcontractor staff who attended – their count is the total attendance. */
-function AttendeeSelect({ staff, contractors = [], value, onChange, error, projectSelected }) {
+function AttendeeSelect({ staff, contractors = [], value, onChange, error, projectSelected, hint, title = 'Who attended?' }) {
     const [q, setQ] = useState('');
     const sel = new Set(value.map(Number));
     const needle = q.trim().toLowerCase();
@@ -76,11 +76,12 @@ function AttendeeSelect({ staff, contractors = [], value, onChange, error, proje
     return (
         <div>
             <div className="mb-2 flex items-center justify-between">
-                <p className={`${labelClass} !mb-0`}>Who attended?</p>
+                <p className={`${labelClass} !mb-0`}>{title}</p>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-ink-900 px-3 py-1 text-xs font-extrabold text-brand-400">
                     <Users className="h-3.5 w-3.5" /> Total: {sel.size}
                 </span>
             </div>
+            {hint && <p className="mb-2 text-xs text-gray-500">{hint}</p>}
 
             {!projectSelected ? (
                 <p className="rounded-2xl border border-dashed border-gray-300 bg-gray-50 p-5 text-center text-sm text-gray-500">Choose the project first.</p>
@@ -130,9 +131,6 @@ function AttendeeSelect({ staff, contractors = [], value, onChange, error, proje
                         })}
                         {groups.length === 0 && <p className="p-5 text-center text-sm text-gray-400">No staff match your search.</p>}
                     </div>
-                    <p className="border-t border-gray-100 bg-gray-50 px-4 py-2.5 text-xs text-gray-500">
-                        Only verified (active) contractor staff are listed. If someone is missing, ask the contractor to complete their verification.
-                    </p>
                 </div>
             )}
             {error && <p className="mt-1.5 ml-1 text-xs font-medium text-red-500">{error}</p>}
@@ -193,7 +191,7 @@ export default function ToolboxTalkForm({ projects, topics, initial, conductor, 
         if (data.attendees.length === 0) v.attendees = 'Select at least one person for Safety Passport sampling.';
         if (data.is_conducted === 1) {
             if (data.attendees.length === 0) v.attendees = 'Tick at least one staff member who attended.';
-            if (data.categories.length === 0) v.categories = 'Select at least one category.';
+            if (data.categories.length === 0) v.categories = 'Select at least one toolbox topic.';
         }
         if (data.attendees.length > 0) {
             const over = spGroups(staffByProject[data.project_id] || [], data.attendees).some((g) => Number(data.sp[g.id] || 0) > g.sampled);
@@ -259,7 +257,7 @@ export default function ToolboxTalkForm({ projects, topics, initial, conductor, 
                             onClick={() => set('is_conducted', 0)}
                             className={`flex items-center justify-center gap-2 rounded-2xl border-2 py-4 text-sm font-extrabold transition active:scale-95 ${data.is_conducted === 0 ? 'border-red-500 bg-red-50 text-red-700' : 'border-gray-200 bg-white text-gray-400'}`}
                         >
-                            <X className="h-5 w-5 shrink-0" /> <span className="px-1 text-center leading-snug">No &ndash; Skip to Safety Passport Sampling.</span>
+                            <X className="h-5 w-5 shrink-0" /> <span className="px-1 text-center leading-snug">No &ndash; Proceed to Safety Passport Sampling.</span>
                         </button>
                     </div>
                     {err.is_conducted && <p className="mt-2 text-center text-xs font-medium text-red-500">{err.is_conducted}</p>}
@@ -278,8 +276,9 @@ export default function ToolboxTalkForm({ projects, topics, initial, conductor, 
                                 onChange={(ids) => set('attendees', ids)}
                                 projectSelected={!!data.project_id}
                                 error={err.attendees}
+                                title={yes ? 'Who attended?' : '1. SP Sampling'}
+                                hint={yes ? 'Tick the names of staff who attended the toolbox talk.' : 'Tick the names of staff selected for Safety Passport sampling.'}
                             />
-                            {!yes && <p className="mt-3 text-xs text-gray-400">Select the workers sampled for Safety Passport checking.</p>}
                         </div>
 
                         <SpPerSubcon
@@ -295,7 +294,7 @@ export default function ToolboxTalkForm({ projects, topics, initial, conductor, 
                 {yes && (
                     <>
                         <div className="rounded-3xl border border-gray-100 bg-white p-5 shadow-sm space-y-5">
-                            <Field label="Conductor">
+                            <Field label="Conducted By">
                                 <input type="text" className={inputClass} value={conductor || ''} disabled readOnly />
                             </Field>
 
@@ -303,7 +302,7 @@ export default function ToolboxTalkForm({ projects, topics, initial, conductor, 
 
                         <div className="rounded-3xl border border-gray-100 bg-white p-5 shadow-sm">
                             <div className="mb-3 flex items-center justify-between">
-                                <p className={`${labelClass} !mb-0`}>Toolbox category *</p>
+                                <p className={`${labelClass} !mb-0`}>Toolbox Topic *</p>
                                 <span className="rounded-full bg-brand-100 px-2.5 py-0.5 text-[11px] font-bold text-brand-900">{data.categories.length} selected</span>
                             </div>
                             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">

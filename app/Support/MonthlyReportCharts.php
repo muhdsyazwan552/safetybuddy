@@ -1,277 +1,287 @@
 <?php
 namespace App\Support;
 
-use App\Models\Inspection;
-use App\Models\InspectionReport;
-use App\Models\MonthlyReport;
-use Illuminate\Support\Facades\DB;
-use Carbon\Carbon;
-
-/** Local SVG charts: no remote chart service or client-side JavaScript in PDFs. */
+/**
+ * Local SVG charts for the monthly report, styled after the HSE monthly report workbook:
+ * no remote chart service or client-side JavaScript in PDFs.
+ */
 class MonthlyReportCharts
 {
-    private static function text($x, $y, $text, $anchor = 'start'): string
+    private static function text($x, $y, $text, string $anchor = 'start', float $size = 9, string $color = '#1e293b', bool $bold = false, string $extra = ''): string
     {
-        return '<text x="'.$x.'" y="'.$y.'" text-anchor="'.$anchor.'" font-family="DejaVu Sans" font-size="11" fill="#525b69">'.htmlspecialchars((string) $text, ENT_QUOTES | ENT_XML1, 'UTF-8').'</text>';
+        return '<text x="'.round($x, 2).'" y="'.round($y, 2).'" text-anchor="'.$anchor.'" font-family="DejaVu Sans" font-size="'.$size.'"'.($bold ? ' font-weight="bold"' : '').' fill="'.$color.'" '.$extra.'>'.htmlspecialchars((string) $text, ENT_QUOTES | ENT_XML1, 'UTF-8').'</text>';
     }
 
-    public static function chart(array $labels, array $series, string $kind, float $max = 0, string $prefix = '', string $xTitle = '', string $yTitle = ''): string
+    private static function rect($x, $y, $w, $h, string $fill, string $extra = ''): string
     {
-        $h = in_array($kind, ['line', 'stacked'], true) ? 250 : ($kind === 'bullet' ? 92 + count($labels) * 34 : 225);
-        $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="'.$h.'" viewBox="0 0 720 '.$h.'">';
-        $values = array_merge(...array_map(fn ($s) => $s['values'], $series));
-        if (!count(array_filter($values, fn ($v) => $v !== null))) {
-            $svg .= self::text(360, 110, 'No assessed data available', 'middle');
-        } elseif ($kind === 'bullet') {
-            // one row per subcontractor: its score against the Bronze / Silver / Gold bands
-            $meta = $series[0]['meta'];
-            $x0 = 230; $w = 370; $px = fn ($v) => $x0 + $w * max(0, min(100, $v)) / 100;
-            $bands = [[0, $meta['silver'], '#f1d6d3', 'Bronze'], [$meta['silver'], $meta['gold'], '#dfe4ec', 'Silver'], [$meta['gold'], 100, '#f5e6b3', 'Gold']];
-            foreach ($bands as [$from, $to, $fill, $name]) {
-                $svg .= self::text(($px($from) + $px($to)) / 2, 14, $name, 'middle');
+        return '<rect x="'.round($x, 2).'" y="'.round($y, 2).'" width="'.round($w, 2).'" height="'.round($h, 2).'" fill="'.$fill.'" '.$extra.'/>';
+    }
+
+    private static function line($x1, $y1, $x2, $y2, string $color, float $width = 1): string
+    {
+        return '<line x1="'.round($x1, 2).'" y1="'.round($y1, 2).'" x2="'.round($x2, 2).'" y2="'.round($y2, 2).'" stroke="'.$color.'" stroke-width="'.$width.'"/>';
+    }
+
+    /** Rounded grey box with the centred chart title. */
+    private static function wrap(string $body, int $width, int $height, string $title, bool $boxedTitle = false): string
+    {
+        $frame = '<rect x="1" y="1" width="'.($width - 2).'" height="'.($height - 2).'" rx="10" ry="10" fill="white" stroke="#cbd5e1" stroke-width="1"/>';
+        $head = $boxedTitle
+            ? self::rect($width / 2 - 125, 7, 250, 18, '#000000').self::text($width / 2, 20, $title, 'middle', 11, '#ffffff', true)
+            : self::text($width / 2, 20, $title, 'middle', 11, '#1e293b', true);
+
+        return 'data:image/svg+xml;base64,'.base64_encode('<svg xmlns="http://www.w3.org/2000/svg" width="'.$width.'" height="'.$height.'" viewBox="0 0 '.$width.' '.$height.'">'.$frame.$head.$body.'</svg>');
+    }
+
+    /** Centred legend, wrapped onto as many rows as needed. @param array $items [[name, color, isLine]] */
+    private static function legend(array $items, int $width, int $bottom): string
+    {
+        $rows = [[]];
+        $used = 0;
+        foreach ($items as $item) {
+            $w = 34 + strlen($item[0]) * 5.2 + preg_match_all('/[A-Z]/', $item[0]) * 1;
+            if ($used + $w > $width - 20 && $used > 0) {
+                $rows[] = [];
+                $used = 0;
             }
-            foreach ($labels as $i => $label) {
-                $y = 26 + $i * 34;
-                foreach ($bands as [$from, $to, $fill]) {
-                    $svg .= '<rect x="'.$px($from).'" y="'.$y.'" width="'.($px($to) - $px($from)).'" height="22" fill="'.$fill.'"/>';
-                }
-                $svg .= self::text(220, $y + 15, mb_strimwidth($label, 0, 26, '...'), 'end');
-                $v = $series[0]['values'][$i];
-                if ($v === null) { $svg .= self::text($x0 + 8, $y + 15, 'Awaiting approval'); continue; }
-                $color = ($meta['self'] === $i) ? '#2457d6' : '#6b778a';
-                $svg .= '<rect x="'.$x0.'" y="'.($y + 5).'" width="'.($px($v) - $x0).'" height="12" fill="'.$color.'"/>'
-                    .self::text($x0 + $w + 10, $y + 15, round($v, 1).'% '.$meta['ranks'][$i]);
+            $rows[count($rows) - 1][] = $item + [3 => $w];
+            $used += $w;
+        }
+        $out = '';
+        foreach ($rows as $r => $row) {
+            $x = ($width - array_sum(array_column($row, 3))) / 2;
+            $y = $bottom - (count($rows) - 1 - $r) * 12;
+            foreach ($row as $item) {
+                $out .= $item[2] ? self::line($x, $y - 3, $x + 14, $y - 3, $item[1], 2) : self::rect($x + 6, $y - 6, 6, 6, $item[1]);
+                $out .= self::text($x + 18, $y, $item[0], 'start', 8);
+                $x += $item[3];
             }
-            $axisY = 26 + count($labels) * 34;
-            foreach ([0, $meta['silver'], $meta['gold'], 100] as $t) {
-                $svg .= '<line x1="'.$px($t).'" x2="'.$px($t).'" y1="22" y2="'.($axisY - 8).'" stroke="#9aa3b2" stroke-dasharray="2,2"/>'.self::text($px($t), $axisY + 6, round($t), 'middle');
+        }
+
+        return $out;
+    }
+
+    /** Axis maximum and step with round numbers, five intervals or fewer. */
+    private static function scale(float $max): array
+    {
+        if ($max <= 0) return [5, 1];
+        $raw = $max / 5;
+        $base = 10 ** floor(log10($raw));
+        foreach ([1, 2, 2.5, 5, 10] as $m) {
+            if ($raw <= $m * $base) break;
+        }
+        $step = $m * $base;
+
+        return [ceil($max / $step * 1.05) * $step, $step];
+    }
+
+    /**
+     * Columns (grouped or stacked) with optional lines on the left or a secondary right axis.
+     *
+     * @param  array  $bars   [['name', 'color', 'values']]
+     * @param  array  $lines  [['name', 'color', 'values', 'right' => bool, 'marker' => bool, 'labels' => 'all'|'last'|null, 'format' => callable]]
+     * @param  array  $o      title, width, height, stacked, leftMax, leftFormat, rightMax, rightFormat, leftTitle, rightTitle, boxedTitle
+     */
+    public static function combo(array $labels, array $bars, array $lines, array $o): string
+    {
+        $width = $o['width'] ?? 720;
+        $height = $o['height'] ?? 230;
+        $stacked = $o['stacked'] ?? false;
+        $n = max(1, count($labels));
+        $left = [0];
+        $right = [0];
+        if ($stacked) {
+            foreach (array_keys($labels) as $i) $left[] = array_sum(array_map(fn ($b) => $b['values'][$i] ?? 0, $bars));
+        } else {
+            foreach ($bars as $b) $left = array_merge($left, array_filter($b['values'], fn ($v) => $v !== null));
+        }
+        $hasRight = false;
+        foreach ($lines as $l) {
+            $values = array_filter($l['values'], fn ($v) => $v !== null);
+            if ($l['right'] ?? false) {
+                $hasRight = true;
+                $right = array_merge($right, $values);
+            } else {
+                $left = array_merge($left, $values);
             }
-            $svg .= self::text($x0 + $w / 2, $axisY + 24, 'Monthly SPGPNC score (%)', 'middle');
-        } elseif ($kind === 'pie') {
-            $total = array_sum($values);
-            $colors = ['#2457d6', '#16835d', '#d89b1c', '#8056b8', '#d44444', '#0891b2', '#c76a25', '#64748b'];
-            $angle = -M_PI / 2;
-            foreach ($labels as $i => $label) {
-                $v = $values[$i];
-                if ($v <= 0 || $total <= 0) continue;
-                $next = $angle + 2 * M_PI * $v / $total;
-                $color = $colors[$i % count($colors)];
-                if ($v == $total) {
-                    $svg .= '<circle cx="170" cy="110" r="92" fill="'.$color.'"/>';
+        }
+        $axis = function (?float $fixed, array $values) {
+            return $fixed !== null ? [$fixed, $fixed / 5] : self::scale((float) max($values));
+        };
+        [$leftMax, $leftStep] = $axis($o['leftMax'] ?? null, $left);
+        [$rightMax, $rightStep] = $axis($o['rightMax'] ?? null, $right);
+        $leftFormat = $o['leftFormat'] ?? fn ($v) => number_format($v, floor($v) == $v ? 0 : 1);
+        $rightFormat = $o['rightFormat'] ?? fn ($v) => number_format($v);
+
+        $x0 = isset($o['leftTitle']) ? 58 : 46;
+        $x1 = $width - ($hasRight ? (isset($o['rightTitle']) ? 58 : 48) : 14);
+        $top = 40;
+        $base = $height - 54;
+        $yl = fn ($v) => $base - min($v, $leftMax) / $leftMax * ($base - $top);
+        $yr = fn ($v) => $base - min($v, $rightMax) / $rightMax * ($base - $top);
+        $slot = ($x1 - $x0) / $n;
+        $xOf = fn ($i) => $x0 + ($i + .5) * $slot;
+
+        $svg = '';
+        for ($v = 0; $v <= $leftMax + 1e-9; $v += $leftStep) {
+            $svg .= self::line($x0, $yl($v), $x1, $yl($v), '#cbd5e1').self::text($x0 - 5, $yl($v) + 3, $leftFormat($v), 'end', 8);
+        }
+        if ($hasRight) {
+            for ($v = 0; $v <= $rightMax + 1e-9; $v += $rightStep) $svg .= self::text($x1 + 5, $yr($v) + 3, $rightFormat($v), 'start', 8);
+        }
+        $mid = ($top + $base) / 2;
+        if (isset($o['leftTitle'])) $svg .= self::text(13, $mid, $o['leftTitle'], 'middle', 8.5, '#1e293b', true, 'transform="rotate(-90 13 '.$mid.')"');
+        if (isset($o['rightTitle'])) {
+            $rx = $width - 11;
+            $svg .= self::text($rx, $mid, $o['rightTitle'], 'middle', 8.5, '#1e293b', true, 'transform="rotate(-90 '.$rx.' '.$mid.')"');
+        }
+
+        $count = $stacked ? 1 : max(1, count($bars));
+        $barWidth = min($stacked ? 22 : 18, $slot * .7 / $count);
+        foreach ($labels as $i => $label) {
+            $svg .= self::text($xOf($i), $base + 13, $label, 'middle', $slot < 40 ? 7 : 8);
+            $stackTop = $base;
+            foreach (array_values($bars) as $k => $b) {
+                $v = $b['values'][$i] ?? null;
+                if ($v === null || $v <= 0) continue;
+                $h = $base - $yl($v);
+                if ($stacked) {
+                    $stackTop -= $h;
+                    $svg .= self::rect($xOf($i) - $barWidth / 2, $stackTop, $barWidth, $h, $b['color']);
                 } else {
-                    // polygon fan: the SVG arc command is drawn wrongly for slices over 180 degrees
-                    $pts = '170,110';
-                    $steps = max(2, (int) ceil(($next - $angle) / (M_PI / 60)));
-                    for ($k = 0; $k <= $steps; $k++) {
-                        $t = $angle + ($next - $angle) * $k / $steps;
-                        $pts .= ' '.round(170 + 92 * cos($t), 2).','.round(110 + 92 * sin($t), 2);
-                    }
-                    $svg .= '<polygon points="'.$pts.'" fill="'.$color.'" stroke="white" stroke-width="1"/>';
+                    $svg .= self::rect($xOf($i) - $count * $barWidth / 2 + $k * $barWidth, $base - $h, $barWidth - 1, $h, $b['color']);
                 }
-                $y = 23 + $i * 24;
-                $svg .= '<rect x="300" y="'.($y-9).'" width="9" height="9" fill="'.$color.'"/>'.self::text(318, $y, mb_strimwidth($label, 0, 35, '...')).self::text(700, $y, $v.' ('.round($v / $total * 100, 1).'%)', 'end');
-                $angle = $next;
             }
-        } elseif ($kind === 'horizontal') {
-            $max = $max ?: max(1, ...$values);
-            foreach ($labels as $i => $label) {
-                $y = 16 + $i * 23;
-                $svg .= self::text(205, $y + 11, mb_strimwidth($label, 0, 29, '...'), 'end');
-                $v = $series[0]['values'][$i];
-                if ($v === null) { $svg .= self::text(220, $y + 11, 'Not assessed'); continue; }
-                $svg .= '<rect x="220" y="'.$y.'" width="'.(420 * $v / $max).'" height="14" fill="#2457d6"/>'.self::text(650, $y + 11, round($v, 2));
+        }
+
+        foreach ($lines as $l) {
+            $y = ($l['right'] ?? false) ? $yr : $yl;
+            $format = $l['format'] ?? fn ($v) => number_format($v);
+            $points = [];
+            foreach (array_keys($labels) as $i) {
+                if (($l['values'][$i] ?? null) !== null) $points[] = [$xOf($i), $y($l['values'][$i]), $l['values'][$i]];
+            }
+            foreach ($points as $k => [$px, $py, $v]) {
+                if ($k > 0) $svg .= self::line($points[$k - 1][0], $points[$k - 1][1], $px, $py, $l['color'], 1.8);
+                if ($l['marker'] ?? false) $svg .= '<circle cx="'.round($px, 2).'" cy="'.round($py, 2).'" r="2.5" fill="'.$l['color'].'"/>';
+                $show = $l['labels'] ?? null;
+                if ($show === 'all' || ($show === 'last' && $k === count($points) - 1)) $svg .= self::text($px, $py - 6, $format($v), 'middle', 7.5, '#404040');
+            }
+        }
+
+        $items = array_merge(
+            array_map(fn ($b) => [$b['name'], $b['color'], false], $bars),
+            array_map(fn ($l) => [$l['name'], $l['color'], true], $lines)
+        );
+
+        return self::wrap($svg.self::legend($items, $width, $height - 10), $width, $height, $o['title'], $o['boxedTitle'] ?? false);
+    }
+
+    private static function darker(string $hex): string
+    {
+        return sprintf('#%02x%02x%02x', ...array_map(fn ($c) => (int) (hexdec($c) * .65), str_split(substr($hex, 1), 2)));
+    }
+
+    /** Tilted pie with a side wall; slices are polygons because the SVG arc is drawn wrongly above 180 degrees. */
+    public static function pie(array $labels, array $values, array $colors, string $title, string $prefix = '', bool $legendRight = true): string
+    {
+        $width = 720;
+        $height = 250;
+        $labels = array_values($labels);
+        $values = array_values($values);
+        $total = array_sum($values);
+        $cx = $legendRight ? 282 : 360;
+        $cy = 125;
+        $rx = $legendRight ? 118 : 150;
+        $ry = 72;
+        $depth = 20;
+        $svg = '';
+        $items = array_map(fn ($name, $i) => [$name, $colors[$i % count($colors)], false], $labels, array_keys($labels));
+        if ($legendRight) {
+            foreach ($items as $i => [$name, $color]) {
+                $y = 70 + $i * 19;
+                $svg .= self::rect(565, $y - 6, 6, 6, $color).self::text(576, $y, $name, 'start', 8.5);
             }
         } else {
-            $max = $max ?: max(1, ...array_map(fn ($i) => array_sum(array_column(array_map(fn ($s) => ['v' => $s['values'][$i] ?? 0], $series), 'v')), array_keys($labels)));
-            $max = max(4, ceil($max / 4) * 4);
-            for ($i = 0; $i <= 4; $i++) {
-                $y = 170 - $i * 37;
-                $svg .= '<line x1="50" x2="700" y1="'.$y.'" y2="'.$y.'" stroke="#e1e5eb"/>'.self::text(43, $y + 4, round($max * $i / 4, 1), 'end');
-            }
-            $n = count($labels);
-            $xOf = fn ($i) => 60 + ($i + .5) * 625 / max(1, $n);
-            $hasData = fn ($i) => count(array_filter($series, fn ($s) => ($s['values'][$i] ?? null) !== null)) > 0;
-            foreach ($labels as $i => $label) {
-                $x = $xOf($i);
-                if ($n <= 8 || $i % 5 === 4 || $i === 0 || $i === $n - 1 || ($kind === 'line' && $hasData($i))) {
-                    $svg .= self::text($x, 190, $label, 'middle');
-                }
-            }
-            if ($kind === 'line') {
-                foreach ($series as $s) {
-                    $prev = null;
-                    foreach ($labels as $i => $label) {
-                        $v = $s['values'][$i] ?? null;
-                        if ($v === null) continue;
-                        $x = $xOf($i); $y = 170 - $v / $max * 148;
-                        // assessed days are joined even when days in between were not assessed
-                        if ($prev) $svg .= '<line x1="'.$prev[0].'" y1="'.$prev[1].'" x2="'.$x.'" y2="'.$y.'" stroke="'.$s['color'].'" stroke-width="2"/>';
-                        $prev = [$x, $y];
-                    }
-                    foreach ($labels as $i => $label) {
-                        $v = $s['values'][$i] ?? null;
-                        if ($v === null) continue;
-                        $x = $xOf($i); $y = 170 - $v / $max * 148;
-                        $svg .= '<circle cx="'.$x.'" cy="'.$y.'" r="3.5" fill="'.$s['color'].'"/>'.self::text($x, max(12, $y - 8), $prefix.round($v, 1), 'middle');
-                    }
-                }
-            } else {
-                foreach ($labels as $i => $label) {
-                    $x = $xOf($i); $bottom = 170; $sum = 0; $any = false;
-                    foreach ($series as $s) {
-                        $v = $s['values'][$i] ?? null;
-                        if ($v === null) continue;
-                        $any = true; $sum += $v;
-                        $height = $v / $max * 148; $bottom -= $height;
-                        if ($height > 0) $svg .= '<rect x="'.($x-16).'" y="'.$bottom.'" width="32" height="'.$height.'" fill="'.$s['color'].'"/>';
-                    }
-                    if ($any) $svg .= self::text($x, max(12, $bottom - 5), $prefix.round($sum, 1), 'middle');
-                }
-            }
-            if ($xTitle !== '') $svg .= self::text(375, 212, $xTitle, 'middle');
-            if ($yTitle !== '') $svg .= '<text transform="rotate(-90 11 96)" x="11" y="96" text-anchor="middle" font-family="DejaVu Sans" font-size="11" fill="#525b69">'.htmlspecialchars($yTitle, ENT_QUOTES | ENT_XML1, 'UTF-8').'</text>';
-            foreach ($series as $i => $s) $svg .= '<rect x="'.(50 + $i * 155).'" y="231" width="7" height="7" fill="'.$s['color'].'"/>'.self::text(62 + $i * 155, 239, $s['name']);
+            $svg .= self::legend($items, $width, $height - 10);
         }
-        return 'data:image/svg+xml;base64,'.base64_encode($svg.'</svg>');
-    }
-
-    private static function pct($v): string
-    {
-        return number_format((float) $v, 2).'%';
-    }
-
-    /** Build the professional summary shown under each chart: key figures plus a short narrative. */
-    private static function summary(array $stats, string $text): array
-    {
-        return ['stats' => $stats, 'text' => $text];
-    }
-
-    public static function forReport(MonthlyReport $m): array
-    {
-        $start = Carbon::parse($m->period.'-01');
-        $days = InspectionReport::where('company_id', $m->company_id)->where('project_id', $m->project_id)->where('subcon_company_id', $m->subcon_company_id)->where('status', 'approved')->whereBetween('report_date', [$start->toDateString(), $start->copy()->endOfMonth()->toDateString()])->get();
-        $byDate = $days->keyBy(fn ($d) => $d->report_date->day);
-        $labels = range(1, $start->daysInMonth);
-        $series = fn ($name, $values, $color = '#2457d6') => ['name' => $name, 'values' => $values, 'color' => $color];
-        $charts = [];
-        $charts[] = ['title' => 'Daily safety score', 'note' => 'SPGPNC score (%) on each assessed date. Only assessed dates are shown; they are joined by a line.', 'image' => (function () use ($byDate, $start, $series) {
-                // only the dates that were assessed are shown on the horizontal axis
-                $d = $byDate->filter(fn ($r) => $r->spgpnc !== null)->sortKeys();
-                return self::chart($d->keys()->map(fn ($day) => $day.'/'.$start->month)->all(), [$series('SPGPNC score (%)', $d->map(fn ($r) => (float) $r->spgpnc)->values()->all())], 'line', 100, '', 'Date (day/month)', 'SPGPNC score (%)');
-            })(),
-            'summary' => (function () use ($days, $start) {
-                $rows = $days->filter(fn ($d) => $d->spgpnc !== null)->sortBy('report_date')->values();
-                $dm = fn ($d) => $d->report_date->format('j M');
-                if ($rows->isEmpty()) return self::summary([['Days assessed', '0 of '.$start->daysInMonth]], 'No daily safety score was assessed for this subcontractor during the month, so no trend can be reported.');
-                $hi = $rows->sortByDesc('spgpnc')->first(); $lo = $rows->sortBy('spgpnc')->first();
-                $avg = $rows->avg('spgpnc'); $first = $rows->first(); $last = $rows->last();
-                $ranks = $rows->groupBy(fn ($d) => strtoupper($d->rank ?: 'N/A'))->map->count();
-                $delta = $last->spgpnc - $first->spgpnc;
-                $text = 'The subcontractor was assessed on '.$rows->count().' of '.$start->daysInMonth.' days, with an average daily SPGPNC score of '.self::pct($avg).'. The highest score was '.self::pct($hi->spgpnc).' on '.$dm($hi).' and the lowest was '.self::pct($lo->spgpnc).' on '.$dm($lo).'.';
-                if ($rows->count() > 1) $text .= ' From the first assessed day ('.$dm($first).') to the last ('.$dm($last).') the score '.($delta > 0 ? 'improved by ' : ($delta < 0 ? 'declined by ' : 'was unchanged at ')).($delta == 0 ? self::pct($last->spgpnc) : number_format(abs($delta), 2).' percentage points').'.';
-                return self::summary([
-                    ['Days assessed', $rows->count().' of '.$start->daysInMonth],
-                    ['Average score', self::pct($avg)],
-                    ['Highest', self::pct($hi->spgpnc).' ('.$dm($hi).')'],
-                    ['Lowest', self::pct($lo->spgpnc).' ('.$dm($lo).')'],
-                    ['Rank days', $ranks->map(fn ($c, $k) => $k.' '.$c)->implode(' / ')],
-                ], $text);
-            })()];
-        $weeks = range(0, (int) floor(($start->daysInMonth - 1) / 7));
-        $weekLabels = array_map(fn ($w) => ($w*7+1).'-'.min($start->daysInMonth, $w*7+7), $weeks);
-        $groups = $days->groupBy(fn ($d) => (int) floor(($d->report_date->day - 1)/7));
-        $findings = [];
-        foreach (['good' => '#16835d', 'poor' => '#d89b1c', 'nc' => '#d44444', 'cc' => '#8056b8'] as $key => $color) $findings[] = $series(strtoupper($key), array_map(fn ($w) => isset($groups[$w]) ? $groups[$w]->sum($key) : null, $weeks), $color);
-        $charts[] = ['title' => 'Weekly findings', 'note' => 'Finding counts. Week labels show calendar-day ranges.', 'image' => self::chart($weekLabels, $findings, 'stacked', 0, '', 'Week (days of the month)', 'Findings (count)'),
-            'summary' => (function () use ($days, $groups, $weeks, $weekLabels) {
-                $tot = ['good' => (int) $days->sum('good'), 'poor' => (int) $days->sum('poor'), 'nc' => (int) $days->sum('nc'), 'cc' => (int) $days->sum('cc')];
-                $all = array_sum($tot);
-                if ($all === 0) return self::summary([['Total findings', '0']], 'No findings were recorded in approved daily reports for this subcontractor during the month.');
-                $perWeek = array_map(fn ($w) => isset($groups[$w]) ? (int) ($groups[$w]->sum('good') + $groups[$w]->sum('poor') + $groups[$w]->sum('nc') + $groups[$w]->sum('cc')) : 0, $weeks);
-                $peak = array_search(max($perWeek), $perWeek, true);
-                $text = 'A total of '.$all.' findings were recorded: '.$tot['good'].' good, '.$tot['poor'].' poor, '.$tot['nc'].' non-conformance and '.$tot['cc'].' client complaint. Good findings represent '.number_format($tot['good'] / $all * 100, 1).'% of the total. The busiest period was days '.$weekLabels[$peak].' with '.$perWeek[$peak].' findings.';
-                if ($tot['nc'] + $tot['cc'] > 0) $text .= ' Non-conformances and complaints require corrective-action follow-up.';
-                return self::summary([
-                    ['Total findings', (string) $all], ['Good', $tot['good'].' ('.number_format($tot['good'] / $all * 100, 1).'%)'],
-                    ['Poor', (string) $tot['poor']], ['NC / CC', $tot['nc'].' / '.$tot['cc']], ['Peak period', 'Days '.$weekLabels[$peak]],
-                ], $text);
-            })()];
-        $peers = MonthlyReport::with('subcontractor')->where('company_id', $m->company_id)->where('project_id', $m->project_id)->where('period', $m->period)->orderByDesc('spgpnc')->get();
-        // every subcontractor of the project against the rank bands; unranked ones are marked as awaiting approval
-        $snap = is_array($m->settings_snapshot) ? $m->settings_snapshot : [];
-        $gold = (float) ($snap['gold_min'] ?? 90); $silver = (float) ($snap['silver_min'] ?? 60);
-        $rows = $peers->filter(fn ($p) => $p->subcontractor)->values()->take(8);
-        $isRanked = fn ($p) => $p->spgpnc !== null && $p->rank;
-        $selfIdx = $rows->search(fn ($p) => (int) $p->subcon_company_id === (int) $m->subcon_company_id);
-        $charts[] = ['title' => 'Subcontractor score against rank bands', 'note' => 'Monthly SPGPNC score of each subcontractor on this project, shown against the Bronze, Silver and Gold bands. The report subcontractor is highlighted in blue; a subcontractor whose monthly report is not yet approved is shown as awaiting approval.',
-            'image' => self::chart($rows->map(fn ($p) => $p->subcontractor->name)->all(), [array_merge($series('Score', $rows->map(fn ($p) => $isRanked($p) ? (float) $p->spgpnc : null)->all()), ['meta' => ['gold' => $gold, 'silver' => $silver, 'self' => $selfIdx === false ? -1 : $selfIdx, 'ranks' => $rows->map(fn ($p) => $isRanked($p) ? strtoupper($p->rank) : '')->all()]])], 'bullet'),
-            'summary' => (function () use ($peers, $isRanked, $m, $gold, $silver) {
-                $ranked = $peers->filter($isRanked); $awaiting = $peers->count() - $ranked->count();
-                $own = $peers->first(fn ($p) => (int) $p->subcon_company_id === (int) $m->subcon_company_id);
-                if (!$own || !$isRanked($own)) return self::summary([['This subcontractor', 'Not ranked'], ['Awaiting approval', (string) $awaiting]], 'The monthly score of this subcontractor has not been approved yet, so it cannot be compared with the rank bands.');
-                $score = (float) $own->spgpnc; $rank = strtoupper($own->rank);
-                $gap = $score >= $gold ? null : $gold - $score;
-                $avg = $ranked->avg('spgpnc'); $pos = $ranked->sortByDesc('spgpnc')->values()->search(fn ($p) => $p->id === $own->id) + 1;
-                $text = 'This subcontractor scored '.self::pct($score).' for the month and holds the '.$rank.' rank (Silver from '.rtrim(rtrim(number_format($silver, 2), '0'), '.').'%, Gold from '.rtrim(rtrim(number_format($gold, 2), '0'), '.').'%). '
-                    .($gap === null ? 'The Gold standard has been achieved.' : 'A further '.number_format($gap, 2).' percentage points are needed to reach Gold.')
-                    .($ranked->count() > 1 ? ' It is placed '.$pos.' of '.$ranked->count().' ranked subcontractors against a project average of '.self::pct($avg).'.' : '')
-                    .($awaiting > 0 ? ' '.$awaiting.' other subcontractor'.($awaiting === 1 ? ' is' : 's are').' awaiting monthly approval and not yet comparable.' : '');
-                return self::summary([
-                    ['Monthly score', self::pct($score)], ['Rank', $rank],
-                    ['To reach Gold', $gap === null ? 'Achieved' : '+'.number_format($gap, 2).' pts'],
-                    ['Project average', $ranked->count() > 1 ? self::pct($avg) : 'Single ranked'], ['Awaiting approval', (string) $awaiting],
-                ], $text);
-            })()];
-        $inspections = Inspection::with('topic')->where('company_id', $m->company_id)->where('project_id', $m->project_id)->where('subcon_company_id', $m->subcon_company_id)->where('status', Inspection::STATUS_APPROVED)->whereIn(DB::raw('DATE(inspection_date)'), $days->map(fn ($d) => $d->report_date->toDateString())->all())->get();
-        $categories = DB::table('inspection_categories')->pluck('name', 'id');
-        $counts = $inspections->groupBy(fn ($i) => $categories[$i->topic?->inspection_category_id] ?? 'Uncategorised')->map->count()->sortDesc();
-        if ($counts->count() > 8) {
-            $other = $counts->slice(7)->sum();
-            $counts = $counts->take(7)->put('Other categories', $other);
+        if ($total <= 0) {
+            return self::wrap($svg.self::text($cx, $cy, 'No data recorded', 'middle', 10), $width, $height, $title);
         }
-        $charts[] = ['title' => 'Findings by inspection category', 'note' => 'Approved inspections in the selected scope; count and share of all categories. Smaller categories grouped as Other when needed.', 'image' => self::chart($counts->keys()->all(), [$series('Findings', $counts->values()->all())], 'pie'),
-            'summary' => (function () use ($counts) {
-                $all = (int) $counts->sum();
-                if ($all === 0) return self::summary([['Inspections analysed', '0']], 'No approved inspections are available for this subcontractor in the month.');
-                $topName = $counts->keys()->first(); $topN = (int) $counts->first();
-                $text = $all.' approved inspections across '.$counts->count().' categor'.($counts->count() === 1 ? 'y' : 'ies').' were analysed. '.$topName.' accounts for '.$topN.' ('.number_format($topN / $all * 100, 1).'%) of inspections, making it the main focus area for the period.';
-                return self::summary([
-                    ['Inspections analysed', (string) $all], ['Categories', (string) $counts->count()],
-                    ['Largest category', $topName], ['Share of total', number_format($topN / $all * 100, 1).'%'],
-                ], $text);
-            })()];
-        $charts[] = ['title' => 'Weekly penalty totals', 'note' => 'Sum of recorded daily penalties; calendar-day ranges on the horizontal axis.', 'image' => self::chart($weekLabels, [$series('Penalty amount (RM)', array_map(fn ($w) => isset($groups[$w]) ? $groups[$w]->sum('penalty_total') : null, $weeks))], 'stacked', 0, 'RM', 'Week (days of the month)', 'Penalty (RM)'),
-            'summary' => (function () use ($groups, $weeks, $weekLabels, $days) {
-                $per = array_map(fn ($w) => isset($groups[$w]) ? (float) $groups[$w]->sum('penalty_total') : 0.0, $weeks);
-                $total = array_sum($per);
-                $weeksHit = count(array_filter($per, fn ($v) => $v > 0));
-                if ($total <= 0) return self::summary([['Total penalty', 'RM 0.00']], 'No penalties were recorded in approved daily reports during the month.');
-                $peak = array_search(max($per), $per, true);
-                $daysHit = $days->filter(fn ($d) => (float) $d->penalty_total > 0)->count();
-                $text = 'Penalties totalling RM '.number_format($total, 2).' were recorded across '.$daysHit.' day'.($daysHit === 1 ? '' : 's').' in '.$weeksHit.' of '.count($weeks).' weeks. The highest weekly total was RM '.number_format(max($per), 2).' (days '.$weekLabels[$peak].'), representing '.number_format(max($per) / $total * 100, 1).'% of the month.';
-                return self::summary([
-                    ['Total penalty', 'RM '.number_format($total, 2)], ['Days with penalty', (string) $daysHit],
-                    ['Highest week', 'RM '.number_format(max($per), 2)], ['Peak period', 'Days '.$weekLabels[$peak]],
-                ], $text);
-            })()];
-        $spDays = $days->filter(fn ($r) => $r->sp_sampled > 0 && $r->sp_not_registered !== null);
-        $charts[] = ['title' => 'Safety Passport compliance', 'note' => 'Compliant / sampled workers (%) by day. Only sampled dates are shown; they are joined by a line.', 'image' => (function () use ($byDate, $start, $series) {
-                $d = $byDate->filter(fn ($r) => $r->sp_sampled > 0 && $r->sp_not_registered !== null)->sortKeys();
-                return self::chart($d->keys()->map(fn ($day) => $day.'/'.$start->month)->all(), [$series('Compliance (%)', $d->map(fn ($r) => max(0, $r->sp_sampled - $r->sp_not_registered) / $r->sp_sampled * 100)->values()->all())], 'line', 100, '', 'Date (day/month)', 'Compliance (%)');
-            })(),
-            'summary' => (function () use ($spDays, $start) {
-                if ($spDays->isEmpty()) return self::summary([['Days sampled', '0 of '.$start->daysInMonth]], 'No Safety Passport sampling was recorded for this subcontractor during the month.');
-                $sampled = (int) $spDays->sum('sp_sampled'); $notReg = (int) $spDays->sum('sp_not_registered');
-                $compliant = max(0, $sampled - $notReg); $overall = $compliant / $sampled * 100;
-                $rate = fn ($r) => max(0, $r->sp_sampled - $r->sp_not_registered) / $r->sp_sampled * 100;
-                $low = $spDays->sortBy($rate)->first(); $below = $spDays->filter(fn ($r) => $rate($r) < 100)->count();
-                $text = 'Safety Passport sampling was carried out on '.$spDays->count().' of '.$start->daysInMonth.' days, covering '.$sampled.' worker checks. '.$compliant.' were compliant and '.$notReg.' were not registered, giving an overall compliance rate of '.self::pct($overall).'. '.($below === 0 ? 'Every sampled day achieved full compliance.' : $below.' day'.($below === 1 ? '' : 's').' fell below 100%; the lowest was '.self::pct($rate($low)).' on '.$low->report_date->format('j M').'.');
-                return self::summary([
-                    ['Days sampled', $spDays->count().' of '.$start->daysInMonth], ['Workers sampled', (string) $sampled],
-                    ['Not registered', (string) $notReg], ['Overall compliance', self::pct($overall)],
-                    ['Days below 100%', (string) $below],
-                ], $text);
-            })()];
-        return $charts;
+
+        $point = fn ($t, $dy = 0) => round($cx + $rx * cos($t), 2).','.round($cy + $ry * sin($t) + $dy, 2);
+        $slices = [];
+        $angle = -M_PI / 2;
+        foreach ($values as $i => $v) {
+            if ($v <= 0) continue;
+            $next = $angle + 2 * M_PI * $v / $total;
+            $slices[] = [$i, $v, $angle, $next];
+            $angle = $next;
+        }
+
+        // side wall: only the front half (0..180 degrees) is visible
+        foreach ($slices as [$i, , $from, $to]) {
+            foreach ([0, 2 * M_PI] as $turn) {
+                $a = max($from, $turn);
+                $b = min($to, $turn + M_PI);
+                if ($b <= $a) continue;
+                $steps = max(2, (int) ceil(($b - $a) / (M_PI / 60)));
+                $upper = $lower = [];
+                for ($k = 0; $k <= $steps; $k++) {
+                    $t = $a + ($b - $a) * $k / $steps;
+                    $upper[] = $point($t);
+                    $lower[] = $point($t, $depth);
+                }
+                $svg .= '<polygon points="'.implode(' ', array_merge($upper, array_reverse($lower))).'" fill="'.self::darker($colors[$i % count($colors)]).'"/>';
+            }
+        }
+
+        $marks = [1 => [], -1 => []];
+        foreach ($slices as [$i, $v, $from, $to]) {
+            $steps = max(2, (int) ceil(($to - $from) / (M_PI / 60)));
+            $pts = $v == $total ? [] : [$cx.','.$cy];
+            for ($k = 0; $k <= $steps; $k++) $pts[] = $point($from + ($to - $from) * $k / $steps);
+            $svg .= '<polygon points="'.implode(' ', $pts).'" fill="'.$colors[$i % count($colors)].'"/>';
+            $m = ($from + $to) / 2;
+            $marks[cos($m) >= 0 ? 1 : -1][] = [$m, $labels[$i].', '.$prefix.number_format($v).', '.round($v / $total * 100).'%'];
+        }
+
+        foreach ($marks as $side => $list) {
+            usort($list, fn ($a, $b) => sin($a[0]) <=> sin($b[0]));
+            $previous = 22;
+            foreach ($list as [$m, $label]) {
+                $y = max($previous + 12, $cy + ($ry + 22) * sin($m));
+                $previous = $y;
+                $x = $cx + $side * ($rx + 18);
+                $svg .= self::line($cx + $rx * cos($m), $cy + $ry * sin($m), $x - $side * 3, $y - 3, '#cbd5e1', .7)
+                    .self::text($x, $y, $label, $side > 0 ? 'start' : 'end', 8.5, '#404040');
+            }
+        }
+
+        return self::wrap($svg, $width, $height, $title);
+    }
+
+    /** Horizontal bars of each label's percentage share; the first label is at the bottom, as in Excel. */
+    public static function share(array $labels, array $values, string $title): string
+    {
+        $width = 720;
+        $labels = array_reverse(array_values($labels));
+        $values = array_reverse(array_values($values));
+        $height = 60 + count($labels) * 18;
+        $total = array_sum($values);
+        $shares = array_map(fn ($v) => $total > 0 ? $v / $total * 100 : 0, $values);
+        $step = max($shares ?: [0]) > 20 ? 5 : 2;
+        $max = max($step * 5, (floor(max($shares ?: [0]) / $step) + 1) * $step);
+        $x = fn ($p) => 180 + $p / $max * 515;
+        $svg = '';
+        for ($p = 0; $p <= $max; $p += $step) {
+            $svg .= self::line($x($p), 32, $x($p), $height - 22, '#cbd5e1').self::text($x($p), $height - 10, $p.'%', 'middle', 8);
+        }
+        foreach ($labels as $i => $label) {
+            $y = 34 + $i * 18;
+            $svg .= self::text(174, $y + 10, $label, 'end', 8.5).self::rect(180, $y + 2, $x($shares[$i]) - 180, 11, '#eab308');
+        }
+
+        return self::wrap($svg, $width, $height, $title);
     }
 }

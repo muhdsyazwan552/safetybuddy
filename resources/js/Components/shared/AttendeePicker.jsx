@@ -5,7 +5,7 @@ import { Check, Search, Users, X } from 'lucide-react';
  * Tick the subcontractor staff who attended a toolbox talk.
  * The total attendance is simply the number of ticked people – nothing is typed.
  */
-export default function AttendeePicker({ staff = [], value = [], onChange, error, projectSelected = true }) {
+export default function AttendeePicker({ staff = [], value = [], onChange, error, projectSelected = true, title = 'Who attended?', hint }) {
     const [query, setQuery] = useState('');
     const selected = useMemo(() => new Set(value.map(Number)), [value]);
 
@@ -39,11 +39,13 @@ export default function AttendeePicker({ staff = [], value = [], onChange, error
     return (
         <div>
             <div className="mb-2 flex items-center justify-between gap-3">
-                <label className="block text-sm font-medium text-gray-700">Attendance — tick who attended</label>
+                <label className="block text-sm font-medium text-gray-700">{title}</label>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-ink-900 px-3 py-1 text-xs font-extrabold text-brand-400">
                     <Users className="h-3.5 w-3.5" /> Total: {selected.size}
                 </span>
             </div>
+
+            {hint && <p className="mb-2 text-xs text-gray-500">{hint}</p>}
 
             {!projectSelected ? (
                 <p className="rounded-xl border border-dashed border-gray-300 bg-gray-50 px-4 py-6 text-center text-sm text-gray-500">

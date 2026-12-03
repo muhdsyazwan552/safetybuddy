@@ -73,7 +73,7 @@ export default function ToolboxShow({ talk }) {
                         </SectionCard>
 
                         {talk.conducted && talk.categories.length > 0 && (
-                            <SectionCard title="Toolbox category" icon={ListChecks}>
+                            <SectionCard title="Toolbox Topic" icon={ListChecks}>
                                 <div className="flex flex-wrap gap-2">
                                     {talk.categories.map((c) => (
                                         <span key={c} className="rounded-xl border border-brand-300 bg-brand-100 px-3 py-2 text-xs font-bold text-brand-900">{c}</span>

@@ -50,14 +50,18 @@
     .signature-box .signature-note { font-size: 8pt; font-style: italic; }
     .talk-label { margin: 10pt 0 4pt; color: #475569; font-size: 9pt; }
 
+    @yield('styles')
 </style>
 </head>
 <body>
+@section('header')
 <header class="report-header">
     <p class="ref">@yield('brand') &nbsp; | &nbsp; {{ $refNo }}</p>
     <h1>@yield('heading')</h1>
 </header>
+@show
 @yield('body')
+@section('signatures')
 @php
     $signatureBoxes = [
         ['INSPECTOR', $inspectors ?? null, 'Report generated on', $createdAt ?? null],
@@ -70,5 +74,6 @@
     <tr>@foreach($signatureBoxes as [$role, $name, $caption, $date])<td class="signature-name">{{ $name ?: '—' }}</td>@endforeach</tr>
     <tr>@foreach($signatureBoxes as [$role, $name, $caption, $date])<td class="signature-note">{{ $date ? $caption . ' ' . explode(',', $date, 2)[0] : $caption }}</td>@endforeach</tr>
 </table>
+@show
 </body>
 </html>

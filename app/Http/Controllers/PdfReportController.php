@@ -174,7 +174,7 @@ class PdfReportController extends Controller
         @set_time_limit(120);
 
         $pdf = Pdf::loadView($view, $data)->setPaper('a4', 'portrait');
-        if (in_array($view, ['pdf.daily', 'pdf.visit'], true)) {
+        if (in_array($view, ['pdf.daily', 'pdf.visit', 'pdf.monthly'], true)) {
             $pdf->render();
             $this->addInspectionReportFooter($pdf->getDomPDF()->getCanvas());
         }
@@ -556,93 +556,28 @@ class PdfReportController extends Controller
 
         $ref = $m->report_no ?: 'MR-' . str_pad($m->id, 5, '0', STR_PAD_LEFT);
 
-        $periodStart = \Carbon\Carbon::parse($m->period . '-01')->startOfMonth();
-        $inspectionSummary = Inspection::with(['inspector:id,name', 'topic:id,name', 'subconCompany:id,name'])
+        // sign-off of the cover page: who verified / approved the inspections of the month
+        $start = \Carbon\Carbon::parse($m->period . '-01')->startOfMonth();
+        $signed = Inspection::with(['verifier:id,name', 'approver:id,name'])
             ->where('company_id', $this->companyId())
             ->where('project_id', $m->project_id)
             ->where('subcon_company_id', $m->subcon_company_id)
-            ->whereBetween('inspection_date', [$periodStart, $periodStart->copy()->endOfMonth()])
-            ->orderBy('inspection_date')->orderBy('id')->get();
-
-        $toolboxSummary = ToolboxTalks::with(['CompanyStaff:id,name', 'topics:id,name', 'categories:id,name'])
-            ->whereHas('project', fn ($query) => $query->where('company_id', $this->companyId()))
-            ->where('project_id', $m->project_id)
-            ->whereBetween('inspection_date', [$periodStart, $periodStart->copy()->endOfMonth()])
-            ->orderBy('inspection_date')->orderBy('id')->get();
-
-        $monthEnd = $periodStart->copy()->endOfMonth();
-
-        // incidents of this contractor on this project during the month
-        $incidents = Incident::with(['incidentType:id,name', 'injuryType:id,name'])
-            ->where('company_id', $this->companyId())
-            ->where('project_id', $m->project_id)
-            ->where('subcon_company_id', $m->subcon_company_id)
-            ->whereBetween('incident_date', [$periodStart, $monthEnd])
-            ->orderBy('incident_date')->orderBy('id')->get();
-
-        // man-hours of this contractor on this project during the month (workers x hours of each day)
-        $manhourDays = \App\Models\Manhour::where('company_id', $this->companyId())
-            ->where('project_id', $m->project_id)
-            ->where('subcon_company_id', $m->subcon_company_id)
-            ->whereBetween('work_date', [$periodStart->toDateString(), $monthEnd->toDateString()])
-            ->orderBy('work_date')->get()
-            ->map(fn ($d) => [
-                'date' => $d->work_date->format('Y-m-d'),
-                'workers' => (int) $d->worker_count,
-                'hours' => (float) $d->working_hours,
-                'manhours' => round($d->worker_count * (float) $d->working_hours, 2),
-            ]);
-        $totalManhours = round($manhourDays->sum('manhours'), 2);
-
-        // Cumulative LTIFR from January of the report year up to this month:
-        // (total LTI cases to date x 1,000,000) / total man-hours worked to date
-        $yearStart = $periodStart->copy()->startOfYear();
-        $mhByMonth = \App\Models\Manhour::where('company_id', $this->companyId())
-            ->where('project_id', $m->project_id)
-            ->where('subcon_company_id', $m->subcon_company_id)
-            ->whereBetween('work_date', [$yearStart->toDateString(), $monthEnd->toDateString()])
-            ->get()->groupBy(fn ($d) => (int) $d->work_date->format('n'))
-            ->map(fn ($g) => round($g->sum(fn ($d) => $d->worker_count * (float) $d->working_hours), 2));
-        $ltiByMonth = Incident::where('company_id', $this->companyId())
-            ->where('project_id', $m->project_id)
-            ->where('subcon_company_id', $m->subcon_company_id)
-            ->whereBetween('incident_date', [$yearStart, $monthEnd])
-            ->get()->groupBy(fn ($i) => (int) $i->incident_date->format('n'))
-            ->map(fn ($g) => (int) $g->sum('lti_worker_count'));
-        $cumMh = 0;
-        $cumLti = 0;
-        $ltifrRows = [];
-        for ($mo = 1; $mo <= (int) $periodStart->format('n'); $mo++) {
-            $mh = (float) ($mhByMonth[$mo] ?? 0);
-            $lti = (int) ($ltiByMonth[$mo] ?? 0);
-            $cumMh += $mh;
-            $cumLti += $lti;
-            $ltifrRows[] = [
-                'month' => \Carbon\Carbon::create($periodStart->year, $mo, 1)->format('M'),
-                'manhours' => $mh, 'lti' => $lti, 'cum_manhours' => $cumMh, 'cum_lti' => $cumLti,
-                'ltifr' => $cumMh > 0 ? round($cumLti * 1000000 / $cumMh, 2) : null,
-            ];
-        }
+            ->whereBetween('inspection_date', [$start, $start->copy()->endOfMonth()])
+            ->get();
+        $ver = $signed->filter(fn ($i) => $i->verified_by)->sortByDesc('verified_at')->first();
+        $apr = $signed->filter(fn ($i) => $i->approved_by)->sortByDesc('approved_at')->first();
 
         $company = \App\Models\Company::find($this->companyId());
 
         return $this->render('pdf.monthly', [
-            'ltifrRows' => $ltifrRows,
             'r' => $row,
-            'inspectionSummary' => $inspectionSummary,
-            'toolboxSummary' => $toolboxSummary,
-            'charts' => \App\Support\MonthlyReportCharts::forReport($m),
-            'incidents' => $incidents,
-            'manhourDays' => $manhourDays,
-            'totalManhours' => $totalManhours,
-            // incidents per 100,000 man-hours; not available until man-hours are recorded
-            'incidentRate' => $totalManhours > 0 ? round($incidents->count() * 100000 / $totalManhours, 2) : null,
+            'd' => \App\Support\MonthlyHseData::forReport($m, $row['settings']),
             'companyName' => optional($company)->name,
             'logo' => $this->image(optional($company)->logo_path, 400),
         ] + $this->meta(
-            'Monthly Inspection Report', $ref,
-            // no manual sign-off: the report completes by itself once every daily report is complete
-            null, null, $row['completed_at'] ? 'Automatic (all sections complete)' : null, $row['completed_at']
+            'Monthly HSE Performance Report', $ref,
+            optional(optional($ver)->verifier)->name, $this->ts(optional($ver)->verified_at),
+            optional(optional($apr)->approver)->name, $this->ts(optional($apr)->approved_at)
         ), $ref);
     }
 }

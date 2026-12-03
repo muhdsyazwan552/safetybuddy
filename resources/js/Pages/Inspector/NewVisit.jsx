@@ -1,4 +1,4 @@
-// One flow for the day on site:  setup -> toolbox talk (can be skipped) -> inspections, or toolbox only.
+// One flow for the day on site:  setup -> toolbox talk -> inspections, or toolbox only.
 import React, { useMemo, useState } from 'react';
 import { Head, router } from '@inertiajs/react';
 import axios from 'axios';
@@ -66,7 +66,7 @@ export default function NewVisit({
     const [step, setStep] = useState('start'); // start | toolbox | choose | inspect
     const [projectId, setProjectId] = useState('');
     const [date, setDate] = useState(today());
-    const [talk, setTalk] = useState(null); // 'yes' | 'no' | 'skip'  (was the toolbox talk conducted?)
+    const [talk, setTalk] = useState(null); // 'yes' | 'no'  (was the toolbox talk conducted?)
     const [toolbox, setToolbox] = useState(null);     // payload from the embedded form
     const [items, setItems] = useState([]);
     const [idx, setIdx] = useState(0);
@@ -232,8 +232,7 @@ export default function NewVisit({
                         </div>
 
                         <div className="rounded-3xl border border-gray-100 bg-white p-5 shadow-sm">
-                            <p className="mb-1 text-center text-base font-extrabold text-gray-900">Do you want to conduct a Toolbox Talk?</p>
-                            <p className="mb-4 text-center text-xs text-gray-500">Choose No to skip straight to Safety Passport Sampling.</p>
+                            <p className="mb-4 text-center text-base font-extrabold text-gray-900">Do you want to conduct a Toolbox Talk?</p>
                             <div className="grid grid-cols-2 gap-3">
                                 <button
                                     type="button"
@@ -247,23 +246,16 @@ export default function NewVisit({
                                     onClick={() => setTalk('no')}
                                     className={`flex flex-col items-center gap-1.5 rounded-2xl border-2 py-5 text-sm font-extrabold transition active:scale-95 ${talk === 'no' ? 'border-red-500 bg-red-50 text-red-700' : 'border-gray-200 text-gray-500'}`}
                                 >
-                                    <X className="h-6 w-6 shrink-0" /> <span className="px-2 text-center leading-snug">No &ndash; Skip to Safety Passport Sampling.</span>
+                                    <X className="h-6 w-6 shrink-0" /> <span className="px-2 text-center leading-snug">No &ndash; Proceed to Safety Passport Sampling.</span>
                                 </button>
                             </div>
-                            <button
-                                type="button"
-                                onClick={() => setTalk('skip')}
-                                className={`mx-auto mt-4 block text-sm font-semibold ${talk === 'skip' ? 'text-ink-900 underline' : 'text-gray-500'}`}
-                            >
-                                {talk === 'skip' ? 'Skipping the toolbox record' : 'Skip the toolbox record, inspection only'}
-                            </button>
                             {startErrors.toolbox && <p className="mt-2 text-center text-xs font-medium text-red-500">{startErrors.toolbox}</p>}
                         </div>
                     </div>
                     <ActionBar leftClass={barLeft} inline={isAdmin}>
                         <button type="button" onClick={() => window.history.back()} className={ghostBtn}>Cancel</button>
                         <button type="button" onClick={goStart} className={darkBtn}>
-                            {talk === 'skip' ? 'Start inspection' : 'Next'} <ArrowRight className="h-4 w-4" />
+                            Next <ArrowRight className="h-4 w-4" />
                         </button>
                     </ActionBar>
                 </>

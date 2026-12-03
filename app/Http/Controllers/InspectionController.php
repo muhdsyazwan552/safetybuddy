@@ -654,7 +654,7 @@ class InspectionController extends Controller
                 'categories'   => 'required|array|min:1',
             ], [
                 'attendee_ids.required' => 'Select at least one staff member who attended.',
-                'categories.required'   => 'Select at least one toolbox category.',
+                'categories.required'   => 'Select at least one toolbox topic.',
             ]);
         }
 

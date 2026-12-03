@@ -1,167 +1,237 @@
-@extends('pdf.monthly-layout')
+@extends('pdf.inspection-report-layout')
+{{-- the cover replaces the daily header band and carries the sign-off --}}
+@section('header')
+@endsection
+@section('styles')
+    .cover { text-align: center; font-family: Helvetica, sans-serif; font-size: 9px; color: #000; line-height: 1.35; }
+    .cover .doc-ref { text-align: right; font-weight: bold; font-size: 10px; margin-bottom: 4px; }
+    .boxed { border: 1.5px solid #000; font-weight: bold; }
+    .cover .co-name { padding: 5px; font-size: 18px; }
+    .cover .logo { display: block; max-width: 90mm; max-height: 55mm; margin: 22px auto 0; }
+    .cover .doc-title { margin: 26px 0 12px; font-size: 17px; }
+    .cover .month { width: 55%; margin: 0 auto; padding: 4px; font-size: 16px; }
+    .cover .doc-sub { margin-top: 8px; font-size: 10px; }
+    .sign-box { margin-top: 60px; text-align: left; }
+    .sign-box th { border: 1.5px solid #000; padding: 3px; font-size: 9px; text-align: center; }
+    .sign-box td { padding: 5px 2px 0; line-height: 1.9; }
+    .sign-box .gap { width: 6%; padding: 0; }
+    .contents { page-break-before: always; font-family: Helvetica, sans-serif; color: #000; border-top: 3px solid #000; padding-top: 14px; }
+    .contents p { margin: 0 0 6px 14px; font-size: 11px; }
+    .contents .contents-title { margin: 0 0 10px; font-weight: bold; text-decoration: underline; }
+    body { font-size: 8pt; }
+    p { margin: 0; }
+    .intro { margin: 0 0 6pt; }
+    .section { page-break-before: always; }
+    .section h2 { margin-top: 0; }
+    .grid.data { font-size: 7pt; }
+    .grid.data th, .grid.data td { padding: 2pt 3pt; text-align: center; vertical-align: middle; }
+    .grid.data th { background: #222936; color: #fde047; border-color: #4b5563; font-size: 6.5pt; padding-left: 1pt; padding-right: 1pt; }
+    .grid.data tr:nth-child(even) td { background: #f1f5f9; }
+    .grid.data tr.total td { background: #fef3c7; color: #422006; font-weight: bold; }
+    .grid.data.narrow { font-size: 6pt; }
+    .grid.data.narrow th, .grid.data.narrow td { padding: 2pt 1pt; }
+    .grid.data.narrow th { font-size: 4.8pt; padding-left: 0; padding-right: 0; }
+    .pair .grid.data th { font-size: 6pt; }
+    .grid.data.boxed-rows td { text-align: left; }
+    .split > tbody > tr > td, .split > tr > td { padding: 0; vertical-align: top; }
+    .pair { margin-top: 8pt; page-break-inside: avoid; }
+    .pair .grid.data { font-size: 6.5pt; }
+    .pair .grid.data th, .pair .grid.data td { padding: 0.5pt 2pt; }
+    .split img, .chart img { display: block; width: 100%; height: auto; }
+@endsection
+@section('signatures')
+@endsection
 @section('body')
-{{-- cover page --}}
+@php
+    $d['months'] = array_map(fn ($label) => ucfirst(strtolower($label)), $d['months']);
+    $month = strtoupper(\Carbon\Carbon::parse($r['period'].'-01')->format('F Y'));
+    $s = $r['settings'];
+    $num = fn ($v) => rtrim(rtrim(number_format((float) $v, 2), '0'), '.');
+    $pct = fn ($v, $dp = 0) => $v === null ? '' : number_format($v, $dp).'%';
+    $rm = fn ($v) => $v === null ? '' : 'RM'.number_format($v, 0);
+    $rate = fn ($closed, $total) => $total > 0 ? number_format($closed / $total * 100, 0).'%' : '';
+    $contents = [
+        'Man-Hours & Lost Time Injury Frequency Rate (LTIFR)', 'Incident Statistics', 'Safety Inspection Analysis',
+        'Nonconformance & Client Complaint', 'SPGPNC Performance', 'Best Safety Practices Ranking (BSPR)', 'SPGPNC Penalty Enforcement',
+    ];
+    $titles = array_map(fn ($t, $i) => ($i + 1).'. '.\Illuminate\Support\Str::upper($t), $contents, array_keys($contents));
+@endphp
+
 <div class="cover">
+    <p class="doc-ref">{{ $r['report_no'] ?: $refNo }}</p>
+    <div class="boxed co-name">{{ $companyName }}</div>
     @if(!empty($logo))
         <img class="logo" src="{{ $logo }}" alt="{{ $companyName }}">
-        <p class="co-name">{{ $companyName }}</p>
-    @else
-        {{-- no logo uploaded: the initials of the company in a box --}}
-        <table class="co-fallback"><tr><td>{{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr(preg_replace('/[^A-Za-z0-9]/', '', (string) $companyName), 0, 3)) ?: 'SB' }}</td></tr></table>
-        <p class="co-name">{{ $companyName }}</p>
     @endif
-    <h1 class="doc-title">Safety Performance<br>Report</h1>
-    <p class="doc-sub">Monthly report &middot; {{ \Carbon\Carbon::parse($r['period'].'-01')->format('F Y') }}<br>{{ $r['project'] }} &middot; {{ $r['subcon'] }}<br>Report no. {{ $r['report_no'] ?: $refNo }}</p>
+    <h1 class="doc-title">MONTHLY HSE PERFORMANCE REPORT</h1>
+    <div class="boxed month">{{ $month }}</div>
+    <p class="doc-sub">{{ $r['project'] }} &middot; {{ $r['subcon'] }}</p>
     <table class="sign-box">
-        <tr><td class="k">NAME :</td><td></td></tr>
-        <tr><td class="k">DESIGNATION :</td><td></td></tr>
-        <tr><td class="k">DATE :</td><td></td></tr>
-        <tr><td class="k">SIGNATURE :</td><td></td></tr>
+        <tr><th>GENERATED BY</th><td class="gap"></td><th>VERIFIED BY - 2nd Tier</th><td class="gap"></td><th>APPROVED BY - 1st Tier</th></tr>
+        <tr>
+            <td>Safety Buddy &ndash; CMERI System<br>Date &amp; Time:<br>{{ $createdAt }}</td><td></td>
+            <td>Name: {{ $supervisor['name'] ?: '-' }}<br>Designation: SUPERVISOR<br>Date &amp; Time: {{ $supervisor['at'] ?: '-' }}<br>Signature:</td><td></td>
+            <td>Name: {{ $manager['name'] ?: '-' }}<br>Designation: MANAGER<br>Date &amp; Time: {{ $manager['at'] ?: '-' }}<br>Signature:</td>
+        </tr>
     </table>
 </div>
 
-{{-- contents --}}
+{{-- contents: second page --}}
 <div class="contents">
-    <h1 class="contents-title">Report Contents :</h1>
-    <ul>
-        <li>1. Monthly Performance Overview<span class="desc">Monthly SPGPNC score, BSPR rank, penalties and the performance charts.</span></li>
-        <li>2. Toolbox Talk<span class="desc">Toolbox talks of the project during the month.</span></li>
-        <li>3. Inspection Evaluation Results<span class="desc">Inspections of the contractor: Good, Poor, NC and CC.</span></li>
-        <li>4. Incidents<span class="desc">Incidents of the contractor, by type and status.</span></li>
-        <li>5. Manhours<span class="desc">Workers, hours and man-hours worked, with the incident rate.</span></li>
-    </ul>
+    <p class="contents-title">REPORT CONTENTS :</p>
+    @foreach($titles as $title)<p>{{ $title }}</p>@endforeach
 </div>
 
-<div class="analytics-page"></div>
-<p class="eyebrow">Safety performance / Monthly analytics</p>
-<h1 class="sec-title">1. Monthly Performance Overview</h1>
-<table class="overview">
-<tr><td class="label">Period</td><td>{{ \Carbon\Carbon::parse($r['period'].'-01')->format('F Y') }}</td><td class="label">Project</td><td>{{ $r['project'] }}</td></tr>
-<tr><td class="label">Subcontractor</td><td>{{ $r['subcon'] }}</td><td class="label">Status / rank</td><td>{{ $r['status'] === 'approved' ? 'COMPLETE' : 'NOT COMPLETE' }} / {{ $r['rank'] ?: 'Not assessed' }}</td></tr>
-</table>
-<table class="grid" style="margin-top:12px"><tr><th>Monthly score</th><th>Approved inspections</th><th>Total findings</th><th>Total penalty</th></tr><tr><td>{{ $r['spgpnc'] !== null ? number_format($r['spgpnc'], 2).'%' : 'Not assessed' }}</td><td>{{ $r['inspections_approved'] }} / {{ $r['inspections_total'] }}</td><td>{{ $r['total'] }}</td><td>RM {{ number_format($r['penalty']['total'], 2) }}</td></tr></table>
-<p class="muted">Trends use approved daily reports for this subcontractor and month. The subcontractor comparison uses project-wide monthly records. Charts reflect current source records; approved monthly summary figures may retain their saved values.</p>
-@foreach($charts as $n => $chart)
-@if($n % 2 === 1)<div class="analytics-page"></div>@endif
-<div class="chart"><h2>1.{{ $n + 1 }} {{ $chart['title'] }}</h2><img src="{{ $chart['image'] }}" alt="{{ $chart['title'] }}"><p class="muted" style="margin:0 0 5px">{{ $chart['note'] }}</p>
-@if(!empty($chart['summary']))
-<div class="summary">
-<div class="summary-title">Summary</div>
-<table class="summary-stats"><tr>@foreach($chart['summary']['stats'] as $stat)<td><span class="sl">{{ $stat[0] }}</span><span class="sv">{{ $stat[1] }}</span></td>@endforeach</tr></table>
-<p class="summary-text">{{ $chart['summary']['text'] }}</p>
-</div>
-@endif
-</div>
+{{-- 1 --}}
+<div class="section">
+<h2>{{ $titles[0] }}</h2>
+<p class="intro">Man-Hours are automatically calculated from accumulated daily workforce attendance and recorded working hours submitted by subcontractors through the Contractor Portal. Lost Time Injury (LTI) cases are automatically derived from the Incident module.</p>
+<p class="intro"><b>Cumulative LTIFR = (Total LTI Cases to Date &times; 1,000,000) &divide; Total Man-Hours Worked to Date</b></p>
+<p class="intro">Cumulative LTIFR measures the number of Lost Time Injuries per 1,000,000 hours worked, based on accumulated LTI cases and Man-Hours from the beginning of the reporting period up to the reporting month.</p>
+<table class="grid data">
+<tr><th>MONTH</th><th>Total Worker</th><th>Manhours</th><th>LTI (Lost Time Injury)</th><th>Accum. Manhours</th><th>Accum. LTI</th><th>LTIFR</th></tr>
+@foreach($d['months'] as $n => $label)
+@php $row = $d['manhours'][$n] ?? null; @endphp
+<tr><td>{{ $label }}</td><td>{{ $row ? $num($row['workers']) : '' }}</td><td>{{ $row ? $num($row['manhours']) : '' }}</td><td>{{ $row && $row['lti'] ? $row['lti'] : '' }}</td><td>{{ $row ? $num($row['cum_manhours']) : '' }}</td><td>{{ $row ? $row['cum_lti'] : '' }}</td><td>{{ $row && $row['ltifr'] !== null ? number_format($row['ltifr'], 2) : '' }}</td></tr>
 @endforeach
-<div class="analytics-page">
-<p class="eyebrow">{{ $r['project'] }} / {{ $r['period'] }}</p>
-<h1 class="sec-title">2. Toolbox Talk</h1>
-<p class="muted">Project-wide toolbox talks recorded during the month, across all subcontractors and approval statuses. Attendance totals count attendance per session, not unique workers.</p>
-<table class="grid"><tr><th>Total talks</th><th>Conducted</th><th>Approved</th><th>Total attendance</th></tr><tr><td>{{ $toolboxSummary->count() }}</td><td>{{ $toolboxSummary->where('conducted', 'yes')->count() }}</td><td>{{ $toolboxSummary->where('status', 'approved')->count() }}</td><td>{{ $toolboxSummary->sum('total_attended') }}</td></tr></table>
-<h2>Toolbox register</h2>
-<table class="grid"><thead><tr><th style="width:5%">#</th><th style="width:14%">Date</th><th style="width:14%">Reference</th><th style="width:23%">Categories / topics</th><th style="width:17%">Inspection by</th><th style="width:8%">Held</th><th style="width:7%">Attend.</th><th style="width:12%">Status</th></tr></thead>
-<tbody>
-@forelse($toolboxSummary as $talk)
-<tr><td>{{ $loop->iteration }}</td><td>{{ optional($talk->inspection_date)->format('d M Y') ?: '-' }}</td><td>{{ $talk->code ?: 'TBX-'.$talk->id }}</td><td>{{ $talk->categories->pluck('name')->merge($talk->topics->pluck('name'))->unique()->implode(', ') ?: '-' }}</td><td>{{ $talk->CompanyStaff?->name ?: '-' }}</td><td>{{ $talk->conducted === 'yes' ? 'Yes' : 'No' }}</td><td>{{ $talk->total_attended ?? '-' }}</td><td>{{ ucwords(str_replace('_', ' ', $talk->status)) }}</td></tr>
-@empty
-<tr><td colspan="8">No toolbox talks recorded for this month.</td></tr>
-@endforelse
-</tbody></table>
-</div>
-<div class="analytics-page">
-<p class="eyebrow">{{ $r['project'] }} / {{ $r['period'] }} / {{ $r['subcon'] }}</p>
-<h1 class="sec-title">3. Inspection Evaluation Results</h1>
-<p class="muted">Inspections of {{ $r['subcon'] }} on this project during the month, including records awaiting approval. Score trends use approved records only.</p>
-<table class="grid"><tr><th>Total inspections</th><th>Good</th><th>Poor</th><th>NC</th><th>CC</th></tr><tr><td>{{ $inspectionSummary->count() }}</td><td>{{ $inspectionSummary->where('evaluation', 'good')->count() }}</td><td>{{ $inspectionSummary->where('evaluation', 'poor')->count() }}</td><td>{{ $inspectionSummary->where('evaluation', 'nonconformance')->count() }}</td><td>{{ $inspectionSummary->where('evaluation', 'clientcomplaint')->count() }}</td></tr></table>
-<h2>Inspection register</h2>
-<table class="grid inspection-register">
-<thead><tr><th style="width:4%">#</th><th style="width:12%">Date</th><th style="width:13%">Reference</th><th style="width:15%">Subcontractor</th><th style="width:16%">Topic</th><th style="width:10%">Evaluation</th><th style="width:16%">Inspected by</th><th style="width:14%">Status</th></tr></thead>
-<tbody>
-@forelse($inspectionSummary as $inspection)
-<tr><td>{{ $loop->iteration }}</td><td>{{ optional($inspection->inspection_date)->format('d M Y') ?: '-' }}</td><td>{{ $inspection->code ?: 'INS-'.$inspection->id }}</td><td>{{ $inspection->subconCompany?->name ?: '-' }}</td><td>{{ $inspection->topic?->name ?: '-' }}</td><td>{{ ['good' => 'Good', 'poor' => 'Poor', 'nonconformance' => 'NC', 'clientcomplaint' => 'CC'][$inspection->evaluation] ?? ($inspection->evaluation ?: '-') }}</td><td>{{ $inspection->inspector?->name ?: '-' }}</td><td>{{ ucwords(str_replace('_', ' ', $inspection->status)) }}</td></tr>
-@empty
-<tr><td colspan="8">No inspections recorded for this month.</td></tr>
-@endforelse
-</tbody>
+<tr class="total"><td>Overall</td><td>{{ $num(array_sum(array_column($d['manhours'], 'workers'))) }}</td><td>{{ $num(array_sum(array_column($d['manhours'], 'manhours'))) }}</td><td>{{ array_sum(array_column($d['manhours'], 'lti')) }}</td><td></td><td></td><td></td></tr>
 </table>
+<div class="chart"><img src="{{ $d['charts']['manhours'] }}" alt="Manhours and LTIFR"></div>
 </div>
-@php
-    $statusLabel = ['open' => 'Open', 'inprogress' => 'In progress', 'closed' => 'Closed'];
-    $fmt = fn ($v) => rtrim(rtrim(number_format($v, 2), '0'), '.');
-@endphp
-<div class="analytics-page">
-<p class="eyebrow">{{ $r['project'] }} / {{ $r['period'] }} / {{ $r['subcon'] }}</p>
-<h1 class="sec-title">4. Incidents</h1>
-<p class="muted">Incidents of {{ $r['subcon'] }} on this project during the month. An incident is a safety event such as an injury, near miss or property damage that was reported in Safety Buddy.</p>
-<table class="grid stat-grid"><tr>
-    <td><span class="big">{{ $incidents->count() }}</span><span class="lbl">Total incidents</span></td>
-    <td><span class="big">{{ $incidents->where('status', 'open')->count() }}</span><span class="lbl">Open</span></td>
-    <td><span class="big">{{ $incidents->where('status', 'inprogress')->count() }}</span><span class="lbl">In progress</span></td>
-    <td><span class="big">{{ $incidents->where('status', 'closed')->count() }}</span><span class="lbl">Closed</span></td>
-</tr></table>
-<table class="grid stat-grid" style="margin-top:6px"><tr>
-    <td><span class="big">{{ (int) $incidents->sum('lti_worker_count') }}</span><span class="lbl">Workers with lost time (LTI)</span></td>
-    <td><span class="big">{{ (int) $incidents->sum('lti_days_lost') }}</span><span class="lbl">Days lost</span></td>
-    <td><span class="big">{{ (int) $incidents->sum('manhours_lost') }}</span><span class="lbl">Man-hours lost</span></td>
-    <td><span class="big">{{ $incidentRate !== null ? $fmt($incidentRate) : '-' }}</span><span class="lbl">Incidents per 100,000 man-hours</span></td>
-</tr></table>
-<h2>Incidents by type</h2>
-<table class="grid"><thead><tr><th>Incident type</th><th class="n" style="width:14%">Incidents</th></tr></thead><tbody>
-@forelse($incidents->groupBy(fn ($i) => optional($i->incidentType)->name ?: 'Not specified') as $type => $group)
-<tr><td>{{ $type }}</td><td class="n">{{ $group->count() }}</td></tr>
-@empty
-<tr><td colspan="2">No incident was reported for this month.</td></tr>
-@endforelse
-</tbody></table>
-<h2>Incident register</h2>
-<table class="grid"><thead><tr><th style="width:5%">#</th><th style="width:13%">Date</th><th style="width:15%">Reference</th><th style="width:20%">Type</th><th style="width:17%">Injury</th><th style="width:17%">Location</th><th style="width:13%">Status</th></tr></thead><tbody>
-@forelse($incidents as $incident)
-<tr><td>{{ $loop->iteration }}</td><td>{{ optional($incident->incident_date)->format('d M Y') ?: '-' }}</td><td>{{ $incident->code ?: 'INC-'.$incident->id }}</td><td>{{ optional($incident->incidentType)->name ?: '-' }}</td><td>{{ trim(optional($incident->injuryType)->name.' '.($incident->body_part ? '('.$incident->body_part.')' : '')) ?: '-' }}</td><td>{{ $incident->location ?: '-' }}</td><td>{{ $statusLabel[$incident->status] ?? ucfirst((string) $incident->status) }}</td></tr>
-@empty
-<tr><td colspan="7">No incident recorded for this month.</td></tr>
-@endforelse
-</tbody></table>
-</div>
-<div class="analytics-page">
-<p class="eyebrow">{{ $r['project'] }} / {{ $r['period'] }} / {{ $r['subcon'] }}</p>
-<h1 class="sec-title">5. Manhours</h1>
-<p class="muted">Man-hours are the number of workers multiplied by the working hours of each day recorded for {{ $r['subcon'] }} on this project.</p>
-<table class="grid stat-grid"><tr>
-    <td><span class="big">{{ $manhourDays->count() }}</span><span class="lbl">Days worked</span></td>
-    <td><span class="big">{{ $manhourDays->sum('workers') }}</span><span class="lbl">Total worker-days</span></td>
-    <td><span class="big">{{ $manhourDays->count() ? $fmt($manhourDays->avg('workers')) : '-' }}</span><span class="lbl">Average workers per day</span></td>
-    <td><span class="big">{{ $fmt($totalManhours) }}</span><span class="lbl">Total man-hours</span></td>
-</tr></table>
-<h2>Daily manhours</h2>
-<table class="grid"><thead><tr><th style="width:8%">#</th><th>Date</th><th class="n" style="width:16%">Workers</th><th class="n" style="width:18%">Hours per worker</th><th class="n" style="width:18%">Man-hours</th></tr></thead><tbody>
-@forelse($manhourDays as $day)
-<tr><td>{{ $loop->iteration }}</td><td>{{ \Carbon\Carbon::parse($day['date'])->format('D, d M Y') }}</td><td class="n">{{ $day['workers'] }}</td><td class="n">{{ $fmt($day['hours']) }}</td><td class="n">{{ $fmt($day['manhours']) }}</td></tr>
-@empty
-<tr><td colspan="5">No manhours recorded for this month.</td></tr>
-@endforelse
-@if($manhourDays->count())
-<tr><th colspan="2">Total</th><th class="n">{{ $manhourDays->sum('workers') }}</th><th></th><th class="n">{{ $fmt($totalManhours) }}</th></tr>
-@endif
-</tbody></table>
 
-<h2>Lost Time Injury (LTI) and Cumulative LTIFR</h2>
-<p class="muted">LTI data comes from the Incident module. Man-hours come from the daily attendance submitted through the Contractor Portal and are summarised by month, from January to {{ \Carbon\Carbon::createFromFormat('Y-m', $r['period'])->format('F Y') }}.</p>
-<table class="grid"><thead><tr><th>Month</th><th class="n">Manhours</th><th class="n">LTI (Lost Time Injury)</th><th class="n">Cumulative manhours</th><th class="n">Cumulative LTI</th><th class="n">Cumulative LTIFR</th></tr></thead><tbody>
-@foreach($ltifrRows as $row)
-<tr><td>{{ strtoupper($row['month']) }}</td><td class="n">{{ $fmt($row['manhours']) }}</td><td class="n">{{ $row['lti'] ?: '' }}</td><td class="n">{{ $fmt($row['cum_manhours']) }}</td><td class="n">{{ $row['cum_lti'] }}</td><td class="n">{{ $row['ltifr'] !== null ? number_format($row['ltifr'], 2) : '-' }}</td></tr>
+{{-- 2 --}}
+<div class="section">
+<h2>{{ $titles[1] }}</h2>
+<p class="intro">Incident Statistics are automatically consolidated from incidents recorded in the Safety Buddy &ndash; CMERI System. The report summarizes incidents by category, enabling management to monitor incident trends, identify areas of concern and prioritize safety improvement actions. Lost Time Injury (LTI) cases recorded in the Incident module are also used to calculate the Lost Time Injury Frequency Rate (LTIFR).</p>
+@php $incidentTotal = array_sum($d['incidentTotals']); @endphp
+<table class="grid data">
+<tr><th>MONTH</th>@foreach($d['types'] as $type)<th>{{ $type }}</th>@endforeach<th>Total</th></tr>
+@foreach($d['months'] as $n => $label)
+@php $row = $d['incidents'][$n] ?? null; @endphp
+<tr><td>{{ $label }}</td>@foreach($d['types'] as $i => $type)<td>{{ $row && $row[$i] ? $row[$i] : '' }}</td>@endforeach<td>{{ $row ? array_sum($row) : 0 }}</td></tr>
 @endforeach
-@php $last = end($ltifrRows); @endphp
-<tr><th>Overall</th><th class="n">{{ $fmt($last['cum_manhours']) }}</th><th class="n">{{ $last['cum_lti'] }}</th><th></th><th></th><th class="n">{{ $last['ltifr'] !== null ? number_format($last['ltifr'], 2) : '-' }}</th></tr>
-</tbody></table>
-<div class="box" style="page-break-inside:avoid">
-<b>Formula</b><br>
-Cumulative LTIFR = (Total LTI cases to date &times; 1,000,000) &divide; Total manhours worked to date<br>
-@if($last['ltifr'] !== null)
-{{ strtoupper($last['month']) }}: ({{ $last['cum_lti'] }} &times; 1,000,000) &divide; {{ $fmt($last['cum_manhours']) }} = <b>{{ number_format($last['ltifr'], 2) }}</b><br>
-@endif
-<span class="muted">Cumulative LTIFR shows the number of lost time injuries per 1,000,000 hours worked from the start of the reporting period (January) to the month shown. A month without man-hours recorded shows &ldquo;-&rdquo; until man-hours exist.</span>
+<tr class="total"><td>Overall</td>@foreach($d['incidentTotals'] as $v)<td>{{ $v }}</td>@endforeach<td>{{ $incidentTotal }}</td></tr>
+<tr><td>%</td>@foreach($d['incidentTotals'] as $v)<td>{{ $incidentTotal ? number_format($v / $incidentTotal * 100, 0).'%' : '' }}</td>@endforeach<td></td></tr>
+</table>
+<div class="chart"><img src="{{ $d['charts']['incidents'] }}" alt="Incident statistics"></div>
+<div class="chart"><img src="{{ $d['charts']['incidentShare'] }}" alt="Incident statistics breakdown"></div>
 </div>
+
+{{-- 3 --}}
+<div class="section">
+<h2>{{ $titles[2] }}</h2>
+<p class="intro">The table presents the total number of safety inspection findings recorded across ten inspection categories, while the graph illustrates the percentage distribution of findings by category. This analysis enables management to identify categories with higher numbers of findings, recognize potential safety weaknesses, prioritize improvement actions and strengthen safety compliance controls.</p>
+@php $findingTotal = array_sum($d['findingTotals']); @endphp
+<table class="grid data narrow">
+<tr><th>MONTH</th>@foreach($d['categories'] as $category)<th>{{ $category }}</th>@endforeach<th>Total Findings</th></tr>
+@foreach($d['months'] as $n => $label)
+@php $row = $d['findings'][$n] ?? null; @endphp
+<tr><td>{{ $label }}</td>@foreach($d['categories'] as $i => $category)<td>{{ $row ? $row[$i] : '' }}</td>@endforeach<td>{{ $row ? array_sum($row) : '' }}</td></tr>
+@endforeach
+<tr class="total"><td>Overall</td>@foreach($d['findingTotals'] as $v)<td>{{ $v }}</td>@endforeach<td>{{ $findingTotal }}</td></tr>
+<tr><td>%</td>@foreach($d['findingTotals'] as $v)<td>{{ $findingTotal ? number_format($v / $findingTotal * 100, 0).'%' : '' }}</td>@endforeach<td></td></tr>
+</table>
+<div class="chart"><img src="{{ $d['charts']['findings'] }}" alt="Safety inspection analysis"></div>
 </div>
-@if($r['review_comment'])<h2>Review comment</h2><div class="box">{{ $r['review_comment'] }}</div>@endif
-@include('pdf._daily-signatures')
+
+{{-- 4 --}}
+<div class="section">
+<h2>{{ $titles[3] }}</h2>
+<p class="intro">The table summarizes monthly Non-Conformance (NC) and Client Complaint (CC) cases, including the total number of cases recorded, cases closed and their respective closure rates.</p>
+<table class="grid data">
+<tr><th rowspan="2">MONTH</th><th colspan="3">NONCONFORMANCE</th><th colspan="3">CLIENT COMPLAINT</th></tr>
+<tr><th>Total</th><th>Closed</th><th>Closure Rate (%)</th><th>Total</th><th>Closed</th><th>Closure Rate (%)</th></tr>
+@foreach($d['months'] as $n => $label)
+@php $row = $d['cases'][$n] ?? null; @endphp
+<tr><td>{{ $label }}</td><td>{{ $row[0] ?? '' }}</td><td>{{ $row[1] ?? '' }}</td><td><b>{{ $row ? $rate($row[1], $row[0]) : '' }}</b></td><td>{{ $row[2] ?? '' }}</td><td>{{ $row[3] ?? '' }}</td><td><b>{{ $row ? $rate($row[3], $row[2]) : '' }}</b></td></tr>
+@endforeach
+@php $t = $d['caseTotals']; @endphp
+<tr class="total"><td>Overall</td><td>{{ $t[0] }}</td><td>{{ $t[1] }}</td><td>{{ $rate($t[1], $t[0]) }}</td><td>{{ $t[2] }}</td><td>{{ $t[3] }}</td><td>{{ $rate($t[3], $t[2]) }}</td></tr>
+</table>
+<div class="chart"><img src="{{ $d['charts']['nc'] }}" alt="Nonconformance"></div>
+<div class="chart"><img src="{{ $d['charts']['cc'] }}" alt="Client complaint"></div>
+</div>
+
+{{-- 5 --}}
+<div class="section">
+<h2>{{ $titles[4] }}</h2>
+<p class="intro"><b>SP &ndash; Safety Passport</b> = Measures workforce compliance with established Safety Passport rules and requirements.<br>
+<b>G &ndash; Good Compliance</b> = Measures the level of compliance with good safety practices identified during inspections.<br>
+<b>P &ndash; Poor Compliance</b> = Evaluates performance relating to unsafe practices and poor safety compliance identified during inspections.<br>
+<b>N &ndash; Non-Conformance</b> = Measures performance relating to recorded non-conformances against established safety requirements.<br>
+<b>C &ndash; Client Complaint</b> = Measures performance relating to safety complaints received from clients.</p>
+<p class="intro">SPGPNC Score = Consolidates the five performance indicators into an overall safety performance score (%) used to determine the contractor's Best Safety Practices Ranking (BSPR): Gold, Silver or Bronze.</p>
+<table class="split"><tr>
+<td style="width:70%">
+<table class="grid data">
+<tr><th style="width:12%">MONTH</th><th>(SP) Safety Passport</th><th>(G) Good Compliance</th><th>(P) Poor Compliance</th><th>(N) Noncon&shy;formance</th><th>(C) Client Complaint</th><th>SPGPNC Score</th></tr>
+@foreach($d['months'] as $n => $label)
+<tr><td>{{ $label }}</td>@foreach(['sp', 'g', 'p', 'n', 'c', 'spgpnc'] as $key)<td>{{ $pct($d['scores'][$n][$key] ?? null) }}</td>@endforeach</tr>
+@endforeach
+<tr class="total"><td>Overall</td>@foreach(['sp', 'g', 'p', 'n', 'c', 'spgpnc'] as $key)<td>{{ $pct($d['overallScores'][$key]) }}</td>@endforeach</tr>
+</table>
+</td>
+<td style="width:30%;padding-left:8px">
+<table class="grid data boxed-rows">
+<tr><th>SPGPNC Indicator</th><th>Data Source / Calculation</th></tr>
+<tr><td>SP &ndash; Safety Passport</td><td>From SP Compliance (%)</td></tr>
+<tr><td>G &ndash; Good Compliance</td><td>From GOOD Breakdown (%)</td></tr>
+<tr><td>P &ndash; Poor Compliance</td><td>100% - POOR Breakdown (%)</td></tr>
+<tr><td>N &ndash; Non-Conformance</td><td>100% - NC Breakdown (%)</td></tr>
+<tr><td>C &ndash; Client Complaint</td><td>100% - CC Breakdown (%)</td></tr>
+</table>
+</td>
+</tr></table>
+@foreach(['sp' => 'SP', 'g' => 'GOOD', 'p' => 'POOR'] as $key => $name)
+<table class="split pair"><tr>
+<td style="width:26%">
+<table class="grid data">
+<tr><th>MONTH</th><th>{{ $name }} Setting</th><th>{{ $name }} Actual</th></tr>
+@foreach($d['months'] as $n => $label)
+<tr><td>{{ $label }}</td><td>{{ $num($s[$key.'_benchmark']) }}%</td><td>{{ $pct($d['scores'][$n][$key] ?? 0) }}</td></tr>
+@endforeach
+<tr class="total"><td>Overall</td><td>{{ $num($s[$key.'_benchmark']) }}%</td><td>{{ $pct($d['overallScores'][$key] ?? 0) }}</td></tr>
+</table>
+</td>
+<td style="width:74%;padding-left:8px"><img src="{{ $d['charts'][$key] }}" alt="{{ $name }} compliance"></td>
+</tr></table>
+@endforeach
+</div>
+
+{{-- 6 --}}
+<div class="section">
+<h2>{{ $titles[5] }}</h2>
+<p class="intro">The Best Safety Practices Ranking (BSPR) evaluates contractor safety performance based on the overall SPGPNC Score. Contractors are classified into three categories according to established safety performance benchmarks:</p>
+<p class="intro"><b>GOLD:</b> Demonstrates strong safety compliance and best safety practices.<br>
+<b>SILVER:</b> Demonstrates moderate safety compliance, with areas requiring improvement.<br>
+<b>BRONZE:</b> Indicates safety performance requiring significant improvement and corrective actions.</p>
+<p class="intro">BSPR enables management to monitor contractor safety performance, encourage continuous improvement and serves as a reference for recognizing outstanding contractors through Best Safety Performance Awards.</p>
+<table class="grid data">
+<tr><th>MONTH</th><th>SPGPNC Score</th><th>BSPR</th><th>GOLD benchmark</th><th>SILVER benchmark</th><th>BRONZE benchmark</th></tr>
+@foreach($d['months'] as $n => $label)
+<tr><td>{{ $label }}</td><td>{{ $pct($d['scores'][$n]['spgpnc'] ?? null) }}</td><td>{{ $d['scores'][$n]['rank'] ?? '' }}</td><td>{{ $num($s['gold_min']) }}%</td><td>{{ $num($s['silver_min']) }}%</td><td>{{ $num($s['silver_min'] - 1) }}%</td></tr>
+@endforeach
+<tr class="total"><td>Overall</td><td>{{ $pct($d['overallScores']['spgpnc']) }}</td><td>{{ $d['overallScores']['rank'] }}</td><td>{{ $num($s['gold_min']) }}%</td><td>{{ $num($s['silver_min']) }}%</td><td>{{ $num($s['silver_min'] - 1) }}%</td></tr>
+</table>
+<div class="chart"><img src="{{ $d['charts']['bspr'] }}" alt="BSPR"></div>
+</div>
+
+{{-- 7 --}}
+<div class="section">
+<h2>{{ $titles[6] }}</h2>
+<p class="intro">SPGPNC penalties are automatically applied when actual safety performance falls below the established benchmark settings. Penalties are also calculated for each recorded Non-Conformance (NC) and Client Complaint (CC) based on the configured penalty values. Penalty Enforcement promotes safety awareness, highlights areas of poor compliance and serves as a performance reference for project owners to monitor safety performance and prioritize improvement actions.</p>
+<p class="intro"><b>Important Note:</b><br>SPGPNC penalties are part of the safety performance monitoring mechanism and are intended for reporting and management reference only. They do not constitute automatic financial deductions. Any actual deduction, if applicable, shall be subject to management approval and the relevant approved policies and contractual terms.</p>
+<table class="grid data">
+<tr class="setting"><th>BENCHMARK SETTING</th><th>{{ $num($s['sp_benchmark']) }}%</th><th>{{ $num($s['g_benchmark']) }}%</th><th>{{ $num($s['p_benchmark']) }}%</th><th>Per NC</th><th>Per CC</th><th></th></tr>
+<tr class="setting"><th>PENALTY VALUE</th>@foreach(['sp', 'g', 'p', 'nc', 'cc'] as $key)<th>{{ $rm($s[$key.'_penalty']) }}</th>@endforeach<th></th></tr>
+<tr><th>MONTH</th><th>SP</th><th>G</th><th>P</th><th>N</th><th>C</th><th>CUMULATIVE</th></tr>
+@foreach($d['months'] as $n => $label)
+@php $row = $d['penalties'][$n]; @endphp
+<tr><td>{{ $label }}</td>@foreach(['sp', 'g', 'p', 'n', 'c'] as $key)<td>{{ $rm($row[$key]) }}</td>@endforeach<td><b>{{ $rm($row['cumulative']) }}</b></td></tr>
+@endforeach
+<tr class="total"><td>Overall</td>@foreach($d['penaltyTotals'] as $v)<td>{{ $rm($v) }}</td>@endforeach<td></td></tr>
+</table>
+<div class="chart"><img src="{{ $d['charts']['penalties'] }}" alt="SPGPNC penalties enforcement"></div>
+<div class="chart"><img src="{{ $d['charts']['penaltyShare'] }}" alt="SPGPNC penalties breakdown"></div>
+</div>
 @endsection
