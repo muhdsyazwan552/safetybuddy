@@ -86,7 +86,7 @@ class IncidentController extends Controller
             'title'           => 'Report Incident',
             'userCompanyId'   => $companyId,
             'projects'        => $projects,
-            'companies'       => Company::orderBy('name')->get(['id', 'name']),
+            'companies'       => Company::whereKey($companyId)->get(['id', 'name']),
             'incidentTypes'   => IncidentType::orderBy('name')->get(['id', 'name']),
             'injuryTypes'     => InjuryType::orderBy('name')->get(['id', 'name']),
             'subconCompanies' => SubconCompany::orderBy('name')->get(['id', 'name']),
@@ -228,43 +228,60 @@ class IncidentController extends Controller
             ->when($assigned->isNotEmpty(), fn ($q) => $q->whereIn('id', $assigned))
             ->pluck('id');
 
-        $i = Incident::with([
-                'project:id,name', 'subcontractor:id,name', 'incidentType:id,name', 'injuryType:id,name',
-                'reportedBy:id,name', 'responsibleBy:id,name', 'reviewedBy:id,name', 'involvedStaff:id,name,role', 'responses',
-            ])
+        $i = Incident::with(self::DETAIL_RELATIONS)
             ->whereIn('project_id', $projectIds)
             ->findOrFail($id);
 
         return Inertia::render('Inspector/IncidentShow', [
-            'incident' => [
-                'id' => $i->id,
-                'series_code' => $i->code,
-                'date' => optional($i->incident_date)->format('Y-m-d H:i'),
-                'project' => optional($i->project)->name,
-                'subcon' => optional($i->subcontractor)->name,
-                'type' => optional($i->incidentType)->name,
-                'injury' => optional($i->injuryType)->name,
-                'body_part' => $i->body_part,
-                'location' => $i->location,
-                'description' => $i->incident_description,
-                'immediate_cause' => $i->immediate_cause,
-                'underlying_cause' => $i->underlying_cause,
-                'immediate_action' => $i->immediate_action,
-                'corrective' => $i->corrective,
-                'status' => strtolower((string) ($i->status ?: 'open')),
-                'reported_by' => optional($i->reportedBy)->name,
-                'responsible' => optional($i->responsibleBy)->name,
-                'reviewed_by' => optional($i->reviewedBy)->name,
-                'attachments' => array_values(array_filter(UploadedAssets::photoUrls($i->attachment_upload))),
-                'involved' => $i->involvedStaff->map(fn ($x) => ['id' => $x->id, 'name' => $x->name, 'role' => $x->role])->values(),
-                'responses' => $i->responses->map(fn ($r) => [
-                    'id' => $r->id, 'type' => $r->type, 'message' => $r->message, 'by' => $r->staff_name,
-                    'role' => $r->role_label, 'at' => optional($r->created_at)->format('Y-m-d H:i'),
-                ])->values(),
-            ],
+            'incident' => $this->detail($i),
             'user' => $user,
         ]);
     }
+    /** One incident of the company, opened from Incident Statistic (read only). */
+    public function show(int $id)
+    {
+        $i = Incident::with(self::DETAIL_RELATIONS)
+            ->where('company_id', Auth::user()->company_id)
+            ->findOrFail($id);
+
+        return Inertia::render('Admin/Company/Safety/Incident_Show', ['incident' => $this->detail($i)]);
+    }
+
+    private const DETAIL_RELATIONS = [
+        'project:id,name', 'subcontractor:id,name', 'incidentType:id,name', 'injuryType:id,name',
+        'reportedBy:id,name', 'responsibleBy:id,name', 'reviewedBy:id,name', 'involvedStaff:id,name,role', 'responses',
+    ];
+
+    private function detail(Incident $i): array
+    {
+        return [
+            'id' => $i->id,
+            'series_code' => $i->code,
+            'date' => optional($i->incident_date)->format('Y-m-d H:i'),
+            'project' => optional($i->project)->name,
+            'subcon' => optional($i->subcontractor)->name,
+            'type' => optional($i->incidentType)->name,
+            'injury' => optional($i->injuryType)->name,
+            'body_part' => $i->body_part,
+            'location' => $i->location,
+            'description' => $i->incident_description,
+            'immediate_cause' => $i->immediate_cause,
+            'underlying_cause' => $i->underlying_cause,
+            'immediate_action' => $i->immediate_action,
+            'corrective' => $i->corrective,
+            'status' => strtolower((string) ($i->status ?: 'open')),
+            'reported_by' => optional($i->reportedBy)->name,
+            'responsible' => optional($i->responsibleBy)->name,
+            'reviewed_by' => optional($i->reviewedBy)->name,
+            'attachments' => array_values(array_filter(UploadedAssets::photoUrls($i->attachment_upload))),
+            'involved' => $i->involvedStaff->map(fn ($x) => ['id' => $x->id, 'name' => $x->name, 'role' => $x->role])->values(),
+            'responses' => $i->responses->map(fn ($r) => [
+                'id' => $r->id, 'type' => $r->type, 'message' => $r->message, 'by' => $r->staff_name,
+                'role' => $r->role_label, 'at' => optional($r->created_at)->format('Y-m-d H:i'),
+            ])->values(),
+        ];
+    }
+
     /** Staff of a subcontractor company, for the "who was involved" checklist (AJAX). */
     public function subconStaff($subconId)
     {

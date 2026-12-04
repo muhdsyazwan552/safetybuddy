@@ -12,6 +12,9 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
+use App\Support\TemporaryPassword;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -48,15 +51,35 @@ class AuthController extends Controller
 
         Log::debug('Validated credentials', ['email' => $credentials['email']]);
 
+        // five wrong tries per email and address, then wait a minute
+        $limitKey = 'login:' . Str::lower($credentials['email']) . '|' . $request->ip();
+        if (RateLimiter::tooManyAttempts($limitKey, 5)) {
+            throw ValidationException::withMessages([
+                'email' => 'Too many sign-in attempts. Try again in ' . RateLimiter::availableIn($limitKey) . ' seconds.',
+            ]);
+        }
+
         // Stay signed in is on for everyone unless the user turned it off in Settings
-        $remember = User::where('email', $credentials['email'])->value('stay_signed_in') ?? true;
+        $account = User::where('email', $credentials['email'])->first();
+        $remember = (bool) ($account->stay_signed_in ?? true);
 
         // Attempt to authenticate
-        if (Auth::attempt([
+        $signedIn = Auth::attempt([
             'email' => $credentials['email'],
             'password' => $credentials['password'],
             'deactivated_at' => null, // deactivated employees can never sign in again
-        ], (bool) $remember)) {
+        ], $remember);
+
+        if ($signedIn && Auth::user()->temp_password) {
+            // the user remembered the password: a temporary one still waiting is cancelled
+            Auth::user()->forceFill(['temp_password' => null, 'temp_password_expires_at' => null])->save();
+        } elseif (! $signedIn && $account && TemporaryPassword::redeem($account, $credentials['password'])) {
+            Auth::login($account, $remember);
+            $signedIn = true;
+        }
+
+        if ($signedIn) {
+            RateLimiter::clear($limitKey);
 
             Log::debug('Authentication successful', ['user_id' => Auth::id()]);
             $request->session()->regenerate();
@@ -82,23 +105,19 @@ class AuthController extends Controller
             return $role_id == UserRole::CompanyAdmin->value ? redirect()->to($redirectPath) : redirect()->intended($redirectPath);
         }
 
+        RateLimiter::hit($limitKey, 60);
         Log::debug('Authentication failed', ['email' => $credentials['email']]);
 
-        if (! User::where('email', $credentials['email'])->exists()) {
-            throw ValidationException::withMessages([
-                'email' => 'No account found with this email address.',
-            ]);
-        }
-
+        // one message for every failure, so nobody can find out which emails have accounts
         throw ValidationException::withMessages([
-            'password' => 'The password you entered is incorrect.',
+            'email' => 'The email or password is incorrect.',
         ]);
     }
 
     /**
      * Get redirect path based on user role
      */
-    protected function getRedirectPathByRole($role_id)
+    public function getRedirectPathByRole($role_id)
     {
         if ($role_id == UserRole::SystemAdmin->value) {
             return '/admin/dashboard';

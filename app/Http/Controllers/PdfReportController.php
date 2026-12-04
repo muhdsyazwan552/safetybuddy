@@ -137,6 +137,7 @@ class PdfReportController extends Controller
             if (!$img) {
                 return null;
             }
+            $img = $this->upright($img, $bytes);
             $w = imagesx($img);
             $h = imagesy($img);
             if (max($w, $h) > $max) {
@@ -164,6 +165,18 @@ class PdfReportController extends Controller
         }
     }
 
+    /** Phones save photos sideways with an EXIF note on how to turn them; GD ignores that note. */
+    private function upright(\GdImage $img, string $bytes): \GdImage
+    {
+        if (!function_exists('exif_read_data') || !str_starts_with($bytes, "\xFF\xD8")) {
+            return $img;
+        }
+        $exif = @exif_read_data('data://image/jpeg;base64,' . base64_encode($bytes));
+        $angle = [3 => 180, 6 => -90, 8 => 90][$exif['Orientation'] ?? 1] ?? 0;
+
+        return $angle ? (imagerotate($img, $angle, 0) ?: $img) : $img;
+    }
+
     private function render(string $view, array $data, string $filename)
     {
         if (request()->boolean('preview')) {
@@ -174,7 +187,7 @@ class PdfReportController extends Controller
         @set_time_limit(120);
 
         $pdf = Pdf::loadView($view, $data)->setPaper('a4', 'portrait');
-        if (in_array($view, ['pdf.daily', 'pdf.visit', 'pdf.monthly'], true)) {
+        if (in_array($view, ['pdf.daily', 'pdf.visit', 'pdf.monthly', 'pdf.case', 'pdf.incident'], true)) {
             $pdf->render();
             $this->addInspectionReportFooter($pdf->getDomPDF()->getCanvas());
         }
@@ -403,15 +416,19 @@ class PdfReportController extends Controller
         $ref = $case->code ?: strtoupper($type) . '-' . str_pad($case->id, 5, '0', STR_PAD_LEFT);
         $title = $type === 'nc' ? 'Non-Conformance Report' : 'Client Complaint Report';
 
+
         return $this->render('pdf.case', [
             'c' => $row,
             'title' => $title,
-            'evaluation' => $inspection->evaluation,
+            'evaluationLabel' => self::EVALUATION_LABELS[$inspection->evaluation] ?? strtoupper($inspection->evaluation ?: '—'),
             'photos' => $photos,
+            'replyPhotos' => $this->photos(json_encode($case->response_photos ?? [])),
+            'inspectors' => optional($inspection->inspector)->name,
+            'inspectionStatus' => $inspection->status,
         ] + $this->meta(
             $title . ($case->status === 'closed' ? '' : ' (NOT CLOSED YET)'), $ref,
-            $this->staffName($case->review_by) ?: optional($inspection->verifier)->name,
-            $this->ts($case->date_close ?: $case->updated_at),
+            optional($inspection->verifier)->name,
+            $this->ts($inspection->verified_at),
             optional($inspection->approver)->name,
             $this->ts($inspection->approved_at)
         ), $ref);
@@ -485,10 +502,21 @@ class PdfReportController extends Controller
 
         $ref = $i->code ?: 'INC-' . str_pad($i->id, 5, '0', STR_PAD_LEFT);
 
+        // a reopened incident keeps its old log entries, so only count those that match the current status
+        $status = str_replace(' ', '', strtolower((string) $i->status));
+        $reviewed = in_array($status, ['inprogress', 'closed'], true) ? $i->responses->where('type', 'reviewed')->last() : null;
+        $approved = $status === 'closed' ? $i->responses->whereIn('type', ['approved', 'closed'])->last() : null;
+
         return $this->render('pdf.incident', [
             'i' => $i,
             'attachments' => $this->photos($i->attachment_upload),
-        ] + $this->meta('Incident Report', $ref, optional($i->reviewedBy)->name, null, null, null), $ref);
+            'firstRole' => 'REPORTED BY',
+            'inspectors' => optional($i->reportedBy)->name,
+        ] + $this->meta(
+            'Incident Report' . ($status === 'closed' ? '' : ' (NOT APPROVED YET)'), $ref,
+            $reviewed?->staff_name ?? optional($i->reviewedBy)->name, $this->ts($reviewed?->created_at),
+            $approved?->staff_name, $this->ts($approved?->created_at)
+        ), $ref);
     }
 
     // ------------------------------------------------------------------ daily / monthly performance

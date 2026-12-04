@@ -274,6 +274,7 @@ class InspectionController extends Controller
     public function storeMultiple(Request $request)
     {
         $staffID = CompanyStaff::where('user_id', auth()->id())->select('id')->first();
+        abort_unless($staffID, 422, 'Your account has no staff record, so it cannot record inspections.');
 
         try {
             $request->validate([
@@ -354,7 +355,7 @@ class InspectionController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to create inspections: ' . $e->getMessage()
+                'message' => 'Failed to create inspections. Please try again.'
             ], 500);
         }
     }
@@ -501,7 +502,6 @@ class InspectionController extends Controller
         $currentPhotos = is_array($currentPhotos) ? $currentPhotos : array_filter([$inspection->photo]);
         $request->validate([
             'project_id' => 'required|exists:projects,id',
-            'company_id' => 'required|exists:executors,id',
             'topic_inspection_id' => 'required|exists:toolbox_topic,id',
             'inspection_name' => 'required|string|max:255',
             'inspection_date' => 'required|date',
@@ -515,7 +515,6 @@ class InspectionController extends Controller
         try {
             $inspection->update($request->only([
                 'project_id',
-                'company_id',
                 'topic_inspection_id',
                 'inspection_name',
                 'inspection_date',
@@ -539,12 +538,13 @@ class InspectionController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Inspection updated successfully',
-                'inspection' => $inspection->load(['project', 'executorCompany', 'topic'])
+                'inspection' => $inspection->load(['project', 'subconCompany', 'topic'])
             ]);
         } catch (\Exception $e) {
+            report($e);
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to update inspection: ' . $e->getMessage()
+                'message' => 'Failed to update inspection. Please try again.'
             ], 500);
         }
     }
@@ -559,23 +559,24 @@ class InspectionController extends Controller
             // the photo column holds a JSON list (older rows: a single path string)
             $paths = json_decode((string) $inspection->photo, true);
             $paths = is_array($paths) ? $paths : array_filter([(string) $inspection->photo]);
-            foreach ($paths as $photoPath) {
-                UploadedAssets::delete($photoPath);
-            }
-
             \Illuminate\Support\Facades\DB::transaction(function () use ($inspection) {
                 // the NC / CC case opened by this inspection is deleted with it (Inspection::deleting)
                 $inspection->delete();
             });
+
+            foreach ($paths as $photoPath) {
+                rescue(fn () => UploadedAssets::delete($photoPath));
+            }
 
             return response()->json([
                 'success' => true,
                 'message' => 'Inspection deleted successfully'
             ]);
         } catch (\Exception $e) {
+            report($e);
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to delete inspection: ' . $e->getMessage()
+                'message' => 'Failed to delete inspection. Please try again.'
             ], 500);
         }
     }
@@ -617,9 +618,10 @@ class InspectionController extends Controller
                 'inspection' => $inspection
             ]);
         } catch (\Exception $e) {
+            report($e);
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to remove photos: ' . $e->getMessage()
+                'message' => 'Failed to remove photos. Please try again.'
             ], 500);
         }
     }
@@ -629,6 +631,7 @@ class InspectionController extends Controller
 
         $userID = Auth::user()->id;
         $staffID = CompanyStaff::where('user_id', $userID)->select('id')->first();
+        abort_unless($staffID, 422, 'Your account has no staff record, so it cannot record toolbox talks.');
 
         $validated = $request->validate([
             'project_id'       => 'required|exists:projects,id',
@@ -784,6 +787,8 @@ class InspectionController extends Controller
             //     'message' => $message,
             //     'status' => $request->status
             // ]);
+
+            return back()->with('success', $message);
         } catch (\Illuminate\Validation\ValidationException $e) {
             return response()->json([
                 'success' => false,
@@ -791,9 +796,10 @@ class InspectionController extends Controller
                 'errors' => $e->errors()
             ], 422);
         } catch (\Exception $e) {
+            report($e);
             return response()->json([
                 'success' => false,
-                'message' => 'An error occurred: ' . $e->getMessage()
+                'message' => 'An error occurred. Please try again.'
             ], 500);
         }
     }
@@ -846,6 +852,8 @@ class InspectionController extends Controller
             //     'status' => $request->status,
             //     'comment' => $request->comment
             // ]);
+
+            return back()->with('success', $message);
         } catch (\Illuminate\Validation\ValidationException $e) {
             return response()->json([
                 'success' => false,
@@ -853,9 +861,10 @@ class InspectionController extends Controller
                 'errors' => $e->errors()
             ], 422);
         } catch (\Exception $e) {
+            report($e);
             return response()->json([
                 'success' => false,
-                'message' => 'An error occurred: ' . $e->getMessage()
+                'message' => 'An error occurred. Please try again.'
             ], 500);
         }
     }

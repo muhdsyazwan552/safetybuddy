@@ -31,12 +31,6 @@ use App\Models\Role;
 //     ]);
 // });
 
-Route::get('/product', function () {
-    return Inertia::render('PS/Home', []);
-});
-
-
-
 Route::get('/', function () {
     return Inertia::render('PublicWeb/Index', [
         'subscriptionPlans' => \App\Models\SubscriptionPlan::where('is_active', true)->where('audience', 'normal')->orderBy('sort_order')->get(),
@@ -50,6 +44,9 @@ Route::get('/training-providers', [\App\Http\Controllers\PublicTrainingProviderC
 
 Route::get('/login', [AuthController::class, 'login'])->name('admin.login');
 Route::post('/login', [AuthController::class, 'authenticate'])->name('login');
+
+Route::get('/forgot-password', [\App\Http\Controllers\PasswordRecoveryController::class, 'request'])->name('password.request');
+Route::post('/forgot-password', [\App\Http\Controllers\PasswordRecoveryController::class, 'send'])->middleware('throttle:3,1')->name('password.email');
 
 Route::get('/register-view', [AuthController::class, 'register'])->name('admin.register');
 Route::post('/register', [AuthController::class, 'store'])->middleware('throttle:5,1');
@@ -122,7 +119,7 @@ Route::prefix('subcon')->group(function () {
     });
 
     // Common routes (both roles)
-    Route::post('/{token}/staff', [SubconPublicController::class, 'storeStaff'])->name('subcon.public.staff.store');
+    Route::post('/{token}/staff', [SubconPublicController::class, 'storeStaff'])->middleware('throttle:30,1')->name('subcon.public.staff.store');
 
     // Leader-only routes
     Route::put('/{token}/staff/{staffId}', [SubconPublicController::class, 'updateStaff'])->name('subcon.public.staff.update');
@@ -145,7 +142,7 @@ Route::prefix('subcon')->group(function () {
     Route::get('/{token}/staff-report', [\App\Http\Controllers\SubconPortalController::class, 'staffReport'])->name('subcon.public.staff.report');
 
     // Staff certification records: anyone may upload, only the leader may remove
-    Route::post('/{token}/staff/{staffId}/certifications', [\App\Http\Controllers\SubconPortalController::class, 'storeCertification'])->name('subcon.public.cert.store');
+    Route::post('/{token}/staff/{staffId}/certifications', [\App\Http\Controllers\SubconPortalController::class, 'storeCertification'])->middleware('throttle:30,1')->name('subcon.public.cert.store');
     Route::delete('/{token}/staff/{staffId}/certifications/{certId}', [\App\Http\Controllers\SubconPortalController::class, 'destroyCertification'])->name('subcon.public.cert.destroy');
     Route::delete('/{token}/staff/{staffId}', [SubconPublicController::class, 'destroyStaff'])->name('subcon.public.staff.destroy');
 });
@@ -228,6 +225,8 @@ Route::middleware(['auth', 'role:company_admin'])->group(function () {
         ->name('non.conformance');
     Route::get('/client-complaint', [ContentController::class, 'clientComplaint'])
         ->name('client.complaint');
+    Route::get('/case/{type}/{id}', [ContentController::class, 'caseShow'])
+        ->where('type', 'nc|cc')->where('id', '[0-9]+')->name('case.show');
     Route::get('/incident-statistic', [ContentController::class, 'inciStatistic'])
         ->name('incident.statistic');
     Route::get('/man-hour', [ContentController::class, 'manHour'])
@@ -297,6 +296,7 @@ Route::middleware(['auth', 'role:company_admin'])->group(function () {
 
     // Incident Create form + Store
     Route::get('/incident/create', [IncidentController::class, 'create'])->name('incident.create');
+    Route::get('/incident/{id}', [IncidentController::class, 'show'])->where('id', '[0-9]+')->name('incident.show');
     Route::post('/incident', [IncidentController::class, 'store'])->name('incident.store');
     Route::get('/incident/project-assignments/{projectId}', [IncidentController::class, 'getProjectAssignments']);
     Route::get('/incident/subcon-staff/{subconId}', [IncidentController::class, 'subconStaff']);
@@ -315,29 +315,6 @@ Route::middleware(['auth', 'role:company_admin'])->group(function () {
     //     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
     // });
 
-    Route::get('/debug/project/{id}', function ($id) {
-        $project = \App\Models\Project::find($id);
-        $assignments = \App\Models\ProjectAssign::all();
-
-        $assignmentsStaff = \App\Models\ProjectAssign::where('entity_type', 'staff')->where('project_id', $id)->with('entity')->get();
-        $assignmentsSubcon = \App\Models\ProjectAssign::where('entity_type', 'subcon')->where('project_id', $id)->with('entity')->get();
-        $staff = \App\Models\CompanyStaff::all();
-        $subconStaff = \App\Models\SubconStaff::all();
-
-        $result = [
-            // 'project' => $project,
-            // 'assignments' => [],
-            // 'staff' => $staff,
-            // 'subconStaff' => $subconStaff,
-            'assignmentsStaff' => $assignmentsStaff,
-            'assignmentsSubcon' => $assignmentsSubcon,
-
-        ];
-
-
-
-        return response()->json($result);
-    });
 });
 
 
@@ -439,6 +416,7 @@ Route::middleware(['auth', 'role:inspector'])->prefix('inspector')->name('inspec
 Route::middleware('auth')->group(function () {
     // Logout must work for every role (inspector, staff, company...), not just role 2
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+    Route::put('/password', [\App\Http\Controllers\PasswordRecoveryController::class, 'update'])->middleware('throttle:6,1')->name('password.update');
     Route::get('/settings', [ProfileController::class, 'edit'])->name('settings');
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');

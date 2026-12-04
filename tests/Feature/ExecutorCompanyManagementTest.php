@@ -67,7 +67,7 @@ class ExecutorCompanyManagementTest extends TestCase
         $this->put(route('admin.company.update', $own->id), $details)->assertRedirect();
         $this->assertDatabaseHas('subcon_company', ['id' => $own->id, 'name' => 'Updated Executor', 'address' => 'New address']);
 
-        $this->put(route('admin.company.update', $other->id), $details)->assertForbidden();
+        $this->put(route('admin.company.update', $other->id), $details)->assertNotFound();
         $this->assertDatabaseHas('subcon_company', ['id' => $other->id, 'name' => 'Executor']);
     }
 
@@ -80,7 +80,7 @@ class ExecutorCompanyManagementTest extends TestCase
         DB::table('subcon_staff')->insert(['company_id' => $hasStaff->id]);
         DB::table('project_assign')->insert(['entity_type' => 'compsub', 'entity_id' => $assigned->id]);
 
-        $this->delete(route('admin.company.destroy', $other->id))->assertForbidden();
+        $this->delete(route('admin.company.destroy', $other->id))->assertNotFound();
         $this->delete(route('admin.company.destroy', $hasStaff->id))->assertSessionHasErrors('company');
         $this->delete(route('admin.company.destroy', $assigned->id))->assertSessionHasErrors('company');
         $this->delete(route('admin.company.destroy', $unused->id))->assertRedirect();
@@ -93,7 +93,10 @@ class ExecutorCompanyManagementTest extends TestCase
 
     private function company(int $ownerId): SubconCompany
     {
-        return SubconCompany::create([
+        // another company's record cannot be written while signed in, so the fixture is created signed out
+        $owner = auth()->user();
+        auth()->forgetUser();
+        $company = SubconCompany::create([
             'company_id' => $ownerId,
             'name' => 'Executor',
             'email' => 'executor@example.com',
@@ -101,5 +104,8 @@ class ExecutorCompanyManagementTest extends TestCase
             'address' => 'Old address',
             'status' => 'inactive',
         ]);
+        $this->actingAs($owner);
+
+        return $company;
     }
 }

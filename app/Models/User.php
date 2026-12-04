@@ -27,6 +27,7 @@ class User extends Authenticatable implements MustVerifyEmail
     protected $hidden = [
         'password',
         'remember_token',
+        'temp_password',
     ];
 
     protected function casts(): array
@@ -36,6 +37,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'email_verification_required' => 'boolean',
             'stay_signed_in' => 'boolean',
             'password' => 'hashed',
+            'temp_password_expires_at' => 'datetime',
         ];
     }
 

@@ -18,6 +18,14 @@ function ResponsePanel({ i, can_review, can_approve, can_reopen }) {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const closed = i.status === 'closed';
+    const verifying = i.status === 'open' && can_review;
+    const approving = i.status === 'inprogress' && can_approve;
+    // what the signed-in person is being asked to do, in plain words
+    const task = verifying
+        ? { title: 'Your action: verify this incident', help: 'Check the details and evidence, write your reply, then verify. It goes to the manager for approval.' }
+        : approving
+            ? { title: 'Your action: approve this incident', help: 'The supervisor has verified it. Write your reply, then approve. Approving closes the incident.' }
+            : null;
 
     const act = (action) => {
         setBusy(true);
@@ -33,7 +41,7 @@ function ResponsePanel({ i, can_review, can_approve, can_reopen }) {
     return (
         <SectionCard title={`Review and approval (${i.responses.length})`} icon={MessageSquare}>
             {i.responses.length === 0 ? (
-                <p className="text-sm text-gray-500">Awaiting supervisor review.</p>
+                !task && <p className="text-sm text-gray-500">Awaiting supervisor review.</p>
             ) : (
                 <ul className="space-y-4">
                     {i.responses.map((r) => {
@@ -52,30 +60,36 @@ function ResponsePanel({ i, can_review, can_approve, can_reopen }) {
                     })}
                 </ul>
             )}
-            {((can_review && i.status === 'open') || (can_approve && i.status === 'inprogress')) && (
-                <div className="mt-5 space-y-3 border-t border-gray-100 pt-4">
+            {task && (
+                <div className={`space-y-3 ${i.responses.length ? 'mt-5 border-t border-gray-100 pt-4' : ''}`}>
+                    <div>
+                        <p className="text-sm font-extrabold text-gray-900">{task.title}</p>
+                        <p className="mt-0.5 text-sm text-gray-600">{task.help}</p>
+                    </div>
                     <textarea
                         rows={3}
                         value={text}
                         onChange={(e) => setText(e.target.value)}
-                        placeholder={i.status === 'open' ? 'Write your review…' : 'Write your approval remark…'}
+                        aria-label={verifying ? 'Verification reply' : 'Approval reply'}
+                        placeholder={verifying ? 'Write your verification reply…' : 'Write your approval reply…'}
                         className="w-full rounded-2xl border border-gray-200 px-4 py-3 text-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/20"
                     />
                     {error && <p className="text-xs font-medium text-red-500">{error}</p>}
                     <div className="flex flex-wrap gap-2">
-                        {i.status === 'open' && can_review && <button type="button" disabled={busy || text.trim().length < 3} onClick={() => act('respond')} className="inline-flex items-center gap-2 rounded-xl bg-sky-600 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-40">
-                            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} Submit review
+                        {verifying && <button type="button" disabled={busy || text.trim().length < 3} onClick={() => act('respond')} className="inline-flex items-center gap-2 rounded-xl bg-sky-600 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-40">
+                            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} Verify and send reply
                         </button>}
-                        {i.status === 'inprogress' && can_approve && <button type="button" disabled={busy || text.trim().length < 3} onClick={() => act('close')} className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-40">
-                            <CheckCircle2 className="h-4 w-4" /> Approve incident
+                        {approving && <button type="button" disabled={busy || text.trim().length < 3} onClick={() => act('close')} className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-40">
+                            <CheckCircle2 className="h-4 w-4" /> Approve and close incident
                         </button>}
                     </div>
-                    <p className="text-xs text-gray-400">The inspector who reported it can read the review and approval remarks.</p>
+                    <p className="text-xs text-gray-400">Type at least 3 characters to enable the button. The inspector who reported it can read your reply.</p>
                 </div>
             )}
 
             {closed && can_reopen && (
                 <div className="mt-4">
+                    <p className="mb-2 text-sm text-gray-600">This incident is approved and closed. Reopen it if it needs more action.</p>
                     <button type="button" disabled={busy} onClick={() => act('reopen')} className="inline-flex items-center gap-2 rounded-xl border border-amber-300 bg-white px-4 py-2.5 text-sm font-bold text-amber-700 disabled:opacity-40">
                         <RotateCcw className="h-4 w-4" /> Reopen incident
                     </button>
@@ -111,6 +125,7 @@ export function IncidentDetail({ incident: i, canReview = false, canApprove = fa
                     </div>
                 </div>
                 <ReviewProgress kind="incident" status={i.status} />
+                <ResponsePanel i={i} can_review={canReview} can_approve={canApprove} can_reopen={canReopen} />
 
                 <SectionCard title="Incident details" icon={FileText}>
                     <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
@@ -143,21 +158,20 @@ export function IncidentDetail({ incident: i, canReview = false, canApprove = fa
                     </SectionCard>
                 )}
 
-                <ResponsePanel i={i} can_review={canReview} can_approve={canApprove} can_reopen={canReopen} />
-
                 {i.attachments.length > 0 && (
                     <SectionCard title="Evidence" icon={ShieldAlert}>
-                        <div className="space-y-3">
+                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                             {i.attachments.map((src, n) => (isImageUrl(src) ? (
-                                <ImageViewer key={src} src={src} label={`Evidence ${n + 1}`} className="block overflow-hidden rounded-2xl border border-gray-200">
-                                    <img src={src} alt={`Evidence ${n + 1}`} className="w-full object-cover" />
+                                <ImageViewer key={src} src={src} label={`Evidence ${n + 1}`} className="block aspect-[4/3] w-full overflow-hidden rounded-2xl border border-gray-200">
+                                    <img src={src} alt={`Evidence ${n + 1}`} className="h-full w-full object-cover" />
                                 </ImageViewer>
                             ) : (
-                                <a key={src} href={src} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl bg-ink-900 px-4 py-2.5 text-sm font-bold text-brand-400">
-                                    <FileText className="h-4 w-4" /> Open attachment {n + 1}
+                                <a key={src} href={src} target="_blank" rel="noreferrer" className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-2 rounded-2xl bg-ink-900 p-3 text-center text-sm font-bold text-brand-400">
+                                    <FileText className="h-6 w-6" /> Open attachment {n + 1}
                                 </a>
                             )))}
                         </div>
+                        <p className="mt-2 text-xs text-gray-400">Tap a photo to view it full size.</p>
                     </SectionCard>
                 )}
             </div>

@@ -405,7 +405,7 @@ const Inspection = ({
           </div>
         </section>
 
-        <details className="mt-10 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+        <details className="hidden mt-10 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
           <summary className="cursor-pointer text-sm font-bold text-gray-700">Create or manage individual toolbox talks and inspections</summary>
           <div className="mt-6">
         {/* 1 · Toolbox Talks (first) */}

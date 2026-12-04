@@ -1,10 +1,8 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { Head, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import AppLayout from '@/Pages/Admin/Company/Safety/Layout';
 import TableViewIcon, { tableViewActionClass } from '@/Components/shared/TableViewIcon';
 import SeriesCode from '@/Components/shared/SeriesCode';
-import PdfButton from '@/Components/shared/PdfButton';
-import ReviewProgress from '@/Components/shared/ReviewProgress';
 
 // ─── Chart colours (consistent across all 4 charts) ────────────────────────
 const CAT_COLORS = {
@@ -484,14 +482,6 @@ const ChartCard = ({ title, children }) => (
   </div>
 );
 
-// ─── Modal Field ─────────────────────────────────────────────────────────────
-const Field = ({ label, value }) => (
-  <div>
-    <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-0.5">{label}</p>
-    <p className="text-sm text-gray-800">{value ?? '—'}</p>
-  </div>
-);
-
 // ════════════════════════════════════════════════════════════════════════════
 // Main Component
 // ════════════════════════════════════════════════════════════════════════════
@@ -503,7 +493,6 @@ const IncidentStatistic = ({ title, incidents: initialIncidents = [] }) => {
   const [selectedMonth, setSelectedMonth] = useState('');
   const [selectedYear, setSelectedYear] = useState('');
   const [selectedProject, setSelectedProject] = useState('');
-  const [viewingIncident, setViewingIncident] = useState(null);
   const [activeTab, setActiveTab] = useState('table');
 
   // ── Derived option lists ─────────────────────────────────────────────────
@@ -699,8 +688,8 @@ const IncidentStatistic = ({ title, incidents: initialIncidents = [] }) => {
 
 
 
-            {/* Charts 3 & 4 side by side */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Charts, one per row */}
+            <div className="grid grid-cols-1 gap-6">
 
               {/* Chart 2: Stacked Column Chart - Incident Statistic Performance (all months + overall with numbers on top) */}
               <ChartCard title="Incident Statistic Performance">
@@ -826,13 +815,7 @@ const IncidentStatistic = ({ title, incidents: initialIncidents = [] }) => {
               <table className="min-w-full divide-y divide-gray-200 text-sm">
                 <thead className="bg-gray-50">
                   <tr>
-                    {[
-                      '#', 'Code', 'Year', 'Month', 'Incident Type', 'Injury Type',
-                      'Body Part', 'Location', 'Project Name', 'Contractor / Subcon',
-                      'Fatality', 'Occup. Health', 'LTI',
-                      'First Aid', 'Fire Cases', 'Environmental',
-                      'Road Accident', 'Total', 'Status', 'Actions',
-                    ].map(h => (
+                    {['#', 'Code', 'Period', 'Incident Type', 'Project', 'Category', 'Total', 'Status', 'Actions'].map(h => (
                       <th key={h} className="px-3 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider whitespace-nowrap">
                         {h}
                       </th>
@@ -842,40 +825,37 @@ const IncidentStatistic = ({ title, incidents: initialIncidents = [] }) => {
                 <tbody className="bg-white divide-y divide-gray-100">
                   {paginated.length === 0 ? (
                     <tr>
-                      <td colSpan={20} className="text-center py-10 text-gray-400 text-sm">No incidents found.</td>
+                      <td colSpan={9} className="text-center py-10 text-gray-400 text-sm">No incidents found.</td>
                     </tr>
                   ) : (
                     paginated.map((inc, idx) => (
                       <tr key={inc.id} className="hover:bg-gray-50 transition-colors">
                         <td className="px-3 py-3 font-medium text-gray-700">{(currentPage - 1) * entriesToShow + idx + 1}</td>
                         <td className="px-3 py-3 whitespace-nowrap"><SeriesCode code={inc.series_code} /></td>
-                        <td className="px-3 py-3 text-gray-700">{inc.incident_year ?? '—'}</td>
-                        <td className="px-3 py-3 text-gray-700 whitespace-nowrap">{getMonthFull(inc.incident_month)}</td>
-                        <td className="px-3 py-3 text-gray-700 whitespace-nowrap">{inc.incident_type ?? '—'}</td>
-                        <td className="px-3 py-3 text-gray-700 whitespace-nowrap">{inc.injury_type ?? '—'}</td>
-                        <td className="px-3 py-3 text-gray-700 whitespace-nowrap">{inc.body_part ?? '—'}</td>
-                        <td className="px-3 py-3 text-gray-700">{inc.location ?? '—'}</td>
-                        <td className="px-3 py-3 text-gray-700 whitespace-nowrap">{inc.project_name ?? '—'}</td>
-                        <td className="px-3 py-3 text-gray-700 whitespace-nowrap">{inc.subcon_company ?? '—'}</td>
-                        <td className="px-3 py-3 text-center font-semibold text-red-600">{inc.fatality ?? 0}</td>
-                        <td className="px-3 py-3 text-center font-semibold text-orange-500">{inc.occup_health_complaint ?? 0}</td>
-                        <td className="px-3 py-3 text-center font-semibold text-yellow-600">{inc.lti ?? 0}</td>
-                        <td className="px-3 py-3 text-center font-semibold text-blue-600">{inc.first_aid_treatment ?? 0}</td>
-                        <td className="px-3 py-3 text-center font-semibold text-rose-500">{inc.fire_cases ?? 0}</td>
-                        <td className="px-3 py-3 text-center font-semibold text-green-600">{inc.environmental_issue ?? 0}</td>
-                        <td className="px-3 py-3 text-center font-semibold text-purple-600">{inc.road_accident ?? 0}</td>
+                        <td className="px-3 py-3 text-gray-700 whitespace-nowrap">{getMonthLabel(inc.incident_month)} {inc.incident_year}</td>
+                        <td className="px-3 py-3 text-gray-700">{inc.incident_type ?? '—'}</td>
+                        <td className="px-3 py-3 text-gray-700">{inc.project_name ?? '—'}</td>
+                        <td className="px-3 py-3">
+                          <div className="flex flex-wrap gap-1">
+                            {CAT_KEYS.filter(k => inc[k] > 0).map(k => (
+                              <span key={k} className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-gray-100 text-xs font-semibold text-gray-700 whitespace-nowrap">
+                                <span className="w-2 h-2 rounded-full" style={{ background: CAT_COLORS[k] }} />
+                                {CAT_LABELS[k]}{inc[k] > 1 ? ` ×${inc[k]}` : ''}
+                              </span>
+                            ))}
+                          </div>
+                        </td>
                         <td className="px-3 py-3 text-center font-bold text-gray-800">{inc.total ?? 0}</td>
                         <td className="px-3 py-3">{statusBadge(inc.status)}</td>
                         <td className="px-3 py-3 whitespace-nowrap">
-                          <button
-                            type="button"
+                          <Link
+                            href={`/incident/${inc.id}`}
                             className={tableViewActionClass}
-                            onClick={() => setViewingIncident(inc)}
                             title="View incident"
                             aria-label="View incident"
                           >
                             <TableViewIcon />
-                          </button>
+                          </Link>
                         </td>
                       </tr>
                     ))
@@ -884,14 +864,7 @@ const IncidentStatistic = ({ title, incidents: initialIncidents = [] }) => {
                 {filtered.length > 0 && (
                   <tfoot className="bg-gray-100 border-t-2 border-gray-300">
                     <tr>
-                      <td colSpan={9} className="px-3 py-2 text-xs font-bold text-gray-600 uppercase">Overall Total</td>
-                      <td className="px-3 py-2 text-center font-bold text-red-600">{totals.fatality}</td>
-                      <td className="px-3 py-2 text-center font-bold text-orange-500">{totals.occup_health_complaint}</td>
-                      <td className="px-3 py-2 text-center font-bold text-yellow-600">{totals.lti}</td>
-                      <td className="px-3 py-2 text-center font-bold text-blue-600">{totals.first_aid_treatment}</td>
-                      <td className="px-3 py-2 text-center font-bold text-rose-500">{totals.fire_cases}</td>
-                      <td className="px-3 py-2 text-center font-bold text-green-600">{totals.environmental_issue}</td>
-                      <td className="px-3 py-2 text-center font-bold text-purple-600">{totals.road_accident}</td>
+                      <td colSpan={6} className="px-3 py-2 text-xs font-bold text-gray-600 uppercase">Overall Total</td>
                       <td className="px-3 py-2 text-center font-bold text-gray-800">{totals.total}</td>
                       <td colSpan={2} />
                     </tr>
@@ -937,125 +910,6 @@ const IncidentStatistic = ({ title, incidents: initialIncidents = [] }) => {
           </div>
         )}
       </div>
-
-      {/* ── Detail Modal ──────────────────────────────────────────────────── */}
-      {viewingIncident && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50"
-          onClick={() => setViewingIncident(null)}>
-          <div className="bg-white rounded-xl shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto"
-            onClick={e => e.stopPropagation()}>
-            <div className="flex justify-between items-center px-6 py-4 border-b border-gray-200 bg-gray-50 rounded-t-xl">
-              <div>
-                <h2 className="text-lg font-bold text-gray-800">Incident Detail</h2>
-                <SeriesCode code={viewingIncident.series_code} className="block" />
-                <p className="text-xs text-gray-500 mt-0.5">
-                  {getMonthFull(viewingIncident.incident_month)} {viewingIncident.incident_year}
-                  {viewingIncident.incident_type ? ` · ${viewingIncident.incident_type}` : ''}
-                </p>
-              </div>
-              <button onClick={() => setViewingIncident(null)} className="text-gray-400 hover:text-gray-600">
-                <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
-
-            <div className="px-6 py-5 space-y-6">
-              <ReviewProgress kind="incident" status={viewingIncident.status} />
-              <section>
-                <h3 className="text-xs font-bold text-blue-600 uppercase tracking-widest mb-3 border-b border-blue-100 pb-1">Basic Information</h3>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-                  <Field label="Year" value={viewingIncident.incident_year} />
-                  <Field label="Month" value={getMonthFull(viewingIncident.incident_month)} />
-                  <Field label="Incident Type" value={viewingIncident.incident_type} />
-                  <Field label="Injury Type" value={viewingIncident.injury_type} />
-                  <Field label="Body Part" value={viewingIncident.body_part} />
-                  <Field label="Location" value={viewingIncident.location} />
-                  <Field label="Project Name" value={viewingIncident.project_name} />
-                  <Field label="Contractor/Subcon" value={viewingIncident.subcon_company} />
-                  <div>
-                    <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-0.5">Status</p>
-                    {statusBadge(viewingIncident.status)}
-                  </div>
-                </div>
-              </section>
-
-              <section>
-                <h3 className="text-xs font-bold text-blue-600 uppercase tracking-widest mb-3 border-b border-blue-100 pb-1">Personnel</h3>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-                  <Field label="Responsible Person" value={viewingIncident.responsible_person} />
-                  <Field label="Position / Job Role" value={viewingIncident.position} />
-                  <Field label="Reported By" value={viewingIncident.reported_by} />
-                  <Field label="Reporter Position" value={viewingIncident.reporter_position} />
-                </div>
-              </section>
-
-              {/* <section>
-                <h3 className="text-xs font-bold text-blue-600 uppercase tracking-widest mb-3 border-b border-blue-100 pb-1">Incident Classification</h3>
-                <div className="grid grid-cols-4 sm:grid-cols-8 gap-3">
-                  {[
-                    { label: 'Fatality', val: viewingIncident.fatality, color: 'text-red-600' },
-                    { label: 'Occup. Health', val: viewingIncident.occup_health_complaint, color: 'text-orange-500' },
-                    { label: 'LTI', val: viewingIncident.lti, color: 'text-yellow-600' },
-                    { label: 'First Aid', val: viewingIncident.first_aid_treatment, color: 'text-blue-600' },
-                    { label: 'Fire Cases', val: viewingIncident.fire_cases, color: 'text-rose-500' },
-                    { label: 'Environmental', val: viewingIncident.environmental_issue, color: 'text-green-600' },
-                    { label: 'Road Accident', val: viewingIncident.road_accident, color: 'text-purple-600' },
-                    { label: 'Total', val: viewingIncident.total, color: 'text-gray-800 font-bold' },
-                  ].map(c => (
-                    <div key={c.label} className="bg-gray-50 rounded-lg p-2 text-center">
-                      <p className="text-xs text-gray-400 leading-tight">{c.label}</p>
-                      <p className={`text-xl font-bold mt-0.5 ${c.color}`}>{c.val ?? 0}</p>
-                    </div>
-                  ))}
-                </div>
-              </section> */}
-
-              <section>
-                <h3 className="text-xs font-bold text-blue-600 uppercase tracking-widest mb-3 border-b border-blue-100 pb-1">Case Details</h3>
-                <div className="space-y-3">
-                  {viewingIncident.involved_staff?.length > 0 && (
-                    <Field label="Subcontractor staff involved" value={viewingIncident.involved_staff.map(x => x.name).join(', ')} />
-                  )}
-                  <Field label="Incident Description" value={viewingIncident.incident_description} />
-                  <Field label="Immediate Cause" value={viewingIncident.immediate_cause} />
-                  <Field label="Underlying Cause" value={viewingIncident.underlying_cause} />
-                </div>
-              </section>
-
-              {viewingIncident.responses?.length > 0 && (
-                <section>
-                  <h3 className="text-xs font-bold text-blue-600 uppercase tracking-widest mb-3 border-b border-blue-100 pb-1">Supervisor review and approval</h3>
-                  <ul className="space-y-2">
-                    {viewingIncident.responses.map((r) => (
-                      <li key={r.id} className={`rounded-lg px-3 py-2 text-sm ${['closed', 'approved'].includes(r.type) ? 'bg-green-50 text-green-900' : r.type === 'reopened' ? 'bg-yellow-50 text-yellow-900' : 'bg-blue-50 text-blue-900'}`}>
-                        <p className="text-xs font-bold uppercase opacity-70">{['closed', 'approved'].includes(r.type) ? 'Approved' : r.type === 'reopened' ? 'Reopened' : 'Reviewed'} · {r.by}{r.role ? ` (${r.role})` : ''} · {r.at}</p>
-                        {r.message && <p className="mt-0.5 whitespace-pre-wrap">{r.message}</p>}
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              )}
-
-              <section>
-                <h3 className="text-xs font-bold text-blue-600 uppercase tracking-widest mb-3 border-b border-blue-100 pb-1">Follow-up & Actions</h3>
-                <div className="space-y-3">
-                  <Field label="Immediate Action Taken" value={viewingIncident.immediate_action} />
-                  <Field label="Corrective / Preventive Action" value={viewingIncident.corrective} />
-                </div>
-              </section>
-            </div>
-
-            <div className="px-6 py-4 border-t border-gray-200 bg-gray-50 rounded-b-xl flex items-center justify-end gap-3">
-              <PdfButton href={`/pdf/incident/${viewingIncident.id}`} label="Generate Report" />
-              <button
-                className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 text-sm font-medium"
-                onClick={() => setViewingIncident(null)}
-              >Close</button>
-            </div>
-          </div>
-        </div>
-      )}
     </AppLayout>
   );
 };

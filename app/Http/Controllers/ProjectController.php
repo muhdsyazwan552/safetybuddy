@@ -179,7 +179,8 @@ class ProjectController extends Controller
                 ->with('updatedProject', $project);
         } catch (\Exception $e) {
             DB::rollBack();
-            return redirect()->back()->with('error', 'Failed to update project: ' . $e->getMessage());
+            report($e);
+            return redirect()->back()->with('error', 'Failed to update project. Please try again.');
         }
     }
 
@@ -328,9 +329,12 @@ class ProjectController extends Controller
             };
 
             // Additional validation for existence in the correct table
-            $request->validate([
-                'executor_id' => "exists:{$table},id"
-            ]);
+            $exists = \Illuminate\Validation\Rule::exists($table, 'id');
+            // a contractor's worker stores the contractor's id in company_id
+            $validated['entity_type'] === 'subcon'
+                ? $exists->where(fn ($q) => $q->whereIn('company_id', DB::table('subcon_company')->where('company_id', $project->company_id)->select('id')))
+                : $exists->where('company_id', $project->company_id);
+            $request->validate(['executor_id' => [$exists]]);
 
             ProjectAssign::create([
                 'project_id' => $project->id,
@@ -356,8 +360,9 @@ class ProjectController extends Controller
                 ->withErrors($e->errors())
                 ->withInput();
         } catch (\Exception $e) {
+            report($e);
             return redirect()->back()->with([
-                'message' => 'Failed to add executor: ' . $e->getMessage(),
+                'message' => 'Failed to add executor. Please try again.',
                 'type' => 'error'
             ])->withInput();
         }

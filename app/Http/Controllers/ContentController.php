@@ -548,6 +548,15 @@ class ContentController extends Controller
         ]);
     }
 
+    /** One non-conformance / client complaint of the company. */
+    public function caseShow(string $type, int $id)
+    {
+        $case = \App\Support\CaseFeed::model($type)::with('inspection.project')->findOrFail($id);
+        abort_unless((int) $case->inspection?->project?->company_id === (int) Auth::user()->company_id, 404);
+
+        return Inertia::render('Admin/Company/Safety/Case_Show', ['item' => \App\Support\CaseFeed::detail($type, $case)]);
+    }
+
     public function inciStatistic(Request $request)
     {
         $query = Incident::query()

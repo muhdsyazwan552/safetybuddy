@@ -28,7 +28,14 @@ class CompanyEmailVerificationTest extends TestCase
             $table->string('address');
             $table->string('contact');
             $table->string('status');
+            $table->string('code')->nullable();
+            $table->string('uuid')->nullable();
             $table->timestamps();
+        });
+
+        Schema::create('series_code_counters', function (Blueprint $table) {
+            $table->string('scope')->primary();
+            $table->unsignedInteger('next_number');
         });
 
         Schema::create('users', function (Blueprint $table) {
@@ -42,6 +49,7 @@ class CompanyEmailVerificationTest extends TestCase
             $table->unsignedInteger('role_id')->nullable();
             $table->boolean('email_verification_required')->default(false);
             $table->timestamp('email_verified_at')->nullable();
+            $table->timestamp('deactivated_at')->nullable();
             $table->rememberToken();
             $table->timestamps();
         });

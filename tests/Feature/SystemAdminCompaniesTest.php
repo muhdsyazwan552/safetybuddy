@@ -107,8 +107,13 @@ class SystemAdminCompaniesTest extends TestCase
             $table->string('payment_status')->nullable();
             $table->timestamps();
         });
+        Schema::create('order_sequences', function (Blueprint $table) {
+            $table->string('name')->primary();
+            $table->unsignedBigInteger('last_number')->default(0);
+        });
         Schema::create('subscription_plan_requests', function (Blueprint $table) {
             $table->id();
+            $table->string('order_no', 20)->nullable();
             $table->unsignedBigInteger('company_id');
             $table->unsignedBigInteger('plan_id')->nullable();
             $table->unsignedBigInteger('subscription_id')->nullable();
@@ -193,6 +198,7 @@ class SystemAdminCompaniesTest extends TestCase
             $table->id();
             $table->unsignedBigInteger('company_id');
             $table->string('type');
+            $table->unsignedBigInteger('payment_id')->nullable();
             $table->unsignedInteger('quantity');
             $table->timestamps();
         });

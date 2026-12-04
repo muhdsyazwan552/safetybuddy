@@ -46,11 +46,16 @@ class CompanySeatLimitsTest extends TestCase
             $table->unsignedBigInteger('plan_id');
             $table->string('status');
         });
+        Schema::create('payments', function (Blueprint $table) {
+            $table->id();
+            $table->string('payment_status')->nullable();
+        });
         Schema::create('subscription_addons', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('company_id');
             $table->string('type')->default('inspector');
             $table->unsignedInteger('quantity');
+            $table->unsignedBigInteger('payment_id')->nullable();
         });
         Schema::create('company_staff', function (Blueprint $table) {
             $table->id();
