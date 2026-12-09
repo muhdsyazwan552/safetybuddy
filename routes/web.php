@@ -16,6 +16,7 @@ use App\Http\Controllers\SystemAdminController;
 use App\Http\Controllers\MetricController;
 use App\Http\Controllers\SubconPublicController;
 use App\Http\Controllers\Inspector\DashboardController;
+use App\Support\FreeTrial;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -32,8 +33,18 @@ use App\Models\Role;
 // });
 
 Route::get('/', function () {
+    $subscriptionPlans = \App\Models\SubscriptionPlan::where('is_active', true)->where('audience', 'normal')->orderBy('sort_order')->get();
+    $user = request()->user();
+    $canShowTrial = $user
+        ? (int) $user->role_id === \App\Enums\UserRole::CompanyAdmin->value && FreeTrial::eligible($user->company)
+        : $subscriptionPlans->contains('code', FreeTrial::PLAN_CODE);
+
     return Inertia::render('PublicWeb/Index', [
-        'subscriptionPlans' => \App\Models\SubscriptionPlan::where('is_active', true)->where('audience', 'normal')->orderBy('sort_order')->get(),
+        'subscriptionPlans' => $subscriptionPlans,
+        'trialOffer' => $canShowTrial ? [
+            'days' => FreeTrial::DAYS,
+            'href' => route($user ? 'subscription.plans' : 'admin.register', absolute: false),
+        ] : null,
     ]);
 });
 
@@ -171,6 +182,10 @@ Route::middleware(['auth', 'role:company_admin'])->group(function () {
     Route::post('/training-provider/packages', [\App\Http\Controllers\ProviderPackageController::class, 'store'])->name('training-provider.packages.store');
     Route::get('/training-provider/activation-codes', [\App\Http\Controllers\ProviderPackageController::class, 'codes'])->name('training-provider.codes');
     Route::post('/plans/activation-code', [\App\Http\Controllers\ProviderPackageController::class, 'redeem'])->middleware('throttle:10,1')->name('subscription.plans.activation-code');
+    Route::post('/plans/trial', [SubscriptionPlanController::class, 'startTrial'])->middleware('throttle:10,1')->name('subscription.plans.trial');
+    Route::get('/training-provider/registrations', [\App\Http\Controllers\TrainingProviderController::class, 'registrations'])->name('training-provider.registrations');
+    Route::post('/training-provider/emails/{trainee}/{type}/preview', [\App\Http\Controllers\ProviderEmailController::class, 'preview'])->whereNumber('trainee')->middleware('throttle:60,1')->name('training-provider.emails.preview');
+    Route::post('/training-provider/emails/{trainee}/{type}', [\App\Http\Controllers\ProviderEmailController::class, 'send'])->whereNumber('trainee')->middleware('throttle:20,1')->name('training-provider.emails.send');
     Route::get('/training-provider/trainees', [\App\Http\Controllers\TrainingProviderController::class, 'trainees'])->name('training-provider.trainees');
     Route::get('/training-provider/trainees/{trainee}', [\App\Http\Controllers\TrainingProviderController::class, 'showTrainee'])->whereNumber('trainee')->name('training-provider.trainees.show');
 });
@@ -421,6 +436,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::patch('/settings/stay-signed-in', [ProfileController::class, 'updateStaySignedIn'])->name('settings.stay-signed-in');
+    Route::get('/information-guide', fn () => response()->file(resource_path('docs/information-guide.pdf')))->name('information-guide');
 });
 
 // PDF reports (company admin 2, manager 3, supervisor 4, inspectors 7) - scoped to the user's company
@@ -442,5 +458,8 @@ Route::middleware(['auth', 'role:company_admin'])->group(function () {
     Route::get('/company-details', [\App\Http\Controllers\CompanyDetailsController::class, 'show'])->name('company.details');
     Route::put('/company-details', [\App\Http\Controllers\CompanyDetailsController::class, 'update'])->name('company.details.update');
     Route::post('/company-details/logo', [\App\Http\Controllers\CompanyDetailsController::class, 'uploadLogo'])->name('company.details.logo');
+    Route::put('/company-details/payment', [\App\Http\Controllers\CompanyDetailsController::class, 'updatePayment'])->name('company.details.payment');
+    Route::post('/company-details/qr', [\App\Http\Controllers\CompanyDetailsController::class, 'uploadQr'])->name('company.details.qr');
+    Route::delete('/company-details/qr', [\App\Http\Controllers\CompanyDetailsController::class, 'removeQr'])->name('company.details.qr.remove');
 });
 

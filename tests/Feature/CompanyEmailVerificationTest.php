@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\AccountType;
+use App\Models\Company;
 use App\Models\User;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Database\Schema\Blueprint;
@@ -30,7 +32,28 @@ class CompanyEmailVerificationTest extends TestCase
             $table->string('status');
             $table->string('code')->nullable();
             $table->string('uuid')->nullable();
+            $table->unsignedBigInteger('account_type_id')->default(1);
+            $table->unsignedBigInteger('training_provider_company_id')->nullable();
+            $table->timestamp('provider_linked_at')->nullable();
             $table->timestamps();
+        });
+
+        Schema::create('subscription_plans', function (Blueprint $table) {
+            $table->id();
+            $table->string('audience');
+            $table->timestamps();
+        });
+
+        Schema::create('subscriptions_company', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('company_id');
+            $table->unsignedBigInteger('subscription_plan_id');
+            $table->string('status');
+            $table->date('start_date');
+            $table->date('end_date');
+            $table->timestamps();
+            $table->boolean('is_trial')->default(false);
+            $table->string('trial_registration_no')->nullable();
         });
 
         Schema::create('series_code_counters', function (Blueprint $table) {
@@ -81,6 +104,27 @@ class CompanyEmailVerificationTest extends TestCase
         $this->assertGuest();
 
         $this->actingAs($user)->get('/plans')->assertRedirect(route('verification.notice'));
+    }
+
+    public function test_register_now_links_the_company_to_a_verified_training_provider_only(): void
+    {
+        $provider = Company::create(['name' => 'Provider', 'email' => 'p@example.com', 'address' => 'KL', 'contact' => '1', 'status' => 'active', 'account_type_id' => AccountType::TRAINING_PROVIDER]);
+        $plan = DB::table('subscription_plans')->insertGetId(['audience' => 'training_provider']);
+        DB::table('subscriptions_company')->insert(['company_id' => $provider->id, 'subscription_plan_id' => $plan, 'status' => 'active', 'start_date' => today()->subDay()->toDateString(), 'end_date' => today()->addYear()->toDateString()]);
+        $form = fn (string $email, string $uuid) => [
+            'name' => 'Trainee', 'email' => $email, 'phone' => '0123456789', 'address' => 'Kuala Lumpur',
+            'password' => 'password123', 'password_confirmation' => 'password123', 'terms' => true, 'provider' => $uuid,
+        ];
+
+        $this->postJson('/register', $form('trainee@example.com', $provider->uuid))->assertOk();
+        $company = User::where('email', 'trainee@example.com')->firstOrFail()->company;
+        $this->assertSame($provider->id, (int) $company->training_provider_company_id);
+        $this->assertSame(AccountType::UNDER_TRAINING_PROVIDER, (int) $company->account_type_id);
+        $this->assertNotNull($company->provider_linked_at);
+
+        // a company that is not a verified provider cannot be registered under
+        $this->postJson('/register', $form('other@example.com', $company->uuid))->assertJsonValidationErrors('provider');
+        $this->assertNull(User::where('email', 'other@example.com')->first());
     }
 
     public function test_valid_signed_link_verifies_email_and_expired_link_does_not(): void

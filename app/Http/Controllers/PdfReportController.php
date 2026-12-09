@@ -18,8 +18,12 @@ use App\Models\Project;
 use App\Models\ProjectAssign;
 use App\Models\ToolboxTalks;
 use App\Support\CaseFeed;
+use App\Support\MonthlyReportCharts;
 use App\Support\Spgpnc;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Barryvdh\DomPDF\PDF as PdfDocument;
+use Dompdf\Canvas;
+use Dompdf\Frame;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -86,14 +90,14 @@ class PdfReportController extends Controller
     private function meta(string $title, string $refNo, ?string $supervisor = null, ?string $supervisorAt = null, ?string $manager = null, ?string $managerAt = null): array
     {
         $user = $this->user();
-        $user->loadMissing('company:id,name', 'role:id,name,display_name');
+        $user->loadMissing('company:id,name,logo_path', 'role:id,name,display_name');
         $name = $this->staffName($this->myStaffId()) ?: $user->name;
 
         return [
             'docTitle' => $title,
             'refNo' => $refNo,
             'company' => optional($user->company)->name ?: config('app.name'),
-            'companyLogo' => $this->image(optional($user->company)->logo_path, 200),
+            'companyLogo' => $this->image(optional($user->company)->logo_path, 200, preserveTransparency: true),
             'createdBy' => $name,
             'createdRole' => optional($user->role)->display_name ?: optional($user->role)->name,
             'createdAt' => now()->format('d M Y, H:i'),
@@ -121,7 +125,7 @@ class PdfReportController extends Controller
     }
 
     /** Read a stored image, shrink it and return a base64 data URI (null if unreadable). */
-    private function image(?string $path, int $max = 800): ?string
+    private function image(?string $path, int $max = 800, bool $preserveTransparency = false): ?string
     {
         if (!$path) {
             return null;
@@ -138,6 +142,9 @@ class PdfReportController extends Controller
                 return null;
             }
             $img = $this->upright($img, $bytes);
+            if ($preserveTransparency && !imageistruecolor($img)) {
+                imagepalettetotruecolor($img);
+            }
             $w = imagesx($img);
             $h = imagesy($img);
             if (max($w, $h) > $max) {
@@ -146,7 +153,17 @@ class PdfReportController extends Controller
                 imagedestroy($img);
                 $img = $small;
             }
-            // transparent PNG logos would turn black as a JPEG: flatten them on white first
+            if ($preserveTransparency) {
+                imagesavealpha($img, true);
+                ob_start();
+                imagepng($img);
+                $data = ob_get_clean();
+                imagedestroy($img);
+
+                return 'data:image/png;base64,' . base64_encode($data);
+            }
+
+            // Composite transparency onto white before encoding report photos as JPEG.
             $flat = imagecreatetruecolor(imagesx($img), imagesy($img));
             imagefill($flat, 0, 0, imagecolorallocate($flat, 255, 255, 255));
             imagecopy($flat, $img, 0, 0, 0, 0, imagesx($img), imagesy($img));
@@ -187,15 +204,57 @@ class PdfReportController extends Controller
         @set_time_limit(120);
 
         $pdf = Pdf::loadView($view, $data)->setPaper('a4', 'portrait');
-        if (in_array($view, ['pdf.daily', 'pdf.visit', 'pdf.monthly', 'pdf.case', 'pdf.incident'], true)) {
-            $pdf->render();
+        if (in_array($view, ['pdf.daily', 'pdf.visit', 'pdf.monthly', 'pdf.case', 'pdf.incident', 'pdf.manhour'], true)) {
+            if ($view === 'pdf.monthly') {
+                $this->renderMonthlyContents($pdf);
+            } else {
+                $pdf->render();
+            }
             $this->addInspectionReportFooter($pdf->getDomPDF()->getCanvas());
         }
 
         return $pdf->stream(str_replace(['/', '\\'], '-', $filename) . '.pdf');
     }
 
-    private function addInspectionReportFooter(\Dompdf\Canvas $canvas): void
+    private function renderMonthlyContents(PdfDocument $pdf): void
+    {
+        $sectionPages = [];
+        $contentsCells = [];
+        $dompdf = $pdf->getDomPDF();
+        $dompdf->setCallbacks([[
+            'event' => 'begin_frame',
+            'f' => function (Frame $frame, Canvas $canvas) use (&$sectionPages, &$contentsCells) {
+                $node = $frame->get_node();
+                if (!$node instanceof \DOMElement) {
+                    return;
+                }
+
+                $id = $node->getAttribute('id');
+                if (str_starts_with($id, 'report-section-')) {
+                    $sectionPages[$id] ??= $canvas->get_page_number();
+                }
+
+                $target = $node->getAttribute('data-contents-target');
+                if ($target !== '') {
+                    [$x, $y, $width] = $frame->get_content_box();
+                    $contentsCells[$canvas->get_page_number()][$target] = [$x + $width, $y];
+                }
+            },
+        ]]);
+        $pdf->render();
+
+        $dompdf->getCanvas()->page_script(function ($page, $total, $canvas, $fonts) use ($contentsCells, $sectionPages) {
+            $font = $fonts->getFont('DejaVu Sans', 'bold');
+            foreach ($contentsCells[$page] ?? [] as $target => [$right, $top]) {
+                if (isset($sectionPages[$target])) {
+                    $label = (string) $sectionPages[$target];
+                    $canvas->text($right - $fonts->getTextWidth($label, $font, 11), $top, $label, $font, 11, [0.12, 0.16, 0.23]);
+                }
+            }
+        });
+    }
+
+    private function addInspectionReportFooter(Canvas $canvas): void
     {
         $canvas->page_script(function ($page, $total, $pageCanvas, $fonts) {
             $margin = 14 * 72 / 25.4;
@@ -381,6 +440,19 @@ class PdfReportController extends Controller
             ]);
 
         $sum = fn ($c) => ['workers' => $c->sum('workers'), 'manhours' => round($c->sum('manhours'), 2), 'entries' => $c->count()];
+        $yearlyCharts = $rows->groupBy(fn ($row) => substr($row['date'], 0, 4))->map(function ($yearRows, $year) {
+            $monthlyTotals = $yearRows->groupBy(fn ($row) => (int) substr($row['date'], 5, 2))
+                ->map(fn ($monthRows) => round($monthRows->sum('manhours'), 2));
+            $values = array_map(fn ($month) => $monthlyTotals->get($month, 0), range(1, 12));
+
+            return MonthlyReportCharts::combo(
+                ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+                [['name' => 'Man-hours', 'color' => '#eab308', 'values' => $values]],
+                [],
+                ['title' => "MONTHLY MAN-HOURS · {$year}", 'leftTitle' => 'Hours']
+            );
+        });
+
         $filters = array_filter([
             'Period' => ($f['from'] ?? null) || ($f['to'] ?? null) ? (($f['from'] ?? null) ?: 'start') . ' to ' . (($f['to'] ?? null) ?: 'latest') : null,
             'Project' => !empty($f['project_id']) ? Project::where('id', $f['project_id'])->value('name') : null,
@@ -392,6 +464,7 @@ class PdfReportController extends Controller
         return $this->render('pdf.manhour', [
             'filters' => $filters,
             'total' => $sum($rows),
+            'yearlyCharts' => $yearlyCharts,
             'days' => $rows->groupBy('date')->map(fn ($g, $d) => ['date' => $d, 'rows' => $g->values()] + $sum($g))->values(),
             'byProject' => $rows->groupBy('project')->map(fn ($g, $k) => ['name' => $k] + $sum($g))->sortBy('name')->values(),
             'bySubcon' => $rows->groupBy('subcon')->map(fn ($g, $k) => ['name' => $k] + $sum($g))->sortBy('name')->values(),

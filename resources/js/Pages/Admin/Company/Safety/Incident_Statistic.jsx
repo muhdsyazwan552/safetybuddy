@@ -3,6 +3,10 @@ import { Head, Link, router } from '@inertiajs/react';
 import AppLayout from '@/Pages/Admin/Company/Safety/Layout';
 import TableViewIcon, { tableViewActionClass } from '@/Components/shared/TableViewIcon';
 import SeriesCode from '@/Components/shared/SeriesCode';
+import Bar3D from '@/Components/shared/Bar3D';
+import Pie3D from '@/Components/shared/Pie3D';
+import TabCards from '@/Components/shared/TabCards';
+import { BarChart3, ClipboardList } from 'lucide-react';
 
 // ─── Chart colours (consistent across all 4 charts) ────────────────────────
 const CAT_COLORS = {
@@ -122,23 +126,14 @@ const StackedColumnChart = ({ monthlyData, totals }) => {
                 const by = PAD.top + chartH - cumY - bh;
                 cumY += bh;
                 return (
-                  <rect
-                    key={k}
-                    x={x}
-                    y={by}
-                    width={barW}
-                    height={bh}
-                    fill={CAT_COLORS[k]}
-                    opacity="0.85"
-                    rx="2"
-                  />
+                  <Bar3D key={k} x={x} y={by} width={barW} height={bh} fill={CAT_COLORS[k]} />
                 );
               })}
               {/* Total number on top of column */}
               {total > 0 && (
                 <text
                   x={x + barW / 2}
-                  y={PAD.top + chartH - (total / maxVal) * chartH - 5}
+                  y={PAD.top + chartH - (total / maxVal) * chartH - 15}
                   textAnchor="middle"
                   fontSize="11"
                   fill="#374151"
@@ -239,111 +234,13 @@ const TrendLineChart = ({ monthlyData }) => {
   );
 };
 
-// ─── Advanced SVG Pie Chart (handles 1 item gracefully) ─────────────────────
-const PieChart = ({ totals }) => {
-  const total = CAT_KEYS.reduce((s, k) => s + (totals[k] ?? 0), 0);
-
-  if (!total) {
-    return (
-      <div className="flex items-center justify-center h-56 text-gray-400 text-sm">
-        <div className="text-center">
-          <svg className="w-12 h-12 mx-auto mb-2 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-          </svg>
-          <p>No Data</p>
-        </div>
-      </div>
-    );
-  }
-
-  const CX = 110, CY = 110, R = 85;
-  let angle = -Math.PI / 2;
-
-  // Filter categories with values > 0
-  const activeCategories = CAT_KEYS.filter(k => (totals[k] ?? 0) > 0);
-
-  // For single category, just draw a full circle
-  if (activeCategories.length === 1) {
-    const k = activeCategories[0];
-    return (
-      <div className="relative w-full h-full flex items-center justify-center">
-        <svg viewBox="0 0 220 220" className="w-full h-auto">
-          <circle cx={CX} cy={CY} r={R} fill={CAT_COLORS[k]} opacity="0.88" stroke="white" strokeWidth="2" />
-          <text x={CX} y={CY + 5} textAnchor="middle" fontSize="14" fill="white" fontWeight="bold">
-            {Math.round((totals[k] / total) * 100)}%
-          </text>
-        </svg>
-      </div>
-    );
-  }
-
-  // Multiple categories - draw pie slices
-  const slices = activeCategories.map(k => {
-    const val = totals[k] ?? 0;
-    const frac = val / total;
-    const a1 = angle;
-    const a2 = angle + frac * 2 * Math.PI;
-    angle = a2;
-
-    // Calculate label position (middle of slice)
-    const midAngle = (a1 + a2) / 2;
-    const labelRadius = R * 0.65;
-    const lx = CX + labelRadius * Math.cos(midAngle);
-    const ly = CY + labelRadius * Math.sin(midAngle);
-
-    return { k, val, frac, a1, a2, lx, ly };
-  });
-
-  const arc = ({ a1, a2 }) => {
-    const x1 = CX + R * Math.cos(a1);
-    const y1 = CY + R * Math.sin(a1);
-    const x2 = CX + R * Math.cos(a2);
-    const y2 = CY + R * Math.sin(a2);
-    const largeArcFlag = a2 - a1 > Math.PI ? 1 : 0;
-    return `M${CX},${CY} L${x1},${y1} A${R},${R},0,${largeArcFlag},1,${x2},${y2} Z`;
-  };
-
-  return (
-    <svg viewBox="0 0 220 220" className="w-full h-auto drop-shadow-sm">
-      <defs>
-        {slices.map((s, i) => (
-          <filter key={`shadow-${i}`} id={`shadow-${i}`}>
-            <feDropShadow dx="0" dy="1" stdDeviation="2" floodOpacity="0.15" />
-          </filter>
-        ))}
-      </defs>
-      {slices.map((s, i) => (
-        <g key={s.k}>
-          <path
-            d={arc(s)}
-            fill={CAT_COLORS[s.k]}
-            opacity="0.9"
-            stroke="white"
-            strokeWidth="2"
-            filter={`url(#shadow-${i})`}
-            className="transition-all duration-300 hover:opacity-100 cursor-pointer"
-          />
-          {s.frac > 0.08 && (
-            <text
-              x={s.lx}
-              y={s.ly}
-              textAnchor="middle"
-              dominantBaseline="middle"
-              fontSize="11"
-              fill="white"
-              fontWeight="bold"
-              className="drop-shadow-sm"
-            >
-              {Math.round(s.frac * 100)}%
-            </text>
-          )}
-        </g>
-      ))}
-      {/* Inner circle for donut effect */}
-      <circle cx={CX} cy={CY} r={R * 0.35} fill="white" opacity="0.95" />
-    </svg>
-  );
-};
+// ─── 3D ring chart with the total in the middle ─────────────────────────────
+const PieChart = ({ totals }) => (
+  <Pie3D
+    data={CAT_KEYS.map(k => ({ name: CAT_LABELS[k], value: Number(totals[k] ?? 0), color: CAT_COLORS[k] }))}
+    hole={0.5} center={[totals.total, 'Total']} legend={false} emptyText="No Data"
+  />
+);
 
 // ─── SVG Grouped Bar Chart (by category per all 12 months) ──────────────────
 const GroupedBarChart = ({ monthlyData }) => {
@@ -387,8 +284,9 @@ const GroupedBarChart = ({ monthlyData }) => {
                 const bx = gx + (groupW - totalBars * barW) / 2 + mi * barW;
                 const opacity = 0.5 + (mi / (totalBars - 1)) * 0.5;
                 return v > 0 ? (
-                  <rect key={m} x={bx} y={by} width={barW} height={bh}
-                    fill={CAT_COLORS[cat.k]} opacity={opacity} rx="1" />
+                  <g key={m} opacity={opacity}>
+                    <Bar3D x={bx} y={by} width={barW * 0.75} height={bh} fill={CAT_COLORS[cat.k]} depth={barW * 0.25} />
+                  </g>
                 ) : null;
               })}
               <text x={gx + groupW / 2} y={PAD.top + chartH + 18}
@@ -448,7 +346,7 @@ const MonthlySummaryTable = ({ monthlyData, totals }) => {
           ))}
           {/* Overall row */}
           <tr className="bg-gray-100 font-bold">
-            <td className="px-3 py-2 border border-gray-300 text-gray-700">Overall</td>
+            <td colSpan={2} className="px-3 py-2 border border-gray-300 text-gray-700">Overall</td>
             {CAT_KEYS.map(k => (
               <td key={k} className="px-3 py-2 border border-gray-300 text-center" style={{ color: CAT_COLORS[k] }}>
                 {totals[k] || ''}
@@ -550,18 +448,6 @@ const IncidentStatistic = ({ title, incidents: initialIncidents = [] }) => {
 
   const resetPage = () => setCurrentPage(1);
 
-  // ── Summary card config ──────────────────────────────────────────────────
-  const summaryCards = [
-    { label: 'Fatality', val: totals.fatality, color: 'border-red-500', text: 'text-red-600' },
-    { label: 'Occup. Health', val: totals.occup_health_complaint, color: 'border-orange-400', text: 'text-orange-500' },
-    { label: 'LTI', val: totals.lti, color: 'border-yellow-500', text: 'text-yellow-600' },
-    { label: 'First Aid', val: totals.first_aid_treatment, color: 'border-blue-400', text: 'text-blue-600' },
-    { label: 'Fire Cases', val: totals.fire_cases, color: 'border-rose-500', text: 'text-rose-600' },
-    { label: 'Environmental', val: totals.environmental_issue, color: 'border-green-500', text: 'text-green-600' },
-    { label: 'Road Accident', val: totals.road_accident, color: 'border-purple-500', text: 'text-purple-600' },
-    { label: 'Total', val: totals.total, color: 'border-gray-700', text: 'text-gray-800' },
-  ];
-
   return (
     <AppLayout>
       <Head title={title} />
@@ -598,7 +484,7 @@ const IncidentStatistic = ({ title, incidents: initialIncidents = [] }) => {
           <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-3">Filters</p>
           <div className="flex flex-wrap gap-3">
             <select
-              className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm bg-white min-w-[160px]"
+              className="border border-gray-300 rounded-lg pl-3 pr-9 py-1.5 text-sm bg-white min-w-[160px]"
               value={selectedProject}
               onChange={e => { setSelectedProject(e.target.value); resetPage(); }}
             >
@@ -607,7 +493,7 @@ const IncidentStatistic = ({ title, incidents: initialIncidents = [] }) => {
             </select>
 
             <select
-              className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm bg-white"
+              className="border border-gray-300 rounded-lg pl-3 pr-9 py-1.5 text-sm bg-white"
               value={selectedYear}
               onChange={e => { setSelectedYear(e.target.value); resetPage(); }}
             >
@@ -616,7 +502,7 @@ const IncidentStatistic = ({ title, incidents: initialIncidents = [] }) => {
             </select>
 
             <select
-              className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm bg-white"
+              className="border border-gray-300 rounded-lg pl-3 pr-9 py-1.5 text-sm bg-white"
               value={selectedMonth}
               onChange={e => { setSelectedMonth(e.target.value); resetPage(); }}
             >
@@ -648,34 +534,15 @@ const IncidentStatistic = ({ title, incidents: initialIncidents = [] }) => {
           </div>
         </div>
 
-        {/* ── Summary Cards ───────────────────────────────────────────────── */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
-          {summaryCards.map(c => (
-            <div key={c.label} className={`bg-white rounded-xl border-t-4 ${c.color} shadow-sm p-3`}>
-              <p className="text-xs text-gray-500 font-medium leading-tight">{c.label}</p>
-              <p className={`text-2xl font-bold mt-1 ${c.text}`}>{c.val}</p>
-            </div>
-          ))}
-        </div>
-
-        {/* ── Tab Toggle ──────────────────────────────────────────────────── */}
-        <div className="flex gap-1 bg-gray-100 rounded-lg p-1 w-fit">
-          {[
-            { id: 'table', label: 'Table' },
-            { id: 'charts', label: 'Charts' },
-          ].map(tab => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${activeTab === tab.id
-                ? 'bg-white shadow text-gray-800'
-                : 'text-gray-500 hover:text-gray-700'
-                }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+        {/* ── Tab Toggle ────────────────────────────────────────────────── */}
+        <TabCards
+          active={activeTab}
+          onChange={setActiveTab}
+          tabs={[
+            { id: 'table', label: 'Incident Reports', hint: 'List of every report. View each one.', Icon: ClipboardList },
+            { id: 'charts', label: 'Summary & Charts', hint: 'Monthly totals and graphs.', Icon: BarChart3 },
+          ]}
+        />
 
         {/* ══ CHARTS TAB ══════════════════════════════════════════════════════ */}
         {activeTab === 'charts' && (
@@ -708,15 +575,8 @@ const IncidentStatistic = ({ title, incidents: initialIncidents = [] }) => {
               <ChartCard title="Incident Breakdown">
                 <div className="flex flex-col lg:flex-row items-center gap-6">
                   {/* Advanced Pie Chart */}
-                  <div className="relative w-64 h-64 flex-shrink-0">
+                  <div className="w-full flex-shrink-0 lg:w-96">
                     <PieChart totals={totals} />
-                    {/* Center total count */}
-                    {totals.total > 0 && (
-                      <div className="absolute inset-0 flex flex-col items-center justify-center">
-                        <span className="text-2xl font-bold text-gray-800">{totals.total}</span>
-                        <span className="text-xs text-gray-400">Total</span>
-                      </div>
-                    )}
                   </div>
 
                   {/* Legend with detailed stats */}
@@ -801,7 +661,7 @@ const IncidentStatistic = ({ title, incidents: initialIncidents = [] }) => {
               <div className="flex items-center gap-2 text-sm text-gray-600">
                 <span>Show</span>
                 <select
-                  className="border border-gray-300 rounded px-2 py-1 text-sm"
+                  className="border border-gray-300 rounded pl-2 pr-8 py-1 text-sm"
                   value={entriesToShow}
                   onChange={e => { setEntriesToShow(Number(e.target.value)); resetPage(); }}
                 >

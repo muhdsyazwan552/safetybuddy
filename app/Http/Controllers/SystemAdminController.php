@@ -191,8 +191,8 @@ class SystemAdminController extends Controller
             'code' => $subscription->code,
             'module' => $subscription->module?->name ?? 'Legacy package',
             'module_code' => $subscription->module?->code,
-            'plan' => $subscription->plan?->name,
-            'price' => $subscription->plan?->price_yearly ?? $subscription->module?->price,
+            'plan' => $subscription->is_trial ? $subscription->plan?->name.' (free trial)' : $subscription->plan?->name,
+            'price' => $subscription->is_trial ? 0 : ($subscription->plan?->price_yearly ?? $subscription->module?->price),
             'status' => $subscription->status,
             'display_status' => in_array($subscription->status, ['active', 'trial'], true) && $subscription->end_date?->lt(today())
                 ? 'expired'

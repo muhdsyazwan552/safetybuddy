@@ -12,6 +12,7 @@ import {
   FaUsers,
   FaPeopleCarry,
   FaLayerGroup,
+  FaClipboardList,
   FaKey,
   FaObjectGroup,
   FaParagraph,
@@ -91,6 +92,7 @@ export const TRAINEES_SECTION = {
   category: 'Manage Participant',
   items: [
     { name: 'Purchase', href: '/training-provider/packages', icon: FaLayerGroup },
+    { name: 'Training Registrations', href: '/training-provider/registrations', icon: FaClipboardList },
     { name: 'List Participant', href: '/training-provider/trainees', icon: FaUsers },
   ],
 };
@@ -103,6 +105,7 @@ export default function Sidebar({
 }) {
   const { url, props } = usePage();
   const company = props.auth?.user?.company;
+  const badges = props.providerBadges || {};
   const navigation = company?.account_type_id === 2 ? [...NAVIGATION, TRAINEES_SECTION] : NAVIGATION;
 
   const isActive = (href) => {
@@ -154,19 +157,28 @@ export default function Sidebar({
             <ul className="space-y-1">
               {section.items.map((item) => {
                 const active = isActive(item.href);
+                const count = Number(badges[item.href] || 0);
                 return (
                   <li key={item.href}>
                     <Link
                       href={item.href}
                       title={compact ? item.name : undefined}
-                      className={`flex items-center rounded-lg px-3 py-2.5 text-sm transition-colors border-l-4
+                      className={`relative flex items-center rounded-lg px-3 py-2.5 text-sm transition-colors border-l-4
                         ${compact ? 'justify-center px-0' : ''}
                         ${active
                           ? 'bg-brand-500 text-ink-900 font-bold border-brand-300 shadow'
                           : 'text-gray-300 hover:bg-white/5 hover:text-white border-transparent'}`}
                     >
                       <item.icon className={`w-5 h-5 shrink-0 ${active ? 'text-ink-900' : 'text-brand-400'}`} />
-                      {!compact && <span className="ml-3 truncate">{item.name}</span>}
+                      {!compact && <span className={`ml-3 ${count > 0 ? 'mr-2 leading-tight' : 'truncate'}`}>{item.name}</span>}
+                      {count > 0 && (
+                        <span
+                          className={`flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1.5 text-[11px] font-bold leading-none text-white ${compact ? 'absolute right-1 top-0' : 'ml-auto shrink-0'}`}
+                          aria-label={`${count} pending`}
+                        >
+                          {count > 99 ? '99+' : count}
+                        </span>
+                      )}
                     </Link>
                   </li>
                 );

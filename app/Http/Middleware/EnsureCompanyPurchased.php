@@ -29,7 +29,7 @@ class EnsureCompanyPurchased
 
         // Everything a company needs before it has a package: choose a plan, apply as a Training Provider,
         // link a provider reference code and redeem an activation code.
-        if ($request->is('plans', 'plans/request', 'plans/training-provider', 'plans/reference-code', 'plans/activation-code', 'plans/registered-providers', 'subscription/start', 'manage-package/payments', 'password', 'logout')) {
+        if ($request->is('plans', 'plans/request', 'plans/training-provider', 'plans/reference-code', 'plans/activation-code', 'plans/trial', 'plans/registered-providers', 'subscription/start', 'manage-package/payments', 'password', 'logout')) {
             return $next($request);
         }
 

@@ -82,6 +82,7 @@ class TrainingProviderController extends Controller
     {
         $subscription = \App\Models\SubscriptionsCompany::with('plan:id,name')
             ->where('company_id', $trainee->id)
+            ->where('is_trial', false)
             ->whereHas('module', fn ($query) => $query->where('code', 'SB360-WSIS'))
             ->latest('end_date')->first();
         $pending = SubscriptionPlanRequest::where('company_id', $trainee->id)->where('status', 'pending')->exists();
@@ -100,6 +101,39 @@ class TrainingProviderController extends Controller
             'days_left' => $subscription ? (int) today()->diffInDays($subscription->end_date, false) : null,
             'active' => (bool) $active,
             'state' => $active ? 'active' : ($pending ? 'pending' : ($subscription ? 'expired' : 'no_package')),
+            // the receipt of the latest package; sending it is required while that package runs
+            'receipt' => $receipt = $this->lastEmail($provider, $trainee, 'receipt', $subscription?->id),
+            'needs_receipt' => $active && ! $receipt,
+        ];
+    }
+
+    /** What was last sent to this company, or null. */
+    private function lastEmail(Company $provider, Company $trainee, string $type, ?int $subscriptionId = null): ?array
+    {
+        if ($type === 'receipt' && ! $subscriptionId) {
+            return null;
+        }
+        $email = \App\Models\ProviderEmail::where('provider_company_id', $provider->id)->where('company_id', $trainee->id)->where('type', $type)
+            ->when($subscriptionId, fn ($query) => $query->where('subscription_id', $subscriptionId))
+            ->latest('id')->first();
+
+        return $email ? [
+            'sent_at' => $email->created_at?->format('Y-m-d'),
+            'receipt_no' => $email->receipt_no,
+            'amount' => $email->amount,
+            'payment_date' => $email->payment_date?->format('Y-m-d'),
+            'payment_method' => $email->payment_method,
+            'note' => $email->note,
+        ] : null;
+    }
+
+    /** What the send window starts with, from the provider's Company profile. */
+    private function emailDefaults(Company $provider): array
+    {
+        return [
+            'note' => $provider->email_note,
+            'has_bank' => (bool) ($provider->bank_name && $provider->bank_account_no && $provider->bank_account_name),
+            'methods' => \App\Models\ProviderEmail::METHODS,
         ];
     }
 
@@ -107,14 +141,37 @@ class TrainingProviderController extends Controller
     {
         $company = $this->providerCompany($request);
 
-        // every company that entered this provider's reference code, whether or not it has a package yet
+        // only companies that already activated; the ones still waiting for a code are on Training Registrations
         $trainees = Company::where('training_provider_company_id', $company->id)
+            ->activated()
             ->orderByDesc('provider_linked_at')->get(['id', 'name', 'code', 'email', 'contact', 'provider_linked_at', 'training_provider_company_id'])
             ->map(fn (Company $trainee) => $this->traineeSummary($company, $trainee))->values();
 
         return \Inertia\Inertia::render('Admin/Company/Account/Trainees', [
             'referenceCode' => $company->reference_code,
             'trainees' => $trainees,
+            'emailDefaults' => $this->emailDefaults($company),
+        ]);
+    }
+
+    /** Companies that registered under this provider and still wait for an activation code, newest first. */
+    public function registrations(Request $request)
+    {
+        $company = $this->providerCompany($request);
+
+        return \Inertia\Inertia::render('Admin/Company/Account/Registrations', [
+            'registrations' => Company::where('training_provider_company_id', $company->id)
+                ->awaitingCode()->orderByDesc('provider_linked_at')->get()
+                ->map(fn (Company $trainee) => [
+                    'id' => $trainee->id,
+                    'company_name' => $trainee->name,
+                    'company_code' => $trainee->code,
+                    'email' => $trainee->email,
+                    'contact' => $trainee->contact,
+                    'registered_at' => $trainee->provider_linked_at?->format('Y-m-d'),
+                    'guide' => $this->lastEmail($company, $trainee, 'guide'),
+                ])->values(),
+            'emailDefaults' => $this->emailDefaults($company),
         ]);
     }
 

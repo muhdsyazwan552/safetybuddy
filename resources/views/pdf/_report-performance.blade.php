@@ -20,11 +20,10 @@
         @endforeach
     </tbody>
 </table>
-</div>
 @if(!empty($dailyReport))
     @include('pdf._daily-category-chart')
 @endif
-<table class="grid" style="margin-top:13pt">
+<table class="grid keep-together" style="margin-top:13pt">
     <thead><tr><th style="width:55%">Evaluation</th><th>Total</th><th>Breakdown</th></tr></thead>
     <tbody>
         @foreach($evaluationLabels as $key => $label)
@@ -38,16 +37,18 @@
     @include('pdf._daily-finding-breakdown')
 @endif
 
-<div style="page-break-inside:avoid">
+<div class="keep-together">
 <h2>SPGPNC Performance</h2>
 <table class="grid">
     @if(!empty($dailyReport))
         <thead><tr><th style="width:45%">SPGPNC</th><th style="width:18%">Score</th><th>Remarks</th></tr></thead>
     @endif
-    @foreach($metrics as $key => [$label, $source])
-        <tr><td style="width:45%">{{ $label }}</td><td style="width:18%">{{ $pct($performance[$key]) }}</td><td>{{ $source }}</td></tr>
-    @endforeach
-    <tr><th class="highlight">SPGPNC Score</th><td class="highlight"><strong>{{ $settings['scoring_on'] ? ($performance['complete'] ? $pct($performance['spgpnc']) : 'Incomplete') : 'Disabled' }}</strong></td><td>Average SPGPNC</td></tr>
+    <tbody>
+        @foreach($metrics as $key => [$label, $source])
+            <tr><td style="width:45%">{{ $label }}</td><td style="width:18%">{{ $pct($performance[$key]) }}</td><td>{{ $source }}</td></tr>
+        @endforeach
+        <tr><th class="highlight">SPGPNC Score</th><td class="highlight"><strong>{{ $settings['scoring_on'] ? ($performance['complete'] ? $pct($performance['spgpnc']) : 'Incomplete') : 'Disabled' }}</strong></td><td>Average SPGPNC</td></tr>
+    </tbody>
 </table>
 </div>
 
@@ -55,6 +56,7 @@
     @include('pdf._daily-performance-chart')
 @endif
 
+<div class="keep-together">
 <h2>BSPR Score</h2>
 <table class="grid">
     <thead><tr><th>BSPR</th><th>Your Setting</th><th>Best Safety Practices Rank</th></tr></thead>
@@ -64,11 +66,12 @@
         <tr><td>BRONZE</td><td>Below Silver</td></tr>
     </tbody>
 </table>
+</div>
 
-<div style="page-break-inside:avoid">
 @if($settings['penalties_on'])
+<div class="keep-together">
     <h2>Penalty Enforcement</h2>
-    <table class="grid" style="page-break-inside:avoid">
+    <table class="grid">
         <thead><tr><th style="width:33%">SPGPNC</th><th>Your Setting</th><th>Benchmark Setting</th><th>Penalty Enforcement</th></tr></thead>
         <tbody>
             @foreach($metrics as $key => [$label])
@@ -84,5 +87,5 @@
         </tbody>
     </table>
     <p class="note">When a Safety Passport, Good or Poor score falls below its benchmark, the system applies the configured penalty. The total also includes a penalty for each recorded nonconformance or client complaint. Penalty Enforcement serves as a reference for the project owner. To hide these amounts, disable Penalty Enforcement in the SPGPNC &amp; BSPR settings.</p>
-@endif
 </div>
+@endif

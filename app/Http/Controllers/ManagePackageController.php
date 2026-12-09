@@ -28,6 +28,8 @@ class ManagePackageController extends Controller
     {
         return SubscriptionsCompany::with('plan', 'module')
             ->where('company_id', $companyId)->where('status', 'active')
+            // the free trial has no seats to add to and nothing to bill
+            ->where('is_trial', false)
             ->whereDate('start_date', '<=', today())->whereDate('end_date', '>=', today())
             ->whereHas('module', fn ($query) => $query->where('code', 'SB360-WSIS'))
             ->latest('start_date')->latest('id')->first();

@@ -97,6 +97,8 @@ class SystemAdminCompaniesTest extends TestCase
             $table->date('start_date');
             $table->date('end_date');
             $table->timestamps();
+            $table->boolean('is_trial')->default(false);
+            $table->string('trial_registration_no')->nullable();
         });
         Schema::create('payments', function (Blueprint $table) {
             $table->id();

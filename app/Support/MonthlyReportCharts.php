@@ -22,6 +22,25 @@ class MonthlyReportCharts
         return '<line x1="'.round($x1, 2).'" y1="'.round($y1, 2).'" x2="'.round($x2, 2).'" y2="'.round($y2, 2).'" stroke="'.$color.'" stroke-width="'.$width.'"/>';
     }
 
+    /**
+     * A bar drawn as a box: the front face, a lighter top and a darker right side going back by $depth.
+     * Plain polygons, so DomPDF draws it the same as a browser.
+     */
+    public static function bar3d($x, $y, $w, $h, string $color, float $depth): string
+    {
+        $points = fn (array $corners) => implode(' ', array_map(fn ($c) => round($c[0], 2).','.round($c[1], 2), $corners));
+        $d = $depth;
+
+        return '<polygon points="'.$points([[$x, $y], [$x + $d, $y - $d], [$x + $w + $d, $y - $d], [$x + $w, $y]]).'" fill="'.self::lighter($color).'"/>'
+            .'<polygon points="'.$points([[$x + $w, $y], [$x + $w + $d, $y - $d], [$x + $w + $d, $y + $h - $d], [$x + $w, $y + $h]]).'" fill="'.self::darker($color).'"/>'
+            .self::rect($x, $y, $w, $h, $color);
+    }
+
+    private static function lighter(string $hex): string
+    {
+        return sprintf('#%02x%02x%02x', ...array_map(fn ($c) => (int) (hexdec($c) + (255 - hexdec($c)) * .4), str_split(substr($hex, 1), 2)));
+    }
+
     /** Rounded grey box with the centred chart title. */
     private static function wrap(string $body, int $width, int $height, string $title, bool $boxedTitle = false): string
     {
@@ -138,6 +157,8 @@ class MonthlyReportCharts
 
         $count = $stacked ? 1 : max(1, count($bars));
         $barWidth = min($stacked ? 22 : 18, $slot * .7 / $count);
+        $depth = min(5, $barWidth * .35);
+        $faceWidth = max(1, $barWidth - ($stacked ? $depth : max(1, $depth)));
         foreach ($labels as $i => $label) {
             $svg .= self::text($xOf($i), $base + 13, $label, 'middle', $slot < 40 ? 7 : 8);
             $stackTop = $base;
@@ -147,9 +168,9 @@ class MonthlyReportCharts
                 $h = $base - $yl($v);
                 if ($stacked) {
                     $stackTop -= $h;
-                    $svg .= self::rect($xOf($i) - $barWidth / 2, $stackTop, $barWidth, $h, $b['color']);
+                    $svg .= self::bar3d($xOf($i) - $barWidth / 2, $stackTop, $faceWidth, $h, $b['color'], $depth);
                 } else {
-                    $svg .= self::rect($xOf($i) - $count * $barWidth / 2 + $k * $barWidth, $base - $h, $barWidth - 1, $h, $b['color']);
+                    $svg .= self::bar3d($xOf($i) - $count * $barWidth / 2 + $k * $barWidth, $base - $h, $faceWidth, $h, $b['color'], $depth);
                 }
             }
         }
@@ -279,7 +300,8 @@ class MonthlyReportCharts
         }
         foreach ($labels as $i => $label) {
             $y = 34 + $i * 18;
-            $svg .= self::text(174, $y + 10, $label, 'end', 8.5).self::rect(180, $y + 2, $x($shares[$i]) - 180, 11, '#eab308');
+            $svg .= self::text(174, $y + 10, $label, 'end', 8.5);
+            if ($shares[$i] > 0) $svg .= self::bar3d(180, $y + 4, $x($shares[$i]) - 180, 10, '#eab308', 4);
         }
 
         return self::wrap($svg, $width, $height, $title);

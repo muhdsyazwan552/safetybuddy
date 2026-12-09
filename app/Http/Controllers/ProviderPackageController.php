@@ -300,7 +300,7 @@ class ProviderPackageController extends Controller
 
         // A new package starts today. A package that is still running can be renewed close to its end: the renewal
         // starts the day after the current one ends, so no days are lost.
-        $latestEnd = SubscriptionsCompany::where('company_id', $company->id)->where('status', 'active')
+        $latestEnd = SubscriptionsCompany::where('company_id', $company->id)->where('status', 'active')->where('is_trial', false)
             ->whereHas('module', fn ($query) => $query->where('code', 'SB360-WSIS'))->max('end_date');
         $start = today();
         if ($latestEnd && Carbon::parse($latestEnd)->gte(today())) {
@@ -327,7 +327,8 @@ class ProviderPackageController extends Controller
             }
 
             $module = Module::where('code', 'SB360-WSIS')->firstOrFail();
-            $hasPreviousSafety = SubscriptionsCompany::where('company_id', $company->id)->where('module_id', $module->id)->exists();
+            \App\Support\FreeTrial::end((int) $company->id);
+            $hasPreviousSafety = SubscriptionsCompany::where('company_id', $company->id)->where('module_id', $module->id)->where('is_trial', false)->exists();
             $subscription = \App\Support\SeriesCodes::createSubscription((int) $company->id, [
                 'company_id' => $company->id,
                 'module_id' => $module->id,

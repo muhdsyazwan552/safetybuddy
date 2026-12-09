@@ -1,7 +1,4 @@
 @extends('pdf.inspection-report-layout')
-@section('brand')
-<span class="company-name">{{ $company }}</span>
-@endsection
 @section('heading', strtoupper($docTitle))
 @section('body')
 @php

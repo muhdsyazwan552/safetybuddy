@@ -34,6 +34,12 @@ class Company extends Model
         'latitude',
         'longitude',
         'contact',
+        'whatsapp',
+        'bank_name',
+        'bank_account_no',
+        'bank_account_name',
+        'email_note',
+        'payment_qr_path',
         'logo_path',
         'status',
         'account_type_id',
@@ -41,9 +47,17 @@ class Company extends Model
         'provider_linked_at',
     ];
 
+    // shown only to the provider itself and inside the emails it sends
+    protected $hidden = ['bank_name', 'bank_account_no', 'bank_account_name', 'email_note', 'payment_qr_path'];
+
     protected $casts = [
         'provider_linked_at' => 'datetime',
     ];
+
+    public function getPaymentQrUrlAttribute(): ?string
+    {
+        return UploadedAssets::url($this->payment_qr_path);
+    }
 
     public function getLogoUrlAttribute(): ?string
     {
@@ -75,6 +89,34 @@ class Company extends Model
         $this->forceFill(['reference_code' => $code])->save();
 
         return $code;
+    }
+
+    /** Training Providers on an active Training Provider package: the ones the public may find and register under. */
+    public function scopeVerifiedProvider($query)
+    {
+        return $query->where('account_type_id', AccountType::TRAINING_PROVIDER)
+            ->whereHas('subscriptions', fn ($q) => $q
+                ->where('status', 'active')
+                ->whereDate('start_date', '<=', today())
+                ->whereDate('end_date', '>=', today())
+                ->whereHas('plan', fn ($plan) => $plan->where('audience', 'training_provider')));
+    }
+
+    /** Registered companies that never had a Safety Buddy package: they still wait for an activation code. */
+    public function scopeAwaitingCode($query)
+    {
+        return $query->whereDoesntHave('subscriptions', self::safetyPackage());
+    }
+
+    /** Companies that had a Safety Buddy package at least once, whether it is still running or not. */
+    public function scopeActivated($query)
+    {
+        return $query->whereHas('subscriptions', self::safetyPackage());
+    }
+
+    private static function safetyPackage(): \Closure
+    {
+        return fn ($q) => $q->where('is_trial', false)->whereHas('module', fn ($module) => $module->where('code', 'SB360-WSIS'));
     }
 
     public function accountType()

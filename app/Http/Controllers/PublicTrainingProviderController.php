@@ -32,13 +32,7 @@ class PublicTrainingProviderController extends Controller
             }
         }
 
-        $query = Company::query()
-            ->where('account_type_id', AccountType::TRAINING_PROVIDER)
-            ->whereHas('subscriptions', fn ($q) => $q
-                ->where('status', 'active')
-                ->whereDate('start_date', '<=', today())
-                ->whereDate('end_date', '>=', today())
-                ->whereHas('plan', fn ($plan) => $plan->where('audience', 'training_provider')))
+        $query = $this->verifiedProviders()
             ->when($filters['q'] !== '', fn ($q) => $q->where(fn ($w) => $w
                 ->where('name', 'like', '%'.$filters['q'].'%')
                 ->orWhere('address', 'like', '%'.$filters['q'].'%')))
@@ -58,12 +52,14 @@ class PublicTrainingProviderController extends Controller
 
             return [
                 'id' => $company->id,
+                'uuid' => $company->uuid,
                 'name' => $company->name,
                 'logo_url' => $company->logo_url,
                 'address' => $this->clean(implode(', ', array_filter([$company->address, $company->postcode.' '.$company->city, $company->state], fn ($part) => trim((string) $part) !== '' && trim((string) $part) !== '-'))),
                 'distance_km' => isset($company->distance_km) ? round((float) $company->distance_km, 1) : null,
                 'email' => $this->clean($company->email),
                 'contact' => $this->clean($company->contact),
+                'whatsapp' => $this->clean($company->whatsapp),
                 'registration_no' => $application?->registration_no ?? $company->registration_no,
                 'certified_by' => $application ? $application->certificates->pluck('issuing_body')->filter()->unique()->values() : [],
             ];
@@ -73,7 +69,13 @@ class PublicTrainingProviderController extends Controller
             'providers' => $providers,
             'filters' => $filters,
             'states' => self::STATES,
+            'coveredStates' => $this->verifiedProviders()->whereIn('state', self::STATES)->distinct()->count('state'),
         ]);
+    }
+
+    private function verifiedProviders(): \Illuminate\Database\Eloquent\Builder
+    {
+        return Company::query()->verifiedProvider();
     }
 
     /** JSON list for the in-page "check registered Training Providers" window, so signed-in users do not leave the Plans page. */
@@ -99,6 +101,7 @@ class PublicTrainingProviderController extends Controller
                 'location' => $this->clean(implode(', ', array_filter([$company->city, $company->state], fn ($part) => trim((string) $part) !== '' && trim((string) $part) !== '-'))),
                 'email' => $this->clean($company->email),
                 'contact' => $this->clean($company->contact),
+                'whatsapp' => $this->clean($company->whatsapp),
             ])->values();
 
         return response()->json(['providers' => $providers]);

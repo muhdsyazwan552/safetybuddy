@@ -16,12 +16,131 @@ import {
     LocateFixed,
     Mail,
     MapPin,
+    MessageCircle,
     Phone,
     Search,
     ShieldCheck,
+    TriangleAlert,
 } from "lucide-react";
+import { whatsappLink } from "@/Helpers/whatsapp";
 
 const ease = [0.22, 1, 0.36, 1];
+
+const STEPS = [
+    {
+        title: "Choose a provider",
+        text: "Find a verified Training Provider from the list below.",
+        points: [
+            "Search by name, town or state, or use your location.",
+            "Click View Profile to get their WhatsApp, phone and email.",
+        ],
+    },
+    {
+        title: "Contact your provider",
+        text: "Agree on your package and ask for your activation code.",
+        points: [
+            "Discuss the training, package and price with them.",
+            "Make payment to the provider, not to Safety Buddy.",
+            "Request your activation code from them.",
+        ],
+    },
+    {
+        title: "Register",
+        text: "Click Register For Training on your provider's card.",
+        points: [
+            "Your company is linked to that provider automatically.",
+            "Fill in your company details and verify your email.",
+        ],
+    },
+    {
+        title: "Activate your plan",
+        text: "Sign in and enter your activation code.",
+        points: [
+            "The activation page opens after you sign in.",
+            "Type the code exactly as given, including the dashes.",
+            "Your package activates straight away for one year.",
+        ],
+    },
+];
+
+function GetStarted() {
+    return (
+        <section aria-labelledby="get-started-title" className="mt-10">
+            <h2
+                id="get-started-title"
+                className="text-2xl font-extrabold tracking-tight text-ink-900"
+            >
+                How to get started
+            </h2>
+            <ol
+                role="list"
+                className="mt-4 grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-4"
+            >
+                {STEPS.map((step, index) => (
+                    <li
+                        key={step.title}
+                        className={`flex min-w-0 flex-col rounded-2xl border bg-white px-5 pb-4 pt-5 shadow-sm sm:min-h-[15rem] ${
+                            step.link ? "border-brand-300" : "border-gray-200"
+                        }`}
+                    >
+                        <span
+                            aria-hidden="true"
+                            className={`flex h-9 w-9 items-center justify-center rounded-xl text-sm font-extrabold text-ink-900 ${
+                                step.link ? "bg-brand-400" : "bg-brand-100"
+                            }`}
+                        >
+                            {index + 1}
+                        </span>
+                        <h3 className="mt-3 font-extrabold tracking-tight text-ink-900">
+                            {step.title}
+                        </h3>
+                        <p className="mt-1 flex-1 pb-3 text-sm leading-6 text-gray-600">
+                            {step.text}
+                        </p>
+                        {step.link && (
+                            <Link
+                                href={step.link.href}
+                                className="mb-2 inline-flex min-h-11 items-center justify-between gap-2 rounded-xl bg-brand-400 px-3 text-sm font-bold text-ink-900 transition-colors hover:bg-brand-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-900"
+                            >
+                                {step.link.label}
+                                <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                            </Link>
+                        )}
+                        <details className="group border-t border-gray-100">
+                            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-sm text-sm font-bold text-gray-700 hover:text-ink-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-900 [&::-webkit-details-marker]:hidden">
+                                <span>
+                                    <span className="group-open:hidden">
+                                        View details
+                                    </span>
+                                    <span className="hidden group-open:inline">
+                                        Hide details
+                                    </span>
+                                    <span className="sr-only">
+                                        {" "}for {step.title}
+                                    </span>
+                                </span>
+                                <ChevronDown
+                                    aria-hidden="true"
+                                    className="h-4 w-4 shrink-0 group-open:rotate-180"
+                                />
+                            </summary>
+                            <ul className="list-disc space-y-1.5 pb-3 pl-4 text-sm leading-5 text-gray-600 marker:text-brand-600">
+                                {step.points.map((point) => (
+                                    <li key={point}>{point}</li>
+                                ))}
+                            </ul>
+                        </details>
+                    </li>
+                ))}
+            </ol>
+            <p className="mt-4 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
+                Only pay a Training Provider listed on this page. Never share your
+                login password.
+            </p>
+        </section>
+    );
+}
 
 /** Counts up to the value; shows it straight away when motion is reduced. */
 function CountUp({ value, reduce }) {
@@ -59,9 +178,50 @@ function Logo({ provider }) {
     );
 }
 
+/** One compact box in the opened profile. The WhatsApp box is green and opens a chat in a new tab. */
+function Detail({ label, value, icon: Icon, href, chat }) {
+    const Box = href ? "a" : "div";
+
+    return (
+        <div className="min-w-0">
+            <Box
+                href={href}
+                {...(chat ? { target: "_blank", rel: "noreferrer" } : {})}
+                className={`flex h-full items-center gap-2.5 rounded-xl border px-3 py-2 transition-colors ${
+                    chat
+                        ? "border-emerald-200 bg-emerald-50 hover:border-emerald-400 hover:bg-emerald-100"
+                        : `border-gray-100 bg-white ${href ? "hover:border-brand-300" : ""}`
+                }`}
+            >
+                <span
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+                        chat ? "bg-emerald-600 text-white" : "bg-brand-50 text-brand-700"
+                    }`}
+                    aria-hidden="true"
+                >
+                    <Icon className="h-4 w-4" />
+                </span>
+                <span className="min-w-0">
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                        {label}
+                    </span>
+                    <span className="block break-words text-[13px] font-semibold leading-snug text-ink-900">
+                        {value}
+                    </span>
+                </span>
+            </Box>
+        </div>
+    );
+}
+
 function ProviderCard({ provider, index, reduce }) {
     const [open, setOpen] = useState(false);
-    const hasContact = provider.email || provider.contact;
+    const details = [
+        { label: "Registration no.", value: provider.registration_no, icon: Building2 },
+        { label: "Phone", value: provider.contact, icon: Phone, href: `tel:${provider.contact}` },
+        { label: "WhatsApp", value: provider.whatsapp, icon: MessageCircle, href: whatsappLink(provider.whatsapp), chat: true },
+        { label: "Email", value: provider.email, icon: Mail, href: `mailto:${provider.email}` },
+    ].filter((detail) => detail.value);
 
     return (
         <motion.article
@@ -75,18 +235,18 @@ function ProviderCard({ provider, index, reduce }) {
                 delay: reduce ? 0 : Math.min(index, 6) * 0.05,
             }}
             whileHover={reduce ? undefined : { y: -3, transition: { duration: 0.2 } }}
-            className="group relative overflow-hidden rounded-2xl border border-gray-200 bg-gradient-to-br from-white via-white to-brand-50 p-4 shadow-sm transition-[box-shadow,border-color] duration-200 hover:border-brand-300 hover:shadow-lg focus-within:border-brand-300 sm:p-5"
+            className="group relative overflow-hidden rounded-2xl border border-gray-200 bg-gradient-to-br from-white via-white to-brand-50 p-3.5 shadow-sm transition-[box-shadow,border-color] duration-200 hover:border-brand-300 hover:shadow-lg focus-within:border-brand-300 sm:p-4"
         >
             <span
                 className="pointer-events-none absolute inset-x-0 top-0 h-0.5 origin-left bg-gradient-to-r from-brand-400 to-transparent motion-safe:scale-x-0 motion-safe:transition-transform motion-safe:duration-500 group-hover:scale-x-100 group-focus-within:scale-x-100"
                 aria-hidden="true"
             />
-            <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center">
-                <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-gray-100 bg-white p-1.5 shadow-sm motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:-rotate-3 motion-safe:group-hover:scale-105 sm:h-[72px] sm:w-[72px]">
+            <div className="relative flex flex-col gap-3 sm:flex-row sm:items-center">
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-gray-100 bg-white p-1.5 shadow-sm motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:-rotate-3 motion-safe:group-hover:scale-105">
                     <Logo provider={provider} />
                 </div>
                 <div className="min-w-0 flex-1">
-                    <h3 className="break-words text-lg font-extrabold tracking-tight text-ink-900 sm:text-xl">
+                    <h3 className="break-words text-base font-extrabold tracking-tight text-ink-900 sm:text-lg">
                         {provider.name}
                     </h3>
                     {provider.address && (
@@ -95,7 +255,7 @@ function ProviderCard({ provider, index, reduce }) {
                             <span className="min-w-0 break-words">{provider.address}</span>
                         </p>
                     )}
-                    <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+                    <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
                         <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-200">
                             <ShieldCheck className="h-3.5 w-3.5" /> Verified provider
                         </span>
@@ -106,22 +266,32 @@ function ProviderCard({ provider, index, reduce }) {
                         )}
                     </div>
                 </div>
-                <motion.button
-                    type="button"
-                    onClick={() => setOpen(!open)}
-                    aria-expanded={open}
-                    whileTap={reduce ? undefined : { scale: 0.95 }}
-                    className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-brand-400 px-5 py-3 text-sm font-bold text-ink-900 shadow-sm transition-colors hover:bg-brand-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-900 sm:self-center"
-                >
-                    View Profile{" "}
-                    <motion.span
-                        animate={{ rotate: open ? 180 : 0 }}
-                        transition={{ duration: reduce ? 0 : 0.25, ease }}
-                        className="inline-flex"
+                <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:self-center">
+                    <motion.button
+                        type="button"
+                        onClick={() => setOpen(!open)}
+                        aria-expanded={open}
+                        whileTap={reduce ? undefined : { scale: 0.95 }}
+                        className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-brand-400 px-3 py-2 text-xs font-bold sm:py-1.5 text-ink-900 shadow-sm transition-colors hover:bg-brand-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-900"
                     >
-                        <ChevronDown className="h-4 w-4" />
-                    </motion.span>
-                </motion.button>
+                        View Profile{" "}
+                        <motion.span
+                            animate={{ rotate: open ? 180 : 0 }}
+                            transition={{ duration: reduce ? 0 : 0.25, ease }}
+                            className="inline-flex"
+                        >
+                            <ChevronDown className="h-3.5 w-3.5" />
+                        </motion.span>
+                    </motion.button>
+                    <a
+                        href={`/register-view?provider=${provider.uuid}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-ink-900 px-3 py-2 text-xs font-bold sm:py-1.5 text-white shadow-sm transition-colors hover:bg-ink-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-900"
+                    >
+                        Register For Training <ArrowRight className="h-3.5 w-3.5" />
+                    </a>
+                </div>
             </div>
             <AnimatePresence initial={false}>
                 {open && (
@@ -133,49 +303,17 @@ function ProviderCard({ provider, index, reduce }) {
                         transition={{ duration: reduce ? 0 : 0.35, ease }}
                         className="relative overflow-hidden"
                     >
-                        <dl className="mt-5 grid gap-4 border-t border-gray-100 pt-5 text-sm sm:grid-cols-2">
-                            {provider.registration_no && (
-                                <div>
-                                    <dt className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-gray-400">
-                                        <Building2 className="h-3.5 w-3.5" />{" "}
-                                        Registration no.
-                                    </dt>
-                                    <dd className="mt-1 font-semibold text-ink-900">
-                                        {provider.registration_no}
-                                    </dd>
-                                </div>
-                            )}
-                            {provider.contact && (
-                                <div>
-                                    <dt className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-gray-400">
-                                        <Phone className="h-3.5 w-3.5" /> Phone
-                                    </dt>
-                                    <dd className="mt-1 font-semibold text-ink-900">
-                                        <a href={`tel:${provider.contact}`}>
-                                            {provider.contact}
-                                        </a>
-                                    </dd>
-                                </div>
-                            )}
-                            {provider.email && (
-                                <div>
-                                    <dt className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-gray-400">
-                                        <Mail className="h-3.5 w-3.5" /> Email
-                                    </dt>
-                                    <dd className="mt-1 font-semibold text-ink-900">
-                                        <a href={`mailto:${provider.email}`}>
-                                            {provider.email}
-                                        </a>
-                                    </dd>
-                                </div>
-                            )}
-                            {!hasContact && !provider.registration_no && (
-                                <p className="text-gray-500">
-                                    This provider has not added more details
-                                    yet.
-                                </p>
-                            )}
-                        </dl>
+                        {details.length > 0 ? (
+                            <div className="mt-3 grid gap-2 border-t border-gray-100 pt-3 sm:grid-cols-2 lg:grid-cols-[repeat(3,minmax(0,1fr))_minmax(0,1.35fr)]">
+                                {details.map((detail) => (
+                                    <Detail key={detail.label} {...detail} />
+                                ))}
+                            </div>
+                        ) : (
+                            <p className="mt-3 border-t border-gray-100 pt-3 text-sm text-gray-500">
+                                This provider has not added more details yet.
+                            </p>
+                        )}
                     </motion.div>
                 )}
             </AnimatePresence>
@@ -212,7 +350,12 @@ function HeroPin({ className, delay = 0, reduce }) {
     );
 }
 
-export default function TrainingProviders({ providers, filters, states = [] }) {
+export default function TrainingProviders({
+    providers,
+    filters,
+    states = [],
+    coveredStates = 0,
+}) {
     const reduce = useReducedMotion();
     const [q, setQ] = useState(filters.q);
     const [state, setState] = useState(filters.state);
@@ -367,11 +510,11 @@ export default function TrainingProviders({ providers, filters, states = [] }) {
                                 <b className="text-brand-400"><CountUp value={total} reduce={reduce} /></b>{" "}
                                 verified {total === 1 ? "provider" : "providers"}
                             </span>
-                            {states.length > 0 && (
+                            {coveredStates > 0 && (
                                 <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 font-semibold backdrop-blur ring-1 ring-white/15">
                                     <MapPin className="h-4 w-4 text-brand-400" />
-                                    <b className="text-brand-400"><CountUp value={states.length} reduce={reduce} /></b>{" "}
-                                    {states.length === 1 ? "state" : "states"} covered
+                                    <b className="text-brand-400"><CountUp value={coveredStates} reduce={reduce} /></b>{" "}
+                                    {coveredStates === 1 ? "state" : "states"} covered
                                 </span>
                             )}
                         </motion.div>
@@ -563,6 +706,8 @@ export default function TrainingProviders({ providers, filters, states = [] }) {
                             )}
                         </nav>
                     )}
+
+                    <GetStarted />
                 </div>
 
                 <PublicFooter />

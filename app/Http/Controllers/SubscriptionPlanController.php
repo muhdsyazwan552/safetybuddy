@@ -21,8 +21,32 @@ class SubscriptionPlanController extends Controller
     {
         return SubscriptionPlanRequest::where('company_id', $companyId)->where('status', 'approved')->exists()
             || SubscriptionsCompany::where('company_id', $companyId)
+                ->where('is_trial', false)
                 ->whereHas('module', fn ($query) => $query->where('code', 'SB360-WSIS'))
                 ->exists();
+    }
+
+    /** A running package that is not the free trial: only then is buying another one blocked. */
+    public static function hasActivePaidSafety(int $companyId): bool
+    {
+        return SubscriptionsCompany::where('company_id', $companyId)
+            ->where('status', 'active')
+            ->where('is_trial', false)
+            ->whereDate('start_date', '<=', today())
+            ->whereDate('end_date', '>=', today())
+            ->whereHas('module', fn ($query) => $query->where('code', 'SB360-WSIS'))
+            ->exists();
+    }
+
+    public function startTrial(Request $request)
+    {
+        abort_unless((int) $request->user()->role_id === UserRole::CompanyAdmin->value, 403, 'Only the company admin can start the free trial.');
+        $company = $request->user()->company;
+        abort_unless($company, 403, 'No company is linked to your account.');
+
+        $trial = \App\Support\FreeTrial::start($company);
+
+        return redirect('/dashboard')->with('success', 'Your free trial is now active. You can use Safety Buddy until '.$trial->end_date->format('j M Y').'.');
     }
 
     public static function hasActiveSafety(int $companyId): bool
@@ -51,6 +75,26 @@ class SubscriptionPlanController extends Controller
                 ->whereDate('end_date', '>=', today())
                 ->whereHas('plan', fn ($plan) => $plan->where('audience', 'training_provider')))
             ->first();
+    }
+
+    /** The Training Provider a company is registered under, with how to reach them for an activation code. */
+    private static function linkedProvider(?\App\Models\Company $company): ?array
+    {
+        // read afresh: the shared page data loads the relation with the name only
+        $provider = $company?->training_provider_company_id ? \App\Models\Company::find($company->training_provider_company_id) : null;
+        if (! $provider) {
+            return null;
+        }
+        $clean = fn (?string $value) => in_array(trim((string) $value), ['', '-'], true) ? null : trim($value);
+
+        return [
+            'name' => $provider->name,
+            'logo_url' => $provider->logo_url,
+            'contact' => $clean($provider->contact),
+            'whatsapp' => $clean($provider->whatsapp),
+            'email' => $clean($provider->email),
+            'linked_at' => $company->provider_linked_at?->toDateString(),
+        ];
     }
 
     /**
@@ -112,7 +156,7 @@ class SubscriptionPlanController extends Controller
 
         // This page is for buying a first package (or renewing an expired one). A company with a running package
         // manages it elsewhere, so it is sent there instead of seeing the purchase options again.
-        if (self::hasActiveSafety((int) $companyId)) {
+        if (self::hasActivePaidSafety((int) $companyId)) {
             $role = (int) $request->user()->role_id;
 
             return redirect()->to(match (true) {
@@ -123,19 +167,33 @@ class SubscriptionPlanController extends Controller
         }
 
         $details = self::detailsForCompany((int) $companyId);
+        $canPurchase = (int) $request->user()->role_id === UserRole::CompanyAdmin->value;
+        $hasPurchased = self::hasPurchased((int) $companyId);
+        $trial = $hasPurchased ? null : \App\Support\FreeTrial::of((int) $companyId);
+        $running = $trial && \App\Support\FreeTrial::running((int) $companyId);
+        $trialEndsOn = \App\Support\FreeTrial::lastDay();
 
         return Inertia::render('Subscription/Plans', [
             'plans' => SubscriptionPlan::where('is_active', true)->orderBy('sort_order')->get(),
-            'linkedProvider' => $request->user()->company?->trainingProvider ? [
-                'name' => $request->user()->company->trainingProvider->name,
-                'linked_at' => $request->user()->company->provider_linked_at?->toDateString(),
+            'linkedProvider' => self::linkedProvider($request->user()->company),
+            'hasPurchased' => $hasPurchased,
+            // a paid package: the page redirects when there is one, and the trial does not count
+            'hasActiveSafety' => self::hasActivePaidSafety((int) $companyId),
+            'canPurchase' => $canPurchase,
+            'trial' => $trial ? [
+                'running' => $running,
+                'end_date' => $trial->end_date->format('Y-m-d'),
+                'days_left' => $running ? \App\Support\FreeTrial::daysLeft($trial) : 0,
             ] : null,
-            'hasPurchased' => self::hasPurchased((int) $companyId),
-            'hasActiveSafety' => self::hasActiveSafety((int) $companyId),
-            'canPurchase' => (int) $request->user()->role_id === UserRole::CompanyAdmin->value,
+            'canTrial' => $canPurchase && \App\Support\FreeTrial::eligible($request->user()->company),
+            'trialDays' => \App\Support\FreeTrial::DAYS,
+            'trialDates' => [
+                'start' => $trialEndsOn->copy()->subDays(\App\Support\FreeTrial::DAYS - 1)->toDateString(),
+                'end' => $trialEndsOn->toDateString(),
+            ],
             'currentPackage' => $details['currentPackage'],
             'subscriptionHistory' => $details['history'],
-            'inspectorSeats' => self::hasActiveSafety((int) $companyId) ? [
+            'inspectorSeats' => self::hasActivePaidSafety((int) $companyId) ? [
                 'included' => \App\Services\CompanySeatLimits::snapshot((int) $companyId)['roles'][7]['included'],
                 'extra' => \App\Services\CompanySeatLimits::extraInspectors((int) $companyId),
                 'used' => \App\Services\CompanySeatLimits::snapshot((int) $companyId)['roles'][7]['used'],
@@ -181,7 +239,8 @@ class SubscriptionPlanController extends Controller
 
             return [
                 'id' => $subscription->id,
-                'package_name' => $subscription->plan?->name ?? $order?->plan?->name ?? $subscription->module?->name ?? 'Legacy package',
+                'package_name' => ($subscription->plan?->name ?? $order?->plan?->name ?? $subscription->module?->name ?? 'Legacy package').($subscription->is_trial ? ' (free trial)' : ''),
+                'is_trial' => (bool) $subscription->is_trial,
                 'module_name' => $subscription->module?->name,
                 'module_code' => $subscription->module?->code,
                 'amount' => $payment?->total_amount !== null
@@ -212,7 +271,7 @@ class SubscriptionPlanController extends Controller
         $companyId = $request->user()->company_id;
         abort_unless($companyId, 403, 'No company is linked to your account.');
 
-        if (self::hasActiveSafety((int) $companyId)) {
+        if (self::hasActivePaidSafety((int) $companyId)) {
             throw ValidationException::withMessages(['plan_id' => 'Your Safety Buddy subscription is active. Contact Us to change your package.']);
         }
 
@@ -254,7 +313,7 @@ class SubscriptionPlanController extends Controller
 
         $validated = $request->validate(['quantity' => ['required', 'integer', 'min:1', 'max:50']]);
 
-        if (! self::hasActiveSafety($companyId)) {
+        if (! self::hasActivePaidSafety($companyId)) {
             throw ValidationException::withMessages(['quantity' => 'Choose and activate a package before adding Inspectors.']);
         }
 
@@ -306,11 +365,13 @@ class SubscriptionPlanController extends Controller
             }
 
             $module = Module::where('code', 'SB360-WSIS')->firstOrFail();
-            if (self::hasActiveSafety((int) $planRequest->company_id)) {
+            if (self::hasActivePaidSafety((int) $planRequest->company_id)) {
                 throw ValidationException::withMessages(['request' => 'This company already has an active Safety Buddy subscription.']);
             }
+            // paying ends the free trial, and the first paid package is not a renewal
+            \App\Support\FreeTrial::end((int) $planRequest->company_id);
             $hasPreviousSafety = SubscriptionsCompany::where('company_id', $planRequest->company_id)
-                ->where('module_id', $module->id)->exists();
+                ->where('module_id', $module->id)->where('is_trial', false)->exists();
             $subscription = \App\Support\SeriesCodes::createSubscription((int) $planRequest->company_id, [
                 'company_id' => $planRequest->company_id,
                 'module_id' => $module->id,

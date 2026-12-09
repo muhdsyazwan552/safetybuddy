@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Enums\UserRole;
 
 
+use App\Models\AccountType;
+use App\Models\Company;
 use App\Models\User;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\Request;
@@ -158,9 +160,20 @@ class AuthController extends Controller
     }
 
 
-    public function register()
+    /** ?provider={uuid} comes from "Register Now" on the public Training Provider list. */
+    public function register(Request $request)
     {
-        return Inertia::render('Auth/Register', []);
+        $uuid = $request->query('provider');
+        $provider = is_string($uuid) && $uuid !== '' ? Company::query()->verifiedProvider()->where('uuid', $uuid)->first() : null;
+
+        return Inertia::render('Auth/Register', [
+            'trainingProvider' => $provider ? [
+                'uuid' => $provider->uuid,
+                'name' => $provider->name,
+                'logo_url' => $provider->logo_url,
+            ] : null,
+            'providerUnavailable' => filled($uuid) && ! $provider,
+        ]);
     }
 
     public function store(Request $request)
@@ -171,17 +184,32 @@ class AuthController extends Controller
             'password' => 'required|confirmed|min:8',
             'phone' => 'required|string|max:20',
             'address' => 'required|string',
-            'terms' => 'accepted'
+            'terms' => 'accepted',
+            'provider' => 'nullable|string|max:36',
         ]);
 
-        $user = DB::transaction(function () use ($validated) {
+        // registering under a provider only links the company, the same as entering the reference code: no package is activated
+        $link = [];
+        if (! empty($validated['provider'])) {
+            $provider = Company::query()->verifiedProvider()->where('uuid', $validated['provider'])->first();
+            if (! $provider) {
+                throw ValidationException::withMessages(['provider' => 'This Training Provider is no longer available. Open the Training Provider list and choose again.']);
+            }
+            $link = [
+                'account_type_id' => AccountType::UNDER_TRAINING_PROVIDER,
+                'training_provider_company_id' => $provider->id,
+                'provider_linked_at' => now(),
+            ];
+        }
+
+        $user = DB::transaction(function () use ($validated, $link) {
             $companyId = \App\Support\SeriesCodes::createCompany([
                 'name' => $validated['name'],
                 'email' => $validated['email'],
                 'address' => $validated['address'],
                 'contact' => $validated['phone'],
                 'status' => 'active',
-            ])->id;
+            ] + $link)->id;
 
             return User::create([
                 'name' => $validated['name'],

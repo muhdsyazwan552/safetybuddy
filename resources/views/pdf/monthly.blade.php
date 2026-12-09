@@ -15,9 +15,15 @@
     .sign-box th { border: 1.5px solid #000; padding: 3px; font-size: 9px; text-align: center; }
     .sign-box td { padding: 5px 2px 0; line-height: 1.9; }
     .sign-box .gap { width: 6%; padding: 0; }
-    .contents { page-break-before: always; font-family: Helvetica, sans-serif; color: #000; border-top: 3px solid #000; padding-top: 14px; }
-    .contents p { margin: 0 0 6px 14px; font-size: 11px; }
-    .contents .contents-title { margin: 0 0 10px; font-weight: bold; text-decoration: underline; }
+    .contents { page-break-before: always; }
+    .contents-title { margin: 0 0 12pt; font-size: 17pt; }
+    .contents-list { font-size: 11pt; }
+    .contents-list th { padding: 6pt 11pt; color: #475569; font-size: 8pt; border-bottom: 1pt solid #cbd5e1; }
+    .contents-list td { border-bottom: .5pt solid #cbd5e1; padding: 10pt 11pt; }
+    .contents-list tbody tr:nth-child(even) { background: #f8fafc; }
+    .contents-list .contents-number { width: 10%; color: #854d0e; font-weight: bold; }
+    .contents-list .contents-page { width: 13%; text-align: right; }
+    .contents-list a { color: #1e293b; text-decoration: none; }
     body { font-size: 8pt; }
     p { margin: 0; }
     .intro { margin: 0 0 6pt; }
@@ -50,11 +56,19 @@
     $pct = fn ($v, $dp = 0) => $v === null ? '' : number_format($v, $dp).'%';
     $rm = fn ($v) => $v === null ? '' : 'RM'.number_format($v, 0);
     $rate = fn ($closed, $total) => $total > 0 ? number_format($closed / $total * 100, 0).'%' : '';
-    $contents = [
-        'Man-Hours & Lost Time Injury Frequency Rate (LTIFR)', 'Incident Statistics', 'Safety Inspection Analysis',
-        'Nonconformance & Client Complaint', 'SPGPNC Performance', 'Best Safety Practices Ranking (BSPR)', 'SPGPNC Penalty Enforcement',
+    $sections = [
+        'man-hours' => 'Man-Hours & Lost Time Injury Frequency Rate (LTIFR)',
+        'incidents' => 'Incident Statistics',
+        'inspections' => 'Safety Inspection Analysis',
+        'cases' => 'Nonconformance & Client Complaint',
+        'performance' => 'SPGPNC Performance',
+        'ranking' => 'Best Safety Practices Ranking (BSPR)',
+        'penalties' => 'SPGPNC Penalty Enforcement',
     ];
-    $titles = array_map(fn ($t, $i) => ($i + 1).'. '.\Illuminate\Support\Str::upper($t), $contents, array_keys($contents));
+    $titles = [];
+    foreach ($sections as $key => $title) {
+        $titles[$key] = (count($titles) + 1).'. '.strtoupper($title);
+    }
 @endphp
 
 <div class="cover">
@@ -78,13 +92,24 @@
 
 {{-- contents: second page --}}
 <div class="contents">
-    <p class="contents-title">REPORT CONTENTS :</p>
-    @foreach($titles as $title)<p>{{ $title }}</p>@endforeach
+    <h1 class="contents-title">Report Contents</h1>
+    <table class="contents-list">
+        <thead><tr><th class="contents-number"></th><th>SECTION</th><th class="contents-page">PAGE</th></tr></thead>
+        <tbody>
+            @foreach($sections as $key => $title)
+                <tr>
+                    <td class="contents-number">{{ str_pad($loop->iteration, 2, '0', STR_PAD_LEFT) }}</td>
+                    <td><a href="#report-section-{{ $key }}">{{ $title }}</a></td>
+                    <td class="contents-page" data-contents-target="report-section-{{ $key }}"></td>
+                </tr>
+            @endforeach
+        </tbody>
+    </table>
 </div>
 
 {{-- 1 --}}
 <div class="section">
-<h2>{{ $titles[0] }}</h2>
+<h2 id="report-section-man-hours">{{ $titles['man-hours'] }}</h2>
 <p class="intro">Man-Hours are automatically calculated from accumulated daily workforce attendance and recorded working hours submitted by subcontractors through the Contractor Portal. Lost Time Injury (LTI) cases are automatically derived from the Incident module.</p>
 <p class="intro"><b>Cumulative LTIFR = (Total LTI Cases to Date &times; 1,000,000) &divide; Total Man-Hours Worked to Date</b></p>
 <p class="intro">Cumulative LTIFR measures the number of Lost Time Injuries per 1,000,000 hours worked, based on accumulated LTI cases and Man-Hours from the beginning of the reporting period up to the reporting month.</p>
@@ -101,7 +126,7 @@
 
 {{-- 2 --}}
 <div class="section">
-<h2>{{ $titles[1] }}</h2>
+<h2 id="report-section-incidents">{{ $titles['incidents'] }}</h2>
 <p class="intro">Incident Statistics are automatically consolidated from incidents recorded in the Safety Buddy &ndash; CMERI System. The report summarizes incidents by category, enabling management to monitor incident trends, identify areas of concern and prioritize safety improvement actions. Lost Time Injury (LTI) cases recorded in the Incident module are also used to calculate the Lost Time Injury Frequency Rate (LTIFR).</p>
 @php $incidentTotal = array_sum($d['incidentTotals']); @endphp
 <table class="grid data">
@@ -119,7 +144,7 @@
 
 {{-- 3 --}}
 <div class="section">
-<h2>{{ $titles[2] }}</h2>
+<h2 id="report-section-inspections">{{ $titles['inspections'] }}</h2>
 <p class="intro">The table presents the total number of safety inspection findings recorded across ten inspection categories, while the graph illustrates the percentage distribution of findings by category. This analysis enables management to identify categories with higher numbers of findings, recognize potential safety weaknesses, prioritize improvement actions and strengthen safety compliance controls.</p>
 @php $findingTotal = array_sum($d['findingTotals']); @endphp
 <table class="grid data narrow">
@@ -136,7 +161,7 @@
 
 {{-- 4 --}}
 <div class="section">
-<h2>{{ $titles[3] }}</h2>
+<h2 id="report-section-cases">{{ $titles['cases'] }}</h2>
 <p class="intro">The table summarizes monthly Non-Conformance (NC) and Client Complaint (CC) cases, including the total number of cases recorded, cases closed and their respective closure rates.</p>
 <table class="grid data">
 <tr><th rowspan="2">MONTH</th><th colspan="3">NONCONFORMANCE</th><th colspan="3">CLIENT COMPLAINT</th></tr>
@@ -154,7 +179,7 @@
 
 {{-- 5 --}}
 <div class="section">
-<h2>{{ $titles[4] }}</h2>
+<h2 id="report-section-performance">{{ $titles['performance'] }}</h2>
 <p class="intro"><b>SP &ndash; Safety Passport</b> = Measures workforce compliance with established Safety Passport rules and requirements.<br>
 <b>G &ndash; Good Compliance</b> = Measures the level of compliance with good safety practices identified during inspections.<br>
 <b>P &ndash; Poor Compliance</b> = Evaluates performance relating to unsafe practices and poor safety compliance identified during inspections.<br>
@@ -200,7 +225,7 @@
 
 {{-- 6 --}}
 <div class="section">
-<h2>{{ $titles[5] }}</h2>
+<h2 id="report-section-ranking">{{ $titles['ranking'] }}</h2>
 <p class="intro">The Best Safety Practices Ranking (BSPR) evaluates contractor safety performance based on the overall SPGPNC Score. Contractors are classified into three categories according to established safety performance benchmarks:</p>
 <p class="intro"><b>GOLD:</b> Demonstrates strong safety compliance and best safety practices.<br>
 <b>SILVER:</b> Demonstrates moderate safety compliance, with areas requiring improvement.<br>
@@ -218,7 +243,7 @@
 
 {{-- 7 --}}
 <div class="section">
-<h2>{{ $titles[6] }}</h2>
+<h2 id="report-section-penalties">{{ $titles['penalties'] }}</h2>
 <p class="intro">SPGPNC penalties are automatically applied when actual safety performance falls below the established benchmark settings. Penalties are also calculated for each recorded Non-Conformance (NC) and Client Complaint (CC) based on the configured penalty values. Penalty Enforcement promotes safety awareness, highlights areas of poor compliance and serves as a performance reference for project owners to monitor safety performance and prioritize improvement actions.</p>
 <p class="intro"><b>Important Note:</b><br>SPGPNC penalties are part of the safety performance monitoring mechanism and are intended for reporting and management reference only. They do not constitute automatic financial deductions. Any actual deduction, if applicable, shall be subject to management approval and the relevant approved policies and contractual terms.</p>
 <table class="grid data">

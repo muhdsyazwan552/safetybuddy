@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     User, Mail, Phone, ShieldCheck, KeyRound, Eye, EyeOff, Building2,
-    LogOut, Loader2, Check, Save, AlertCircle, MapPin, Hash, PackageCheck, ChevronRight, ArrowLeft, Upload,
+    LogOut, Loader2, Check, Save, AlertCircle, MapPin, Hash, PackageCheck, ChevronRight, ArrowLeft, Upload, BookOpen, MessageCircle, CreditCard,
 } from 'lucide-react';
 import { confirmLogout } from '@/Helpers/logout';
 import CompanyAvatar from '@/Components/CompanyAvatar';
@@ -120,6 +120,63 @@ function ProfileForm({ user }) {
     );
 }
 
+/** Optional payment QR for the Training Provider's payment guide email. Saved on its own, as soon as it is chosen. */
+function PaymentQr({ url }) {
+    const form = useForm({ qr: null });
+    const input = useRef(null);
+    const upload = (event) => {
+        const file = validFiles(event.target.files, { maxMB: 2, title: 'QR image not accepted' }, event.target)[0];
+        if (!file) return;
+        form.transform(() => ({ qr: file }));
+        form.post('/company-details/qr', { forceFormData: true, preserveScroll: true, preserveState: true, onFinish: () => { if (input.current) input.current.value = ''; } });
+    };
+
+    return <div className="flex flex-wrap items-center gap-4 rounded-xl border border-gray-200 bg-white p-4">
+        {url
+            ? <img src={url} alt="Your payment QR code" className="h-24 w-24 shrink-0 rounded-lg border border-gray-100 object-contain" />
+            : <span aria-hidden="true" className="flex h-24 w-24 shrink-0 items-center justify-center rounded-lg border-2 border-dashed border-gray-200 text-xs font-bold text-gray-400">No QR</span>}
+        <div className="min-w-0 flex-1">
+            <label htmlFor="payment-qr" className="block text-sm font-bold text-ink-950">Payment QR image <span className="font-semibold text-gray-400">(optional)</span></label>
+            <p className="mt-0.5 text-xs text-gray-500">For example your DuitNow QR. JPG or PNG, up to 2 MB.</p>
+            <input ref={input} id="payment-qr" type="file" accept="image/png,image/jpeg" onChange={upload} disabled={form.processing} className="mt-3 block w-full max-w-sm text-xs text-gray-600 file:mr-3 file:rounded-lg file:border-0 file:bg-gray-100 file:px-3 file:py-2 file:font-semibold file:text-ink-950 hover:file:bg-brand-50" />
+            {form.processing && <p className="mt-2 text-xs font-semibold text-gray-500" role="status">Uploading…</p>}
+            {form.errors.qr && <p className="mt-2 text-xs font-semibold text-red-600" role="alert">{form.errors.qr}</p>}
+            {url && <button type="button" onClick={() => router.delete('/company-details/qr', { preserveScroll: true, preserveState: true })} className="mt-2 text-xs font-bold text-red-600 underline">Remove QR</button>}
+        </div>
+    </div>;
+}
+
+/** Training Provider only: where participants pay, used in the payment guide email. */
+function PaymentForm({ company }) {
+    const { data, setData, put, processing, errors, recentlySuccessful, isDirty, reset } = useForm({
+        bank_name: company.bank_name || '',
+        bank_account_no: company.bank_account_no || '',
+        bank_account_name: company.bank_account_name || '',
+        email_note: company.email_note || '',
+    });
+
+    return <Card icon={CreditCard} title="Payment details" hint="Used in the payment guide you send to your participants">
+        <form onSubmit={(event) => { event.preventDefault(); put('/company-details/payment', { preserveScroll: true }); }} className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Bank name" error={errors.bank_name}><input className={inputClass} value={data.bank_name} onChange={(event) => setData('bank_name', event.target.value)} placeholder="e.g. Maybank" /></Field>
+                <Field label="Account number" error={errors.bank_account_no}><input className={inputClass} value={data.bank_account_no} onChange={(event) => setData('bank_account_no', event.target.value)} inputMode="numeric" /></Field>
+            </div>
+            <Field label="Account name" error={errors.bank_account_name}><input className={inputClass} value={data.bank_account_name} onChange={(event) => setData('bank_account_name', event.target.value)} /></Field>
+            <PaymentQr url={company.payment_qr_url} />
+            <Field label="Note added to the payment guide" error={errors.email_note}><textarea rows={3} maxLength={1000} className={inputClass} value={data.email_note} onChange={(event) => setData('email_note', event.target.value)} /></Field>
+            <div className="flex items-center justify-between gap-3 pt-1">
+                <Saved show={recentlySuccessful} />
+                <div className="ml-auto flex gap-2">
+                    {isDirty && <button type="button" onClick={() => reset()} className="rounded-2xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-bold text-gray-600">Undo</button>}
+                    <button type="submit" disabled={processing || !isDirty} className="inline-flex items-center gap-2 rounded-2xl bg-brand-500 px-5 py-2.5 text-sm font-extrabold text-ink-900 shadow-md disabled:opacity-40">
+                        {processing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Save payment details
+                    </button>
+                </div>
+            </div>
+        </form>
+    </Card>;
+}
+
 function CompanyForm({ company }) {
     const logoForm = useForm({ logo: null });
     const logoInput = useRef(null);
@@ -130,6 +187,7 @@ function CompanyForm({ company }) {
         registration_no: company.registration_no || '',
         email: company.email || '',
         contact: company.contact || '',
+        whatsapp: company.whatsapp || '',
         address: company.address || '',
         city: company.city || '',
         postcode: company.postcode || '',
@@ -163,6 +221,10 @@ function CompanyForm({ company }) {
                     <input type="email" className={`${inputClass} pl-12`} value={data.email} onChange={(event) => setData('email', event.target.value)} />
                 </Field>
             </div>
+            <Field label="WhatsApp number" error={errors.whatsapp} icon={MessageCircle}>
+                <input type="tel" className={`${inputClass} pl-12`} value={data.whatsapp} onChange={(event) => setData('whatsapp', event.target.value)} placeholder="012-345 6789" maxLength={30} />
+            </Field>
+            <p className="-mt-2 pl-1 text-xs text-gray-400">Training Providers: customers can message this number from your public profile.</p>
             <Field label="Company address" error={errors.address} icon={MapPin}>
                 <textarea rows={3} className={`${inputClass} pl-12`} value={data.address} onChange={(event) => setData('address', event.target.value)} placeholder="Street / building" />
             </Field>
@@ -377,6 +439,9 @@ function PortalProfile({ user, account, mustVerifyEmail, status, staySignedIn })
                 <ProfileForm user={user} />
                 <PasswordForm />
                 <StaySignedInCard enabled={staySignedIn} />
+                <a href="/information-guide" target="_blank" rel="noopener noreferrer" className="flex w-full items-center gap-3 rounded-2xl border border-gray-200 bg-white px-5 py-4 text-sm font-extrabold text-ink-950 shadow-sm active:scale-[0.99]">
+                    <BookOpen className="h-5 w-5" /> Information Guide <ChevronRight className="ml-auto h-4 w-4 text-gray-400" />
+                </a>
                 <button onClick={() => confirmLogout()} className="flex w-full items-center justify-center gap-2 rounded-2xl border border-red-200 bg-red-50 px-5 py-3 text-sm font-extrabold text-red-600 active:scale-[0.99]">
                     <LogOut className="h-4 w-4" /> Log out
                 </button>
@@ -399,6 +464,8 @@ export default function Edit({ account = {}, company = null, accountType = null,
         ] : []),
         { id: 'personal', label: 'Personal', icon: User },
         ...(company ? [{ id: 'company', label: 'Company', icon: Building2 }] : []),
+        // account type 2 = Training Provider
+        ...(Number(company?.account_type_id) === 2 ? [{ id: 'payment', label: 'Payment Details', icon: CreditCard }] : []),
         { id: 'security', label: 'Security', icon: KeyRound },
     ];
     const [activeTab, setActiveTab] = useState(() => {
@@ -426,6 +493,7 @@ export default function Edit({ account = {}, company = null, accountType = null,
         membership: { title: 'Membership', description: 'Your package and payment details' },
         personal: { title: 'Personal', description: 'Your name and contact details' },
         company: { title: 'Company', description: 'Business information for your account' },
+        payment: { title: 'Payment Details', description: 'Where your participants pay you' },
         security: { title: 'Security', description: 'Password and account access' },
     }[activeTab];
 
@@ -441,8 +509,11 @@ export default function Edit({ account = {}, company = null, accountType = null,
 
             <div className="mx-auto grid w-full max-w-[1480px] gap-8 px-4 py-7 sm:px-7 lg:grid-cols-[250px_minmax(0,1fr)] lg:gap-12 lg:px-10 lg:py-10">
                 <aside className="min-w-0 lg:sticky lg:top-8 lg:self-start" aria-label="Account navigation">
-                    <nav role="tablist" aria-label="Account sections" className="flex gap-1 overflow-x-auto border-b border-gray-200 lg:flex-col lg:overflow-visible lg:border-0">
+                    <nav aria-label="Account menu" className="flex gap-1 overflow-x-auto border-b border-gray-200 lg:flex-col lg:overflow-visible lg:border-0">
+                        <div role="tablist" aria-label="Account sections" className="contents">
                         {tabs.map((tab) => <button key={tab.id} id={`tab-${tab.id}`} type="button" role="tab" aria-selected={activeTab === tab.id} aria-controls={`panel-${tab.id}`} onClick={() => selectTab(tab.id)} className={`flex shrink-0 items-center gap-3 border-b-[3px] px-4 py-3 text-left text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-400 lg:w-full lg:rounded-lg lg:border-b-0 lg:border-l-[3px] ${activeTab === tab.id ? 'border-brand-500 bg-brand-50 text-ink-950' : 'border-transparent text-gray-600 hover:bg-gray-100 hover:text-ink-950'}`}><tab.icon className="h-5 w-5" />{tab.label}</button>)}
+                        </div>
+                        <a href="/information-guide" target="_blank" rel="noopener noreferrer" className="flex shrink-0 items-center gap-3 border-b-[3px] border-transparent px-4 py-3 text-sm font-semibold text-gray-600 transition hover:bg-gray-100 hover:text-ink-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-400 lg:w-full lg:rounded-lg lg:border-b-0 lg:border-l-[3px]"><BookOpen className="h-5 w-5" />Information Guide</a>
                     </nav>
                     <div className="mt-6 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
                         <div className="flex min-w-0 items-center gap-3">
@@ -481,6 +552,9 @@ export default function Edit({ account = {}, company = null, accountType = null,
                         </div>
                         {company && <div id="panel-company" role="tabpanel" aria-labelledby="tab-company" hidden={activeTab !== 'company'} className="max-w-4xl space-y-5">
                             <CompanyForm company={company} />
+                        </div>}
+                        {Number(company?.account_type_id) === 2 && <div id="panel-payment" role="tabpanel" aria-labelledby="tab-payment" hidden={activeTab !== 'payment'} className="max-w-4xl">
+                            <PaymentForm company={company} />
                         </div>}
                         {company && <div id="panel-membership" role="tabpanel" aria-labelledby="tab-membership" hidden={activeTab !== 'membership'} className="max-w-5xl">
                             <SubscriptionDetails subscription={subscription} accountType={accountType} />

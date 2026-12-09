@@ -28,7 +28,7 @@ export default function PublicNavbar({ onLanding = false, current = null }) {
     const linkClass = (item) => `relative transition hover:text-brand-700 after:absolute after:-bottom-1 after:left-0 after:h-0.5 after:bg-brand-500 after:transition-all hover:after:w-full ${current === item.label ? 'after:w-full' : 'after:w-0'}`;
 
     return (
-        <header className={`sticky top-0 z-40 transition ${stuck ? 'bg-white/85 shadow-sm backdrop-blur-md' : 'bg-white'}`}>
+        <header className={`transition ${onLanding ? '' : 'sticky top-0 z-40'} ${stuck ? 'bg-white/85 shadow-sm backdrop-blur-md' : 'bg-white'}`}>
             <div className="mx-auto flex max-w-[1400px] items-center justify-between px-5 py-4 sm:px-8">
                 <a href={onLanding ? '#top' : '/'} className="flex shrink-0 items-center" aria-label="Safety Buddy home">
                     <img src="/images/sbc-header.png" alt="Safety Buddy – Cmeri" className="h-14 w-auto max-w-[180px] object-contain" />

@@ -2,10 +2,12 @@ import React, { useState, useMemo } from "react";
 import { Head, Link } from "@inertiajs/react";
 import AppLayout from "@/Pages/Admin/Company/Safety/Layout";
 import useIsMobile from "@/Components/shared/useIsMobile";
+import Bar3D from "@/Components/shared/Bar3D";
+import Pie3D from "@/Components/shared/Pie3D";
+import SpComplianceChart from "@/Components/shared/SpComplianceChart";
+import FindingsSummary from "@/Components/shared/FindingsSummary";
+import { ClipboardList, Clock, Flag, TriangleAlert } from "lucide-react";
 import {
-  PieChart,
-  Pie,
-  Cell,
   Tooltip,
   Legend,
   BarChart,
@@ -16,6 +18,56 @@ import {
   ReferenceLine,
   ResponsiveContainer,
 } from "recharts";
+
+const inspectionCards = [
+  { key: "inspections", label: "Total Inspections", Icon: ClipboardList, tone: "bg-brand-100 text-brand-900", accent: "bg-brand-400", surface: "border-brand-200/70 to-brand-100/70" },
+  { key: "incomplete", label: "Incomplete Inspections", caption: "to be completed", Icon: Clock, tone: "bg-sky-100 text-sky-900", accent: "bg-sky-400", surface: "border-sky-200/70 to-sky-100" },
+  { key: "cases", label: "Open NC / CC Cases", Icon: Flag, tone: "bg-purple-100 text-purple-900", accent: "bg-purple-400", surface: "border-purple-200/70 to-purple-100" },
+  { key: "incidents", label: "Incomplete Incidents", caption: "to be completed", Icon: TriangleAlert, tone: "bg-rose-100 text-rose-900", accent: "bg-rose-400", surface: "border-rose-200/70 to-rose-100" },
+];
+
+function StatusBreakdown({ stages, total }) {
+  return (
+    <div className="mt-3">
+      <div aria-hidden="true" className="flex h-2 gap-0.5 overflow-hidden rounded-full bg-gray-100">
+        {stages.filter(({ count }) => count > 0).map(({ label, count, color }) => (
+          <span key={label} className={color} style={{ width: `${(count / total) * 100}%` }} />
+        ))}
+      </div>
+      <dl className="mt-3 divide-y divide-gray-100 text-xs">
+        {stages.map(({ label, count, color }) => (
+          <div key={label} className="flex items-center justify-between gap-2 py-1.5">
+            <dt className={`flex items-center gap-2 ${count > 0 ? "text-ink-900" : "text-gray-500"}`}>
+              <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${color}`} />
+              {label}
+            </dt>
+            <dd className={`min-w-7 rounded-full px-2 py-0.5 text-center font-bold tabular-nums ${count > 0 ? "bg-gray-100 text-ink-900" : "text-gray-400"}`}>{count}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
+const periods = [
+  { value: "all", label: "All time" },
+  { value: "week", label: "This week" },
+  { value: "month", label: "This month" },
+  { value: "year", label: "This year" },
+];
+
+// first day of the chosen period as YYYY-MM-DD ("" = no limit); the week starts on Monday
+function periodStart(period) {
+  if (period === "all") return "";
+  const date = new Date();
+  if (period === "week") date.setDate(date.getDate() - ((date.getDay() + 6) % 7));
+  if (period === "month") date.setDate(1);
+  if (period === "year") date.setMonth(0, 1);
+  const two = (n) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
+}
+
+const inPeriod = (value, start) => !start || String(value ?? "").slice(0, 10) >= start;
 
 const Dashboard_Inspection = ({
   title,
@@ -29,16 +81,47 @@ const Dashboard_Inspection = ({
   executor_chart_data = [],
   findings_summary = {},
   topic_chart_data = [],
-  user_project_count = 0,
-  user_employee_count = 0,
-  user_executor_count = 0,
-  user_inspection_count = 0,
-  dashboard_cards = null,
+  dashboard_cards = {},
+  sp_sampling = [],
+  sp_rating = {},
 }) => {
   const isMobile = useIsMobile();
-  const [dateRange, setDateRange] = useState("month");
+  const [dateRange, setDateRange] = useState("all");
+  const start = periodStart(dateRange);
   // const [statusFilter, setStatusFilter] = useState("all");
   const [projectFilter, setProjectFilter] = useState("all");
+  const {
+    month = 0,
+    week = 0,
+    incomplete = 0,
+    inspection_verified: inspectionVerified = 0,
+    inspection_returned: inspectionReturned = 0,
+    nc = 0,
+    cc = 0,
+    cases_replied: casesReplied = 0,
+    cases_returned: casesReturned = 0,
+    incidents = 0,
+    incidents_in_progress: incidentsInProgress = 0,
+  } = (projectFilter === "all"
+    ? dashboard_cards.all
+    : dashboard_cards.by_project?.[projectFilter]) ?? {};
+  const cardTotals = { incomplete, cases: nc + cc, incidents };
+  const cardStages = {
+    incomplete: [
+      { label: "Pending Supervisor verification", count: incomplete - inspectionVerified - inspectionReturned, color: "bg-amber-400" },
+      { label: "Pending Manager approval", count: inspectionVerified, color: "bg-sky-500" },
+      { label: "Returned", count: inspectionReturned, color: "bg-rose-500" },
+    ],
+    cases: [
+      { label: "Awaiting reply", count: cardTotals.cases - casesReplied - casesReturned, color: "bg-amber-400" },
+      { label: "Reply received", count: casesReplied, color: "bg-sky-500" },
+      { label: "Returned", count: casesReturned, color: "bg-rose-500" },
+    ],
+    incidents: [
+      { label: "Awaiting review", count: incidents - incidentsInProgress, color: "bg-amber-400" },
+      { label: "In progress", count: incidentsInProgress, color: "bg-sky-500" },
+    ],
+  };
 
   const [chartType, setChartType] = useState("compliance");
 
@@ -46,33 +129,11 @@ const Dashboard_Inspection = ({
   const { stats, chartData, evaluationData, recentInspections, topicChartData } = useMemo(() => {
 
 
-    const filteredInspections = inspections.filter((inspection) => {
-      const now = new Date();
-      let startDate;
-
-      switch (dateRange) {
-        case "week":
-          startDate = new Date(now.setDate(now.getDate() - 7));
-          break;
-        case "month":
-          startDate = new Date(now.setMonth(now.getMonth() - 1));
-          break;
-        case "quarter":
-          startDate = new Date(now.setMonth(now.getMonth() - 3));
-          break;
-        default:
-          startDate = new Date(0);
-      }
-
-      const inspectionDate = new Date(inspection.inspection_date);
-      const dateMatch = inspectionDate >= startDate;
-
-      const projectMatch =
-        projectFilter === "all" || inspection.project?.id === projectFilter;
-      return projectMatch; // plus any date filtering
-
-      return dateMatch && projectMatch;
-    });
+    const filteredInspections = inspections.filter(
+      (inspection) =>
+        (projectFilter === "all" || inspection.project?.id === projectFilter) &&
+        inPeriod(inspection.inspection_date, start)
+    );
 
 
     const filteredExecutorData = executor_chart_data
@@ -168,7 +229,7 @@ const Dashboard_Inspection = ({
       recentInspections: filteredInspections.slice(0, 10),
       topicChartData: topicChartData,
     };
-  }, [inspections, projects, dateRange, projectFilter, executor_chart_data, project_chart_data, chartType, topics, topic_chart_data]);
+  }, [inspections, projects, start, projectFilter, executor_chart_data, project_chart_data, chartType, topics, topic_chart_data]);
 
   // Add this function to process findings data
   const processFindingsData = (summaryData) => {
@@ -218,25 +279,16 @@ const Dashboard_Inspection = ({
   // Replace processFindingsData + findingsData entirely with this:
 
   const findingsData = useMemo(() => {
-    // Pick the correct summary slice based on projectFilter
-    const raw = findings_summary[projectFilter] ?? findings_summary['all'];
-    if (!raw || !raw.summary) return null;
-
-    const { summary } = raw;
-
-    // Collect all unique topic names across all evaluations
-    const allTopics = new Set();
-    Object.values(summary).forEach(ev => {
-      ev.topics.forEach(topic => { if (topic) allTopics.add(topic); });
-    });
-
-    if (allTopics.size === 0) return null;
-
     // Build topic matrix from filtered inspections (not the raw prop)
     // so the table always matches the current projectFilter
-    const filteredForFindings = projectFilter === 'all'
-      ? inspections
-      : inspections.filter(i => i.project?.id === Number(projectFilter));
+    const filteredForFindings = inspections.filter(
+      (i) =>
+        (projectFilter === 'all' || i.project?.id === Number(projectFilter)) &&
+        inPeriod(i.inspection_date, start)
+    );
+
+    const allTopics = new Set(filteredForFindings.map((i) => i.topic?.name).filter(Boolean));
+    if (allTopics.size === 0) return null;
 
     const topicMatrix = {};
     allTopics.forEach(topic => {
@@ -266,7 +318,7 @@ const Dashboard_Inspection = ({
       topicMatrix,
       allTopics: Array.from(allTopics).sort(),
     };
-  }, [findings_summary, inspections, projectFilter]);
+  }, [inspections, projectFilter, start]);
 
 
   return (
@@ -275,72 +327,54 @@ const Dashboard_Inspection = ({
 
       <div className="p-6 space-y-8">
 
-        {(() => {
-          const fallback = { total: 0, active: 0, this_month: 0, last_month: 0 };
-          const c = dashboard_cards || {};
-          const cards = [
-            {
-              key: 'projects', label: 'Total Projects', icon: 'fa-folder-open', tone: 'blue',
-              data: c.projects || { ...fallback, total: user_project_count },
-              sub: (d) => `${d.active} active`,
-              period: 'created',
-            },
-            {
-              key: 'employees', label: 'Total Employees', icon: 'fa-users', tone: 'purple',
-              data: c.employees || { ...fallback, total: user_employee_count },
-              sub: (d) => `${d.active} active`,
-              period: 'joined',
-            },
-            {
-              key: 'executors', label: 'Total Contractors', icon: 'fa-user-tie', tone: 'amber',
-              data: c.executors || { ...fallback, total: user_executor_count },
-              sub: (d) => `${d.total} registered`,
-              period: 'added',
-            },
-            {
-              key: 'inspections', label: 'Total Inspections', icon: 'fa-clipboard-check', tone: 'green',
-              data: c.inspections || { ...fallback, total: user_inspection_count },
-              sub: (d) => `${d.active} NC / complaints`,
-              period: 'recorded',
-            },
-          ];
-          const tones = {
-            blue: ['bg-blue-100', 'text-blue-600', 'bg-blue-600'],
-            purple: ['bg-purple-100', 'text-purple-600', 'bg-purple-600'],
-            amber: ['bg-amber-100', 'text-amber-600', 'bg-amber-600'],
-            green: ['bg-green-100', 'text-green-600', 'bg-green-600'],
-          };
-          return (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              {cards.map((card) => {
-                const d = card.data;
-                const [softBg, iconColor, barBg] = tones[card.tone];
-                return (
-                  <div key={card.key} className="card bg-white rounded-2xl shadow-lg overflow-hidden transform transition-all duration-300 hover:shadow-2xl hover:-translate-y-2 hover:scale-[1.02]">
-                    <div className="p-5">
-                      <div className="flex justify-between items-center">
-                        <div className="min-w-0">
-                          <h2 className="text-gray-500 text-sm font-medium">{card.label}</h2>
-                          <p className="text-3xl font-bold text-gray-800 mt-2">{d.total}</p>
-                          <p className="text-xs text-gray-500 mt-1">{card.sub(d)}</p>
-                          <div className="flex flex-wrap items-center mt-3 gap-x-2 gap-y-1">
-                            <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${d.this_month > 0 ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'}`}>
-                              {d.this_month > 0 ? '+' : ''}{d.this_month} {card.period} this month
-                            </span>
-                          </div>
-                        </div>
-                        <div className={`${softBg} p-4 rounded-full shadow-inner shrink-0`}>
-                          <i className={`fas ${card.icon} ${iconColor} text-xl`}></i>
-                        </div>
-                      </div>
+        <section
+          aria-label="Inspection and incident summary"
+          aria-live="polite"
+          className="grid auto-rows-fr grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
+        >
+          {inspectionCards.map(({ key, label, caption, Icon, tone, accent, surface }) => (
+            <div key={key} className={`relative flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-gradient-to-br from-white p-4 pt-5 shadow-sm transition-shadow hover:shadow-md ${surface}`}>
+              <span aria-hidden="true" className={`absolute inset-x-0 top-0 h-1 ${accent}`} />
+              <h2 className="flex min-h-9 items-center gap-2.5 text-sm font-bold leading-tight text-ink-900">
+                <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${tone}`}>
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                </span>
+                {label}
+              </h2>
+              {key === "inspections" ? (
+                <dl className="mt-4 grid flex-1 grid-rows-2 gap-2">
+                  {[
+                    ["This week", week, "border-amber-200/80 from-amber-50 via-brand-100 to-amber-200/80 text-brand-950", dashboard_cards.week_label],
+                    ["This month", month, "border-sky-200/80 from-sky-50 via-sky-100 to-cyan-200/80 text-sky-950", dashboard_cards.month_label],
+                  ].map(([period, count, tone, dateLabel]) => (
+                    <div key={period} className={`grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-2 rounded-xl border bg-gradient-to-br px-3 py-3 ${tone}`}>
+                      <dt className="text-[13px] font-bold leading-tight tracking-tight">
+                        {period}
+                        {dateLabel && <span className="mt-1 block text-[11px] font-semibold leading-snug tracking-normal tabular-nums opacity-80">{dateLabel}</span>}
+                      </dt>
+                      <dd className="text-3xl font-black leading-none tracking-tight tabular-nums">{count}</dd>
                     </div>
-                    <div className={`${barBg} h-1 w-full`}></div>
+                  ))}
+                </dl>
+              ) : (
+                <>
+                  <div className="mt-3 flex h-20 flex-col items-center justify-center gap-1.5">
+                    <p className="text-4xl font-extrabold leading-none tabular-nums text-ink-900">{cardTotals[key]}</p>
+                    {key === "cases" ? (
+                      <p className="flex gap-1.5 text-xs font-bold">
+                        <span className="rounded-full bg-purple-50 px-2.5 py-0.5 text-purple-900">{nc} NC</span>
+                        <span className="rounded-full bg-purple-50 px-2.5 py-0.5 text-purple-900">{cc} CC</span>
+                      </p>
+                    ) : (
+                      <p className="text-xs text-gray-500">{caption}</p>
+                    )}
                   </div>
-                );
-              })}
+                  <StatusBreakdown stages={cardStages[key]} total={cardTotals[key]} />
+                </>
+              )}
             </div>
-          );
-        })()}
+          ))}
+        </section>
         {/* Header */}
         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
           <div>
@@ -349,28 +383,7 @@ const Dashboard_Inspection = ({
               Comprehensive overview of inspection activities
             </p>
           </div>
-          <div className="flex gap-3">
-            {/* <select
-              value={dateRange}
-              onChange={(e) => setDateRange(e.target.value)}
-              className="w-60 px-4 py-2 rounded-xl border border-gray-300 bg-white text-gray-700 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition ease-in-out duration-200 hover:border-gray-400"
-            >
-              <option value="week">Last 7 Days</option>
-              <option value="month">Last 30 Days</option>
-              <option value="quarter">Last 90 Days</option>
-              <option value="all">All Time</option>
-            </select> */}
-            {/* <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="all">All Evaluations</option>
-              <option value="good">Good</option>
-              <option value="poor">Poor</option>
-              <option value="nonconformance">Non-conformance</option>
-              <option value="clientcomplaint">Client Complaint</option>
-            </select> */}
+          <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
             <select
               value={projectFilter}
               onChange={(e) => {
@@ -378,7 +391,8 @@ const Dashboard_Inspection = ({
                 console.log("Selected project filter:", val);
                 setProjectFilter(val);
               }}
-              className="w-60 px-4 py-2 rounded-xl border border-gray-300 bg-white text-gray-700 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition ease-in-out duration-200 hover:border-gray-400"
+              aria-label="Project"
+              className="w-full sm:w-60 px-4 py-2 rounded-xl border border-gray-300 bg-white text-gray-700 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition ease-in-out duration-200 hover:border-gray-400"
             >
               <option value="all" className="text-gray-500">
                 All Projects
@@ -389,10 +403,16 @@ const Dashboard_Inspection = ({
                 </option>
               ))}
             </select>
-
-
-
-
+            <select
+              value={dateRange}
+              onChange={(e) => setDateRange(e.target.value)}
+              aria-label="Period for charts and findings"
+              className="w-full sm:w-44 px-4 py-2 rounded-xl border border-gray-300 bg-white text-gray-700 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition ease-in-out duration-200 hover:border-gray-400"
+            >
+              {periods.map((period) => (
+                <option key={period.value} value={period.value}>{period.label}</option>
+              ))}
+            </select>
           </div>
         </div>
 
@@ -400,17 +420,17 @@ const Dashboard_Inspection = ({
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
           {/* Bar Chart Inspection by Compliance*/}
-          <div className="bg-white rounded-xl shadow p-3 sm:p-6 border">
+          <div className="min-w-0 bg-white rounded-xl shadow p-3 sm:p-6 border">
             <h2 className="text-lg font-semibold text-gray-800 mb-4">
               {chartType === "compliance"
                 ? "Inspections by Compliance (Contractor)"
                 : "Inspections by Project"}
             </h2>
-            <div className="overflow-x-auto"><div style={{ minWidth: isMobile ? Math.max(320, chartData.length * 64) : "100%" }}>
+            <div className="overflow-x-auto pb-2"><div style={{ minWidth: Math.max(320, chartData.length * (isMobile ? 64 : 80)) }}>
 <ResponsiveContainer width="100%" height={300}>
               <BarChart
                 data={chartData}
-                barSize={isMobile ? 20 : 28}
+                barSize={isMobile ? 22 : 30}
                 margin={{ top: 20, right: isMobile ? 10 : 30, left: isMobile ? 0 : 20, bottom: chartType === "compliance" ? 60 : 40 }}
               >
                 <defs>
@@ -489,21 +509,11 @@ const Dashboard_Inspection = ({
                   }}
                 />
 
-                {chartType === "compliance" ? (
-                  <>
-                    <Bar dataKey="good" fill="#10b981" stroke="#fff" strokeWidth={1} radius={[6, 6, 0, 0]} />
-                    <Bar dataKey="poor" fill="#ef4444" stroke="#fff" strokeWidth={1} radius={[6, 6, 0, 0]} />
-                    <Bar dataKey="nonconformance" fill="#6b7280" stroke="#fff" strokeWidth={1} radius={[6, 6, 0, 0]} />
-                    <Bar dataKey="clientcomplaint" fill="#8b5cf6" stroke="#fff" strokeWidth={1} radius={[6, 6, 0, 0]} />
-                  </>
-                ) : (
-                  <>
-                    <Bar dataKey="good" fill="#10b981" stroke="#fff" strokeWidth={1} radius={[6, 6, 0, 0]} />
-                    <Bar dataKey="poor" fill="#ef4444" stroke="#fff" strokeWidth={1} radius={[6, 6, 0, 0]} />
-                    <Bar dataKey="nonconformance" fill="#6b7280" stroke="#fff" strokeWidth={1} radius={[6, 6, 0, 0]} />
-                    <Bar dataKey="clientcomplaint" fill="#8b5cf6" stroke="#fff" strokeWidth={1} radius={[6, 6, 0, 0]} />
-                  </>
-                )}
+                {/* one stacked bar per contractor / project, split by evaluation */}
+                <Bar dataKey="good" stackId="evaluation" fill="#10b981" shape={<Bar3D dark top="#34c494" side="#0b825a" />} />
+                <Bar dataKey="poor" stackId="evaluation" fill="#ef4444" shape={<Bar3D dark top="#f16060" side="#a73030" />} />
+                <Bar dataKey="nonconformance" stackId="evaluation" fill="#6b7280" shape={<Bar3D dark top="#81878f" side="#4b505a" />} />
+                <Bar dataKey="clientcomplaint" stackId="evaluation" fill="#8b5cf6" shape={<Bar3D dark top="#9c74f7" side="#6140ac" />} />
 
               </BarChart>
             </ResponsiveContainer>
@@ -512,19 +522,19 @@ const Dashboard_Inspection = ({
             {chartType === "compliance" && (
               <div className="mt-4 text-xs sm:text-sm text-gray-600 flex flex-wrap justify-center gap-x-4 gap-y-2">
                 <div className="flex items-center whitespace-nowrap">
-                  <div className="w-3 h-3 bg-emerald-500 mr-2 shrink-0 rounded-sm"></div>
+                  <div className="w-3 h-3 bg-gradient-to-b from-emerald-500 to-emerald-600 mr-2 shrink-0 rounded-sm"></div>
                   <span>Good</span>
                 </div>
                 <div className="flex items-center whitespace-nowrap">
-                  <div className="w-3 h-3 bg-red-500 mr-2 shrink-0 rounded-sm"></div>
+                  <div className="w-3 h-3 bg-gradient-to-b from-red-500 to-red-600 mr-2 shrink-0 rounded-sm"></div>
                   <span>Poor</span>
                 </div>
                 <div className="flex items-center whitespace-nowrap">
-                  <div className="w-3 h-3 bg-gray-500 mr-2 shrink-0 rounded-sm"></div>
+                  <div className="w-3 h-3 bg-gradient-to-b from-gray-500 to-gray-600 mr-2 shrink-0 rounded-sm"></div>
                   <span>Non-Conformance</span>
                 </div>
                 <div className="flex items-center whitespace-nowrap">
-                  <div className="w-3 h-3 bg-violet-500 mr-2 shrink-0 rounded-sm"></div>
+                  <div className="w-3 h-3 bg-gradient-to-b from-violet-500 to-violet-600 mr-2 shrink-0 rounded-sm"></div>
                   <span>Client Complaint</span>
                 </div>
               </div>
@@ -536,72 +546,15 @@ const Dashboard_Inspection = ({
             <h2 className="text-lg font-semibold text-gray-800 mb-4">
               Evaluation Summary
             </h2>
-            <ResponsiveContainer width="100%" height={300}>
-              <PieChart>
-                <Pie
-                  data={evaluationData}
-                  dataKey="value"
-                  nameKey="name"
-                  cx="50%"
-                  cy="50%"
-                  outerRadius={isMobile ? 70 : 100}
-                  label={({ name, percent }) =>
-                    isMobile ? `${(percent * 100).toFixed(0)}%` : `${name} ${(percent * 100).toFixed(0)}%`
-                  }
-                >
-                  {evaluationData.map((entry, index) => (
-                    <Cell
-                      key={`cell-${index}`}
-                      fill={
-                        entry.name === "Good"
-                          ? "#22c55e" // Green
-                          : entry.name === "Poor"
-                              ? "#ef4444" // Orange
-                              : entry.name === "Non-conformance"
-                                ? "#6b7280" // Red
-                                : entry.name === "Client Complaint"
-                                  ? "#8655f6" // Purple
-                                  : "#8655f6" // Fallback Gray
-                      }
-                    />
-                  ))}
-                </Pie>
-                <Tooltip
-                  formatter={(value, name) => [`${value}`, name]} // Show raw count instead of %
-                  contentStyle={{
-                    borderRadius: "12px",
-                    border: "1px solid #e5e7eb",
-                  }}
-                />
-                {/* <Legend
-        verticalAlign="bottom"
-        height={36}
-        formatter={(value) => (
-          <span className="text-gray-700 text-sm">{value}</span>
-        )}
-      /> */}
-
-              </PieChart>
-
-            </ResponsiveContainer>
-            <div className="mt-4 text-xs sm:text-sm text-gray-600 flex flex-wrap justify-center gap-x-4 gap-y-2">
-              <div className="flex items-center whitespace-nowrap">
-                <div className="w-3 h-3 bg-emerald-500 mr-2 shrink-0 rounded-sm"></div>
-                <span>Good</span>
-              </div>
-              <div className="flex items-center whitespace-nowrap">
-                <div className="w-3 h-3 bg-red-500 mr-2 shrink-0 rounded-sm"></div>
-                <span>Poor</span>
-              </div>
-              <div className="flex items-center whitespace-nowrap">
-                <div className="w-3 h-3 bg-gray-500 mr-2 shrink-0 rounded-sm"></div>
-                <span>Non-Conformance</span>
-              </div>
-              <div className="flex items-center whitespace-nowrap">
-                <div className="w-3 h-3 bg-violet-500 mr-2 shrink-0 rounded-sm"></div>
-                <span>Client Complaint</span>
-              </div>
-            </div>
+            <Pie3D
+              dark
+              data={[
+                { name: "Good", color: "#22c55e", side: "#188a42" },
+                { name: "Poor", color: "#ef4444", side: "#a73030" },
+                { name: "Non-conformance", color: "#6b7280", side: "#4b505a" },
+                { name: "Client Complaint", color: "#8b5cf6", side: "#6140ac" },
+              ].map((item) => ({ ...item, value: evaluationData.find((e) => e.name === item.name)?.value ?? 0 }))}
+            />
           </div>
 
         </div>
@@ -668,19 +621,19 @@ const Dashboard_Inspection = ({
           </ResponsiveContainer>
           <div className="mt-4 text-xs sm:text-sm text-gray-600 flex flex-wrap justify-center gap-x-4 gap-y-2">
             <div className="flex items-center whitespace-nowrap">
-              <div className="w-3 h-3 bg-emerald-500 mr-2 shrink-0 rounded-sm"></div>
+              <div className="w-3 h-3 bg-gradient-to-b from-emerald-500 to-emerald-600 mr-2 shrink-0 rounded-sm"></div>
               <span>Good</span>
             </div>
             <div className="flex items-center whitespace-nowrap">
-              <div className="w-3 h-3 bg-red-500 mr-2 shrink-0 rounded-sm"></div>
+              <div className="w-3 h-3 bg-gradient-to-b from-red-500 to-red-600 mr-2 shrink-0 rounded-sm"></div>
               <span>Poor</span>
             </div>
             <div className="flex items-center whitespace-nowrap">
-              <div className="w-3 h-3 bg-gray-500 mr-2 shrink-0 rounded-sm"></div>
+              <div className="w-3 h-3 bg-gradient-to-b from-gray-500 to-gray-600 mr-2 shrink-0 rounded-sm"></div>
               <span>Non-Conformance</span>
             </div>
             <div className="flex items-center whitespace-nowrap">
-              <div className="w-3 h-3 bg-violet-500 mr-2 shrink-0 rounded-sm"></div>
+              <div className="w-3 h-3 bg-gradient-to-b from-violet-500 to-violet-600 mr-2 shrink-0 rounded-sm"></div>
               <span>Client Complaint</span>
             </div>
           </div>
@@ -698,8 +651,7 @@ const Dashboard_Inspection = ({
                 <BarChart
                   data={topicChartData}
                   margin={{ top: 20, right: isMobile ? 10 : 30, left: isMobile ? 0 : 20, bottom: 60 }}
-                  barGap={0}
-                  barCategoryGap="10%"
+                  barSize={isMobile ? 22 : 30}
                 >
                   <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
                   <XAxis
@@ -738,28 +690,28 @@ const Dashboard_Inspection = ({
               return <span className="text-gray-700 text-sm">{evaluationNames[value] || value}</span>;
             }}
           /> */}
-                  <Bar dataKey="good" stackId="a" fill="#10b981" name="good" />
-                  <Bar dataKey="poor" stackId="a" fill="#ef4444" name="poor" />
-                  <Bar dataKey="nonconformance" stackId="a" fill="#6b7280" name="nonconformance" />
-                  <Bar dataKey="clientcomplaint" stackId="a" fill="#8b5cf6" name="clientcomplaint" />
+                  <Bar dataKey="good" stackId="a" fill="#10b981" name="good" shape={<Bar3D dark top="#34c494" side="#0b825a" />} />
+                  <Bar dataKey="poor" stackId="a" fill="#ef4444" name="poor" shape={<Bar3D dark top="#f16060" side="#a73030" />} />
+                  <Bar dataKey="nonconformance" stackId="a" fill="#6b7280" name="nonconformance" shape={<Bar3D dark top="#81878f" side="#4b505a" />} />
+                  <Bar dataKey="clientcomplaint" stackId="a" fill="#8b5cf6" name="clientcomplaint" shape={<Bar3D dark top="#9c74f7" side="#6140ac" />} />
                 </BarChart>
               </ResponsiveContainer>
 </div></div>
               <div className="mt-4 text-xs sm:text-sm text-gray-600 flex flex-wrap justify-center gap-x-4 gap-y-2">
                 <div className="flex items-center whitespace-nowrap">
-                  <div className="w-3 h-3 bg-emerald-500 mr-2 shrink-0 rounded-sm"></div>
+                  <div className="w-3 h-3 bg-gradient-to-b from-emerald-500 to-emerald-600 mr-2 shrink-0 rounded-sm"></div>
                   <span>Good</span>
                 </div>
                 <div className="flex items-center whitespace-nowrap">
-                  <div className="w-3 h-3 bg-red-500 mr-2 shrink-0 rounded-sm"></div>
+                  <div className="w-3 h-3 bg-gradient-to-b from-red-500 to-red-600 mr-2 shrink-0 rounded-sm"></div>
                   <span>Poor</span>
                 </div>
                 <div className="flex items-center whitespace-nowrap">
-                  <div className="w-3 h-3 bg-gray-500 mr-2 shrink-0 rounded-sm"></div>
+                  <div className="w-3 h-3 bg-gradient-to-b from-gray-500 to-gray-600 mr-2 shrink-0 rounded-sm"></div>
                   <span>Non-Conformance</span>
                 </div>
                 <div className="flex items-center whitespace-nowrap">
-                  <div className="w-3 h-3 bg-violet-500 mr-2 shrink-0 rounded-sm"></div>
+                  <div className="w-3 h-3 bg-gradient-to-b from-violet-500 to-violet-600 mr-2 shrink-0 rounded-sm"></div>
                   <span>Client Complaint</span>
                 </div>
               </div>
@@ -769,54 +721,13 @@ const Dashboard_Inspection = ({
           )}
         </div>
 
-        {/* Findings Summary Table */}
-        <div className="bg-white p-6 rounded-xl shadow border">
-          <h3 className="text-lg font-semibold text-gray-800 mb-4">
-            Findings Summary
-          </h3>
+        <SpComplianceChart
+          rows={sp_sampling.filter((row) => (projectFilter === "all" || row.project_id === Number(projectFilter)) && inPeriod(row.date, start))}
+          settings={sp_rating}
+        />
 
-          {findingsData ? (
-            <div className="overflow-x-auto">
-              <table className="min-w-full text-sm text-gray-700 border rounded-lg">
-                <thead>
-                  <tr className="bg-gray-100 text-center font-semibold"><th className="border px-4 py-2 w-12">#</th>
-                    <th className="border px-4 py-2">Topic</th>
-                    <th className="border px-4 py-2">GOOD</th>
-                    <th className="border px-4 py-2">POOR</th>
-                    <th className="border px-4 py-2">NONCONFORMANCE</th>
-                    <th className="border px-4 py-2">CLIENT COMPLAINT</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {findingsData.allTopics.map((topic, topicIdx) => (
-                    <tr key={topic} className="text-center"><td className="border px-4 py-2 text-gray-500">{topicIdx + 1}</td>
-                      <td className="border px-4 py-2 font-medium">{topic}</td>
-                      <td className="border px-4 py-2">{findingsData.topicMatrix[topic]?.good || 0}</td>
-                      <td className="border px-4 py-2">{findingsData.topicMatrix[topic]?.poor || 0}</td>
-                      <td className="border px-4 py-2">{findingsData.topicMatrix[topic]?.nonconformance || 0}</td>
-                      <td className="border px-4 py-2">{findingsData.topicMatrix[topic]?.clientcomplaint || 0}</td>
-                    </tr>
-                  ))}
-                </tbody>
-                <tfoot>
-                  <tr className="bg-gray-50 text-center font-semibold">
-                    <td className="border px-4 py-2"></td><td className="border px-4 py-2">Total</td>
-                    <td className="border px-4 py-2">{findingsData.summary.good.count}</td>
-                    <td className="border px-4 py-2">{findingsData.summary.poor.count}</td>
-                    <td className="border px-4 py-2">{findingsData.summary.nonconformance.count}</td>
-                    <td className="border px-4 py-2">{findingsData.summary.clientcomplaint.count}</td>
-                  </tr>
-                  <tr className="bg-blue-50 text-blue-800 font-bold text-center">
-                    <td colSpan="5" className="border px-4 py-2 text-right">Total Findings</td>
-                    <td className="border px-4 py-2">{findingsData.total}</td>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-          ) : (
-            <p className="text-center text-gray-500 py-4">No findings data available</p>
-          )}
-        </div>
+        {/* Findings Summary Table */}
+        <FindingsSummary data={findingsData} />
 
       </div>
     </AppLayout>

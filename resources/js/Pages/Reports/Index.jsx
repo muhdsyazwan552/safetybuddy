@@ -1,6 +1,7 @@
 import React from 'react';
 import { Head, Link, router } from '@inertiajs/react';
-import { SearchX, BookOpen } from 'lucide-react';
+import { SearchX, BookOpen, CalendarDays, CalendarRange } from 'lucide-react';
+import TabCards from '@/Components/shared/TabCards';
 import ReportShell from '@/Components/reports/ReportShell';
 import ListControls, { Pager } from '@/Components/shared/ListControls';
 import { RankMedal, Status, pct, rm } from '@/Components/reports/parts';
@@ -34,13 +35,10 @@ export default function Index({ portal, tab, rows = [], meta, counts = {}, filte
                     </Link>
                 </div>
 
-                <div className="inline-flex rounded-xl bg-gray-200/70 p-1">
-                    {[['daily', 'Daily reports'], ['monthly', 'Monthly reports']].map(([t, label]) => (
-                        <Link key={t} href={tabHref(t)} className={`rounded-lg px-5 py-2.5 text-sm font-bold ${tab === t ? 'bg-white text-ink-900 shadow' : 'text-gray-500'}`}>
-                            {label}
-                        </Link>
-                    ))}
-                </div>
+                <TabCards active={tab} tabs={[
+                    { id: 'daily', href: tabHref('daily'), label: 'Daily reports', hint: 'Results for each inspection day.', Icon: CalendarDays },
+                    { id: 'monthly', href: tabHref('monthly'), label: 'Monthly reports', hint: 'Whole-month summary.', Icon: CalendarRange },
+                ]} />
 
                 <ListControls
                     path={path}

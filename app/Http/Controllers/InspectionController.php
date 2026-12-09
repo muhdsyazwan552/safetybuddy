@@ -2,11 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\UserRole;
-
 use App\Support\UploadedAssets;
 use App\Support\InspectionApproval;
 use App\Models\Inspection;
+use App\Models\Incident;
 use App\Models\Company;
 use App\Models\CompanyStaff;
 use App\Models\Project;
@@ -16,6 +15,8 @@ use App\Models\ToolboxTalks;
 use App\Models\User;
 use App\Models\NoConformance;
 use App\Models\ClientComplaint;
+use Carbon\CarbonInterface;
+use Illuminate\Support\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -39,53 +40,6 @@ class InspectionController extends Controller
         $companyProjects = Project::where('company_id', $companyId);
         $projectIds = (clone $companyProjects)->pluck('id');
 
-        $thisMonth = now()->startOfMonth();
-        $lastMonth = now()->subMonthNoOverflow()->startOfMonth();
-
-        // [total, active, created/recorded this month, same for last month]
-        $makeCard = function ($total, $active, $thisCount, $lastCount) {
-            return [
-                'total' => (int) $total,
-                'active' => (int) $active,
-                'this_month' => (int) $thisCount,
-                'last_month' => (int) $lastCount,
-            ];
-        };
-
-        $projectsAll = Project::where('company_id', $companyId);
-        $cards = [
-            'projects' => $makeCard(
-                (clone $projectsAll)->count(),
-                (clone $projectsAll)->whereIn('status', ['active', 'in_progress'])->count(),
-                (clone $projectsAll)->where('created_at', '>=', $thisMonth)->count(),
-                (clone $projectsAll)->whereBetween('created_at', [$lastMonth, $thisMonth])->count()
-            ),
-            // company staff (inspectors, site staff, managers) - not just users with role 4
-            'employees' => $makeCard(
-                CompanyStaff::where('company_id', $companyId)->where('role_id', '!=', UserRole::CompanyAdmin->value)->count(),
-                CompanyStaff::where('company_id', $companyId)->where('role_id', '!=', UserRole::CompanyAdmin->value)->where('status', 'active')->count(),
-                CompanyStaff::where('company_id', $companyId)->where('role_id', '!=', UserRole::CompanyAdmin->value)->where('created_at', '>=', $thisMonth)->count(),
-                CompanyStaff::where('company_id', $companyId)->where('role_id', '!=', UserRole::CompanyAdmin->value)->whereBetween('created_at', [$lastMonth, $thisMonth])->count()
-            ),
-            // executors = subcontractor companies registered under this company
-            'executors' => $makeCard(
-                SubconCompany::where('company_id', $companyId)->count(),
-                SubconCompany::where('company_id', $companyId)->where('status', 'active')->count(),
-                SubconCompany::where('company_id', $companyId)->where('created_at', '>=', $thisMonth)->count(),
-                SubconCompany::where('company_id', $companyId)->whereBetween('created_at', [$lastMonth, $thisMonth])->count()
-            ),
-            'inspections' => $makeCard(
-                Inspection::whereIn('project_id', $projectIds)->count(),
-                Inspection::whereIn('project_id', $projectIds)->whereIn('evaluation', ['nonconformance', 'clientcomplaint'])->count(),
-                Inspection::whereIn('project_id', $projectIds)->where('inspection_date', '>=', $thisMonth)->count(),
-                Inspection::whereIn('project_id', $projectIds)->whereBetween('inspection_date', [$lastMonth, $thisMonth])->count()
-            ),
-        ];
-
-        $userProjectCount = $cards['projects']['total'];
-        $userEmployeeCount = $cards['employees']['total'];
-        $userExecutorCount = $cards['executors']['total'];
-        $userInspectionCount = $cards['inspections']['total'];
 
         $inspections = Inspection::with(['project', 'company', 'topic', 'inspector', 'subconCompany'])
             ->whereIn('project_id', $projectIds)
@@ -115,6 +69,8 @@ class InspectionController extends Controller
         $findingsSummary = $this->getFindingsSummary($inspections, $projects);
         $topicChartData = $this->getInspectionsByTopicData($inspections, ToolboxTopic::all());
 
+        $performance = \App\Models\PerformanceSetting::forCompany($companyId)->snapshot();
+
         return Inertia::render('Admin/Company/Safety/Dashboard_Inspection', [
             'title' => 'Inspections Management',
             'inspections' => $inspections,
@@ -126,12 +82,117 @@ class InspectionController extends Controller
             'project_chart_data' => $projectChartData,
             'findings_summary' => $findingsSummary,
             'topic_chart_data' => $topicChartData,
-            'user_project_count' => $userProjectCount,
-            'user_employee_count' => $userEmployeeCount,
-            'user_executor_count' => $userExecutorCount,
-            'user_inspection_count' => $userInspectionCount,
-            'dashboard_cards' => $cards,
+            'dashboard_cards' => $this->dashboardCards($companyId, $projectIds),
+            'sp_sampling' => $this->safetyPassportSampling($companyId, $projectIds),
+            'sp_rating' => [
+                'gold_min' => (float) $performance['gold_min'],
+                'silver_min' => (float) $performance['silver_min'],
+                'show_rank' => (bool) $performance['bspr_on'],
+            ],
         ]);
+    }
+
+    /** Safety Passport sample of each contractor per project and day, from the toolbox talks. */
+    private function safetyPassportSampling(int $companyId, Collection $projectIds): Collection
+    {
+        $names = SubconCompany::where('company_id', $companyId)->pluck('name', 'id');
+
+        return \App\Support\ReportBuilder::spByDay(ToolboxTalks::whereIn('project_id', $projectIds)->get())
+            ->filter(fn ($row) => $names->has($row['subcon_id']))
+            ->map(fn ($row) => $row + ['name' => $names[$row['subcon_id']]])
+            ->values();
+    }
+
+    private function dashboardCards(int $companyId, Collection $projectIds): array
+    {
+        $today = now('Asia/Kuala_Lumpur');
+        $tomorrow = $today->copy()->addDay()->toDateString();
+        $weekStart = $today->copy()->startOfWeek(CarbonInterface::MONDAY);
+        $weekEnd = $weekStart->copy()->endOfWeek(CarbonInterface::SUNDAY);
+        $monthStart = $today->copy()->startOfMonth()->toDateString();
+
+        $inspections = Inspection::where('company_id', $companyId)
+            ->whereIn('project_id', $projectIds);
+
+        $inspectionTotals = (clone $inspections)
+            ->select('project_id')
+            ->selectRaw('SUM(CASE WHEN inspection_date >= ? AND inspection_date < ? THEN 1 ELSE 0 END) AS month_total', [$monthStart, $tomorrow])
+            ->selectRaw('SUM(CASE WHEN inspection_date >= ? AND inspection_date < ? THEN 1 ELSE 0 END) AS week_total', [$weekStart->toDateString(), $tomorrow])
+            ->selectRaw('SUM(CASE WHEN status IS NULL OR status <> ? THEN 1 ELSE 0 END) AS incomplete_total', [Inspection::STATUS_APPROVED])
+            ->selectRaw('SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) AS verified_total', [Inspection::STATUS_VERIFIED])
+            ->selectRaw('SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) AS returned_total', [Inspection::STATUS_REJECTED])
+            ->groupBy('project_id')
+            ->get()
+            ->keyBy('project_id');
+
+        $openCases = function (string $model) use ($inspections): Collection {
+            $case = new $model;
+            $table = $case->getTable();
+            $hasReturn = "COALESCE({$table}.return_reason, '') <> ''";
+            $hasReply = "COALESCE({$table}.subcon_response, '') <> ''";
+
+            return $case->newQuery()
+                ->joinSub((clone $inspections)->select('id', 'project_id'), 'case_inspections', 'case_inspections.id', '=', "{$table}.inspection_id")
+                ->where(fn ($query) => $query->where("{$table}.status", '!=', 'closed')->orWhereNull("{$table}.status"))
+                ->groupBy('case_inspections.project_id')
+                ->selectRaw('case_inspections.project_id, COUNT(*) AS total')
+                ->selectRaw("SUM(CASE WHEN {$hasReturn} THEN 1 ELSE 0 END) AS returned_total")
+                ->selectRaw("SUM(CASE WHEN NOT ({$hasReturn}) AND {$hasReply} THEN 1 ELSE 0 END) AS replied_total")
+                ->get()
+                ->keyBy('project_id');
+        };
+
+        $ncTotals = $openCases(NoConformance::class);
+        $ccTotals = $openCases(ClientComplaint::class);
+        $incidentStatus = "LOWER(REPLACE(COALESCE(status, ''), ' ', ''))";
+        $incidentTotals = Incident::where('company_id', $companyId)
+            ->whereIn('project_id', $projectIds)
+            ->whereRaw("{$incidentStatus} <> ?", ['closed'])
+            ->groupBy('project_id')
+            ->selectRaw('project_id, COUNT(*) AS total')
+            ->selectRaw("SUM(CASE WHEN {$incidentStatus} = ? THEN 1 ELSE 0 END) AS in_progress_total", ['inprogress'])
+            ->get()
+            ->keyBy('project_id');
+
+        $byProject = $projectIds->mapWithKeys(function ($projectId) use ($inspectionTotals, $ncTotals, $ccTotals, $incidentTotals) {
+            $inspection = $inspectionTotals->get($projectId);
+            $nc = $ncTotals->get($projectId);
+            $cc = $ccTotals->get($projectId);
+            $incident = $incidentTotals->get($projectId);
+
+            return [$projectId => [
+                'month' => (int) ($inspection->month_total ?? 0),
+                'week' => (int) ($inspection->week_total ?? 0),
+                'incomplete' => (int) ($inspection->incomplete_total ?? 0),
+                'inspection_verified' => (int) ($inspection->verified_total ?? 0),
+                'inspection_returned' => (int) ($inspection->returned_total ?? 0),
+                'nc' => (int) ($nc->total ?? 0),
+                'cc' => (int) ($cc->total ?? 0),
+                'cases_replied' => (int) ($nc->replied_total ?? 0) + (int) ($cc->replied_total ?? 0),
+                'cases_returned' => (int) ($nc->returned_total ?? 0) + (int) ($cc->returned_total ?? 0),
+                'incidents' => (int) ($incident->total ?? 0),
+                'incidents_in_progress' => (int) ($incident->in_progress_total ?? 0),
+            ]];
+        });
+
+        return [
+            'week_label' => $weekStart->format('d/m').' to '.$weekEnd->format('d/m'),
+            'month_label' => $today->format('M Y'),
+            'all' => [
+                'month' => $byProject->sum('month'),
+                'week' => $byProject->sum('week'),
+                'incomplete' => $byProject->sum('incomplete'),
+                'inspection_verified' => $byProject->sum('inspection_verified'),
+                'inspection_returned' => $byProject->sum('inspection_returned'),
+                'nc' => $byProject->sum('nc'),
+                'cc' => $byProject->sum('cc'),
+                'cases_replied' => $byProject->sum('cases_replied'),
+                'cases_returned' => $byProject->sum('cases_returned'),
+                'incidents' => $byProject->sum('incidents'),
+                'incidents_in_progress' => $byProject->sum('incidents_in_progress'),
+            ],
+            'by_project' => $byProject,
+        ];
     }
 
     private function getInspectionsByExecutorData($inspections, $all_companies, $selectedProjectId = null)

@@ -40,6 +40,8 @@ class HandleInertiaRequests extends Middleware
             // red notification numbers on the Supervisor / Manager menu (cached briefly: they are computed from several feeds)
             'reviewBadges' => fn () => $this->reviewBadges($request->user()),
             'adminBadges' => fn () => $this->adminBadges($request->user()),
+            'providerBadges' => fn () => $this->providerBadges($request->user()),
+            'trialNotice' => fn () => $this->trialNotice($request->user()),
             'flash' => [
                 'success' => fn() => $request->session()->get('success'),
                 'error' => fn() => $request->session()->get('error'),
@@ -62,6 +64,35 @@ class HandleInertiaRequests extends Middleware
             '/admin/training-providers/approvals' => \Illuminate\Support\Facades\DB::table('training_provider_applications')->where('status', 'pending')->count(),
             '/admin/training-providers/orders' => \Illuminate\Support\Facades\DB::table('package_activation_codes')->where('status', 'pending')->distinct()->count('batch_ref'),
         ];
+    }
+
+    /** Training Provider sidebar: companies that registered and still wait for an activation code. */
+    private function providerBadges($user): ?array
+    {
+        if (! $user || (int) $user->company?->account_type_id !== \App\Models\AccountType::TRAINING_PROVIDER) {
+            return null;
+        }
+
+        return [
+            '/training-provider/registrations' => \App\Models\Company::where('training_provider_company_id', $user->company_id)->awaitingCode()->count(),
+            // activated companies that have not been sent their receipt
+            '/training-provider/trainees' => count(\App\Models\ProviderEmail::companiesNeedingReceipt((int) $user->company_id)),
+        ];
+    }
+
+    /** The strip shown while a company is on its free trial. */
+    private function trialNotice($user): ?array
+    {
+        if (! $user?->company_id || ! in_array((int) $user->role_id, UserRole::companyIds(), true)) {
+            return null;
+        }
+        $trial = \App\Support\FreeTrial::running((int) $user->company_id);
+        // a paid package bought outside the order flow leaves the trial row behind: no strip then
+        if (! $trial || \App\Http\Controllers\SubscriptionPlanController::hasActivePaidSafety((int) $user->company_id)) {
+            return null;
+        }
+
+        return ['days_left' => \App\Support\FreeTrial::daysLeft($trial), 'end_date' => $trial->end_date->format('Y-m-d')];
     }
 
     private function reviewBadges($user): ?array

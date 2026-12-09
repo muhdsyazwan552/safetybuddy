@@ -1,11 +1,13 @@
+import { whatsappLink } from '@/Helpers/whatsapp';
 import React, { useState } from 'react';
 import { validFiles } from '@/Helpers/fileCheck';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
-  ArrowRight, ArrowUpRight, CalendarDays, Check, CheckCircle2, Clock3,
-  ClipboardList, CreditCard, FileText, GraduationCap, History, Laptop, MonitorPlay, Package, Pencil, Phone, ShieldCheck, Trash2, Upload, Users,
+  ArrowLeft, ArrowRight, ArrowUpRight,CalendarDays, Check, CheckCircle2, Clock3,
+  ClipboardList, CreditCard, FileText, GraduationCap, History, Laptop, Mail, MessageCircle, MonitorPlay, Package, Pencil, Phone, ShieldCheck, Trash2, Upload, Users,
 } from 'lucide-react';
 import { confirmLogout } from '@/Helpers/logout';
+import { showAlert } from '@/Helpers/alert';
 import OrderReview from '@/Components/OrderReview';
 
 const common = [
@@ -20,7 +22,7 @@ const date = value => value ? new Date(`${value}T00:00:00`).toLocaleDateString('
 
 const TABS = [
   { id: 'normal', label: 'Buy a plan', text: 'Pick an annual package for your company and pay Safety Buddy for it.' },
-  { id: 'under', label: 'I am under a Training Provider', text: 'Your company signs in through a Training Provider. You need the activation code from them to activate your account.' },
+  { id: 'under', label: 'I want to join SB Training Program', text: 'Your company signs in through a Training Provider. You need the activation code from them to activate your account.' },
   { id: 'provider', label: 'Register as Training Provider', text: 'Apply to deliver safety training and buy packages for the companies you train.' },
 ];
 
@@ -61,7 +63,8 @@ function RegisteredProvidersModal({ onClose }) {
           {provider.logo_url ? <img src={provider.logo_url} alt="" className="h-11 w-11 shrink-0 rounded-full object-cover ring-1 ring-ink-100" /> : <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-400 text-sm font-black text-ink-950">{provider.name?.[0]}</span>}
           <div className="min-w-0 text-sm"><p className="font-bold text-ink-950">{provider.name} <span className="ml-1 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700"><CheckCircle2 className="h-3 w-3" /> Registered</span></p>
             {provider.location && <p className="text-ink-500">{provider.location}</p>}
-            <p className="mt-0.5 text-ink-600">{[provider.contact, provider.email].filter(Boolean).join(' · ') || 'No contact listed'}</p></div>
+            <p className="mt-0.5 text-ink-600">{[provider.contact, provider.email].filter(Boolean).join(' · ') || (provider.whatsapp ? '' : 'No contact listed')}</p>
+            {provider.whatsapp && <a href={whatsappLink(provider.whatsapp)} target="_blank" rel="noreferrer" className="mt-1 inline-block font-bold text-emerald-700 hover:underline">WhatsApp {provider.whatsapp}</a>}</div>
         </li>)}
         {providers && !providers.length && <li className="p-8 text-center text-sm text-ink-500">{query ? 'No registered Training Provider matches your search.' : 'No registered Training Providers yet.'}</li>}
       </ul>
@@ -71,6 +74,49 @@ function RegisteredProvidersModal({ onClose }) {
 }
 
 /** A company redeems an activation code its Training Provider bought for it: the package activates, no payment. */
+/** Shown beside the activation code form: who the company is registered under and how to ask them for the code. */
+function LinkedProviderCard({ provider }) {
+  const rows = [
+    { label: 'Phone', value: provider.contact, href: `tel:${provider.contact}`, icon: Phone },
+    { label: 'Email', value: provider.email, href: `mailto:${provider.email}`, icon: Mail },
+  ].filter(row => row.value);
+
+  return <aside className="mb-8 overflow-hidden rounded-2xl border border-ink-100 bg-white shadow-sm" aria-label="Your Training Provider">
+    <div className="relative overflow-hidden bg-gradient-to-br from-ink-950 via-ink-900 to-ink-700 p-6 text-white">
+      <span aria-hidden="true" className="pointer-events-none absolute -right-10 -top-12 h-36 w-36 rounded-full border border-brand-400/25" />
+      <span aria-hidden="true" className="pointer-events-none absolute -right-2 -top-4 h-20 w-20 rounded-full bg-brand-400/10" />
+      <p className="text-[11px] font-black uppercase tracking-[.2em] text-brand-400">Your Training Provider</p>
+      <div className="relative mt-4 flex items-center gap-4">
+        {provider.logo_url
+          ? <img src={provider.logo_url} alt="" className="h-16 w-16 shrink-0 rounded-2xl bg-white object-contain p-1.5 shadow-lg" />
+          : <span aria-hidden="true" className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-brand-400 text-2xl font-black text-ink-950 shadow-lg">{provider.name?.charAt(0)}</span>}
+        <div className="min-w-0">
+          <p className="break-words text-lg font-black leading-tight">{provider.name}</p>
+          <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-emerald-400/15 px-2.5 py-1 text-xs font-semibold text-emerald-300"><ShieldCheck className="h-3.5 w-3.5" /> Registered{provider.linked_at ? ` since ${date(provider.linked_at)}` : ''}</p>
+        </div>
+      </div>
+    </div>
+    <div className="h-1 bg-brand-400" />
+    {(provider.whatsapp || rows.length > 0) && <div className="p-5">
+      <p className="text-sm font-black text-ink-950">Need your activation code?</p>
+      <p className="mt-0.5 text-xs text-ink-500">Contact your provider directly.</p>
+      {provider.whatsapp && <a href={whatsappLink(provider.whatsapp, 'Hi, my company registered under you on Safety Buddy. May I have our activation code?')} target="_blank" rel="noreferrer" className="group mt-4 flex items-center gap-3 rounded-xl bg-emerald-600 px-4 py-3 text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-emerald-700 hover:shadow-md">
+        <MessageCircle className="h-5 w-5 shrink-0" />
+        <span className="min-w-0 flex-1"><span className="block text-sm font-black">Chat on WhatsApp</span><span className="block text-xs text-emerald-100">{provider.whatsapp}</span></span>
+        <ArrowUpRight className="h-4 w-4 shrink-0 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+      </a>}
+      {rows.length > 0 && <ul className="mt-3 divide-y divide-ink-100">
+        {rows.map(({ label, value, href, icon: Icon }) => <li key={label}>
+          <a href={href} className="group flex items-center gap-3 py-3">
+            <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-800 transition group-hover:bg-brand-400 group-hover:text-ink-950"><Icon className="h-4 w-4" /></span>
+            <span className="min-w-0 flex-1"><span className="block text-[11px] font-bold uppercase tracking-wider text-ink-500">{label}</span><span className="block break-all text-sm font-bold text-ink-950">{value}</span></span>
+          </a>
+        </li>)}
+      </ul>}
+    </div>}
+  </aside>;
+}
+
 function ActivationCodeForm() {
   const form = useForm({ code: '' });
   const [showProviders, setShowProviders] = useState(false);
@@ -369,6 +415,44 @@ function PlanCard({ plan, pending, hasActiveSafety, canPurchase, referenceCode =
   </article>;
 }
 
+function TrialOption({ days, dates }) {
+  const form = useForm({});
+  const duration = `${days} ${days === 1 ? 'day' : 'days'}`;
+  const submit = async event => {
+    event.preventDefault();
+    const period = dates ? `\n${date(dates.start)} – ${date(dates.end)}` : '';
+    const ok = await showAlert.confirm(
+      `${duration}, including today.${period}`,
+      'Start your free trial?',
+      { confirmText: 'Start trial', cancelText: 'Cancel' },
+    );
+    if (ok) form.post('/plans/trial');
+  };
+
+  return <form onSubmit={submit} className="flex min-w-0 flex-col">
+    <button type="submit" disabled={form.processing} className="group flex flex-1 flex-col rounded-2xl border border-brand-400 bg-gradient-to-br from-brand-100 via-brand-300 to-brand-500 p-6 text-left shadow-sm transition hover:-translate-y-1 hover:border-brand-600 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600 disabled:opacity-60">
+      <span className="text-lg font-black text-ink-950">Free Trial</span>
+      <span className="mt-2 flex-1 text-sm leading-6 text-ink-700">{duration} · One time only</span>
+      <span className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-ink-950">{form.processing ? 'Starting…' : 'Start free trial'} <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" /></span>
+    </button>
+    {Object.values(form.errors).map(message => <p key={message} role="alert" className="mt-2 text-sm text-rose-500">{message}</p>)}
+  </form>;
+}
+
+/** Where the free trial stands, for a company that has not bought a package yet. */
+function TrialStatus({ trial, dashboard }) {
+  return <section className={`mb-8 flex flex-wrap items-center justify-between gap-4 rounded-2xl border p-5 ${trial.running ? 'border-brand-300 bg-brand-50' : 'border-orange-200 bg-orange-50'}`} role="status">
+    <div className="flex items-start gap-3">
+      <Clock3 className="mt-0.5 h-5 w-5 shrink-0" />
+      <div>
+        <p className="font-black text-ink-950">{trial.running ? `Free trial: ${trial.days_left} ${trial.days_left === 1 ? 'day' : 'days'} left` : 'Your free trial has ended'}</p>
+        <p className="mt-1 text-sm text-ink-700">{trial.running ? `It runs until ${date(trial.end_date)}. You can buy a package at any time and keep everything you entered.` : 'Everything you entered is kept. Buy a package to continue where you stopped.'}</p>
+      </div>
+    </div>
+    {trial.running && <Link href={dashboard} className="inline-flex items-center gap-2 rounded-full bg-ink-900 px-5 py-2.5 text-sm font-bold text-white">Go to dashboard <ArrowRight className="h-4 w-4" /></Link>}
+  </section>;
+}
+
 function CurrentPackage({ currentPackage, dashboard, hideAmount = false }) {
   if (!currentPackage) return <section className="rounded-[28px] border border-dashed border-ink-200 bg-white p-7 sm:p-9">
     <div className="flex items-start gap-4"><span className="rounded-2xl bg-brand-100 p-3 text-ink-950"><Package className="h-6 w-6" /></span><div><h2 className="text-xl font-black text-ink-950">No Safety Buddy package yet</h2><p className="mt-2 text-sm text-ink-500">Choose a package below to start your Safety Buddy subscription.</p></div></div>
@@ -444,7 +528,7 @@ function SubscriptionHistory({ history, hideAmount = false }) {
   if (!history.length) return null;
   return <section className="mt-10" aria-labelledby="history-title">
     <div className="mb-5 flex items-center gap-3"><span className="rounded-xl bg-brand-100 p-2.5 text-ink-950"><History className="h-5 w-5" /></span><div><h2 id="history-title" className="text-xl font-black text-ink-950">Subscription history</h2><p className="text-sm text-ink-500">All subscription periods recorded for your company.</p></div></div>
-    <div className="overflow-x-auto rounded-2xl border border-ink-100 bg-white shadow-sm"><table className="w-full min-w-[720px] text-left text-sm"><thead className="bg-ink-50 text-xs font-bold uppercase tracking-wider text-ink-400"><tr><th className="px-5 py-4">Package / module</th><th className="px-5 py-4">Started</th><th className="px-5 py-4">Expires</th>{!hideAmount && <th className="px-5 py-4">Amount</th>}<th className="px-5 py-4">Status</th></tr></thead><tbody className="divide-y divide-ink-100">{history.map(item => <tr key={item.id}><td className="px-5 py-4"><strong className="block text-ink-900">{item.package_name}</strong><span className="text-xs text-ink-400">{item.type === 'renew' ? 'Renewal' : 'New subscription'}{item.module_name && item.module_name !== item.package_name ? ` · ${item.module_name}` : ''}</span></td><td className="whitespace-nowrap px-5 py-4 text-ink-600">{date(item.start_date)}</td><td className="whitespace-nowrap px-5 py-4 font-semibold text-ink-900">{date(item.end_date)}</td>{!hideAmount && <td className="whitespace-nowrap px-5 py-4 text-ink-600">{money(item.amount)}{!item.payment_recorded && <span className="block text-xs text-ink-400">Payment record unavailable</span>}</td>}<td className="px-5 py-4"><span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${item.status === 'active' ? 'bg-emerald-50 text-emerald-700' : 'bg-orange-50 text-orange-700'}`}>{item.status === 'active' ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Clock3 className="h-3.5 w-3.5" />}{item.status === 'active' ? 'Active' : 'Expired'}</span></td></tr>)}</tbody></table></div>
+    <div className="overflow-x-auto rounded-2xl border border-ink-100 bg-white shadow-sm"><table className="w-full min-w-[720px] text-left text-sm"><thead className="bg-ink-50 text-xs font-bold uppercase tracking-wider text-ink-400"><tr><th className="px-5 py-4">Package / module</th><th className="px-5 py-4">Started</th><th className="px-5 py-4">Expires</th>{!hideAmount && <th className="px-5 py-4">Amount</th>}<th className="px-5 py-4">Status</th></tr></thead><tbody className="divide-y divide-ink-100">{history.map(item => <tr key={item.id}><td className="px-5 py-4"><strong className="block text-ink-900">{item.package_name}</strong><span className="text-xs text-ink-400">{item.is_trial ? 'Free trial' : item.type === 'renew' ? 'Renewal' : 'New subscription'}{item.module_name && item.module_name !== item.package_name ? ` · ${item.module_name}` : ''}</span></td><td className="whitespace-nowrap px-5 py-4 text-ink-600">{date(item.start_date)}</td><td className="whitespace-nowrap px-5 py-4 font-semibold text-ink-900">{date(item.end_date)}</td>{!hideAmount && <td className="whitespace-nowrap px-5 py-4 text-ink-600">{money(item.amount)}{!item.payment_recorded && !item.is_trial && <span className="block text-xs text-ink-400">Payment record unavailable</span>}</td>}<td className="px-5 py-4"><span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${item.status === 'active' ? 'bg-emerald-50 text-emerald-700' : 'bg-orange-50 text-orange-700'}`}>{item.status === 'active' ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Clock3 className="h-3.5 w-3.5" />}{item.status === 'active' ? 'Active' : 'Expired'}</span></td></tr>)}</tbody></table></div>
   </section>;
 }
 
@@ -482,32 +566,37 @@ Order number: ${order.order_no || order.id}`;
   </section>;
 }
 
-export default function Plans({ plans = [], hasPurchased = false, hasActiveSafety = false, canPurchase = true, currentPackage = null, subscriptionHistory = [], latestRequest = null, inspectorSeats = null, trainingApplication = null, linkedProvider = null }) {
+export default function Plans({ plans = [], hasPurchased = false, hasActiveSafety = false, canPurchase = true, currentPackage = null, subscriptionHistory = [], latestRequest = null, inspectorSeats = null, trainingApplication = null, linkedProvider = null, trial = null, canTrial = false, trialDays, trialDates }) {
   const { flash = {}, auth } = usePage().props;
   const pending = latestRequest?.status === 'pending';
-  const expired = hasPurchased && !hasActiveSafety;
+  const trialEnded = Boolean(trial && !trial.running);
+  const expired = (hasPurchased && !hasActiveSafety) || trialEnded;
   const [showExpiryModal, setShowExpiryModal] = useState(expired);
-  // a company registered under a Training Provider uses the Participant package only
+  // a company registered under a Training Provider activates with a code from them: no package is offered to buy
   const underProvider = Boolean(linkedProvider);
   // one path at a time: a new company picks how it wants to start, and only that section is shown
   const tpOrder = Boolean(trainingApplication && (trainingApplication.status === 'pending' || (trainingApplication.status === 'approved' && !hasActiveSafety)));
-  const [tab, setTab] = useState(underProvider ? 'under' : trainingApplication ? 'provider' : hasPurchased ? 'normal' : null);
-  const contractorPlans = plans.filter(plan => plan.audience === 'contractor_provider');
-  const normalPlans = underProvider ? contractorPlans : plans.filter(plan => (plan.audience ?? 'normal') === 'normal');
+  const providerOnly = Boolean(trainingApplication && !canTrial);
+  const [tab, setTab] = useState(underProvider ? 'under' : providerOnly ? 'provider' : hasPurchased || trial ? 'normal' : null);
+  const normalPlans = plans.filter(plan => (plan.audience ?? 'normal') === 'normal');
   const providerPlans = plans.filter(plan => plan.audience === 'training_provider');
-  const tabPlans = tab === 'provider' ? providerPlans : tab === 'under' ? contractorPlans : normalPlans;
+  const tabPlans = tab === 'provider' ? providerPlans : normalPlans;
   const firstName = (auth?.user?.name ?? '').trim().split(/\s+/)[0];
   const dashboard = [3, 4].includes(auth?.user?.role_id) ? '/review/dashboard' : [7].includes(auth?.user?.role_id) ? '/inspector/dashboard' : '/dashboard';
 
   return <><Head title={hasPurchased ? 'Manage packages · Safety Buddy' : 'Safety Buddy packages'} /><main className="min-h-screen bg-[#F8F8F5] text-ink-950">
-    <header className="border-b border-white/10 bg-ink-950"><div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-3 sm:px-8"><Link href="/" className="inline-flex min-w-0 items-center gap-3 text-white"><img src="/images/sbc-logo.png" alt="" className="h-11 w-11 shrink-0 rounded-full object-cover ring-1 ring-brand-400/50" /><span className="text-sm font-black tracking-[.12em] sm:text-base">SAFETY BUDDY</span></Link><nav aria-label="Account" className="flex shrink-0 items-center gap-3 text-sm font-semibold sm:gap-5">{hasActiveSafety && <Link href={dashboard} className="text-brand-300 transition hover:text-brand-100">Dashboard</Link>}<button type="button" onClick={() => confirmLogout()} className="text-white/70 transition hover:text-white">Log out</button></nav></div></header>
+    <header className="border-b border-white/10 bg-ink-950"><div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-3 sm:px-8"><Link href="/" className="inline-flex min-w-0 items-center gap-3 text-white"><img src="/images/sbc-logo.png" alt="" className="h-11 w-11 shrink-0 rounded-full object-cover ring-1 ring-brand-400/50" /><span className="text-sm font-black tracking-[.12em] sm:text-base">SAFETY BUDDY</span></Link><nav aria-label="Account" className="flex shrink-0 items-center gap-3 text-sm font-semibold sm:gap-5">{(hasActiveSafety || trial?.running) && <Link href={dashboard} className="text-brand-300 transition hover:text-brand-100">Dashboard</Link>}<button type="button" onClick={() => confirmLogout()} className="text-white/70 transition hover:text-white">Log out</button></nav></div></header>
     <section className="relative overflow-hidden bg-gradient-to-br from-ink-950 via-ink-900 to-ink-800 text-white">
       <div className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full border border-brand-400/20" /><div className="pointer-events-none absolute -right-2 -top-12 h-44 w-44 rounded-full border border-brand-400/20" /><div className="pointer-events-none absolute bottom-0 left-1/3 h-40 w-40 rounded-full bg-brand-400/5 blur-2xl" />
       <div className="relative mx-auto flex max-w-7xl flex-col gap-6 px-5 py-8 sm:px-8 lg:flex-row lg:items-center lg:justify-between">
         <div className="max-w-xl">
 
           <h1 className="mt-3 text-2xl font-black tracking-tight sm:text-3xl">{hasPurchased ? 'Welcome back' : 'Welcome to Safety Buddy'}{firstName && <>, <span className="text-brand-400">{firstName}</span></>}!</h1>
-          <p className="mt-2 text-sm leading-6 text-white/70">{hasPurchased
+          <p className="mt-2 text-sm leading-6 text-white/70">{trial
+            ? (trial.running ? 'You are on the free trial. Choose a package below whenever you are ready.' : 'Your free trial has ended. Choose a package below and we will guide you through the payment.')
+            : underProvider
+            ? `Your company ${hasPurchased ? 'package has ended' : 'does not have a package yet'}. Enter the activation code from your Training Provider to start using Safety Buddy.`
+            : hasPurchased
             ? 'Your company’s package has ended. This page is where you renew it: choose a package below and we will guide you through the payment.'
             : 'Your company does not have a package yet, and you need one to start using Safety Buddy. This page is where you get started: choose how you would like to begin, then review your order and activate your package.'}</p>
         </div>
@@ -518,28 +607,30 @@ export default function Plans({ plans = [], hasPurchased = false, hasActiveSafet
       {flash.success && <div className="mt-7 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">{flash.success}</div>}
       {pending && !tpOrder && <OrderStatusCard order={latestRequest} />}
       {tpOrder && <div className="mt-7"><TrainingOrderCard application={trainingApplication} plan={providerPlans[0]} orderNo={latestRequest?.order_no} /></div>}
+      {trial && <div className="mt-7"><TrialStatus trial={trial} dashboard={dashboard} /></div>}
       {latestRequest?.status === 'rejected' && <div className="mt-7 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">Your previous request was not approved. You can choose a package again.</div>}
 
       {hasPurchased && <div className="mt-9"><CurrentPackage currentPackage={currentPackage} dashboard={dashboard} hideAmount={Boolean(linkedProvider)} />{canPurchase && <Link href={route('manage.package.payments')} className="mt-4 inline-flex text-sm font-bold text-ink-900 underline decoration-brand-500 decoration-2 underline-offset-4">View payment history</Link>}{inspectorSeats && <InspectorAddon seats={inspectorSeats} canPurchase={canPurchase} />}<SubscriptionHistory history={subscriptionHistory} hideAmount={Boolean(linkedProvider)} /></div>}
 
-      {!pending && !tpOrder && <section id="available-plans" className={hasPurchased ? 'mt-14 scroll-mt-8' : 'scroll-mt-8'}><div className="mb-7"><p className="text-xs font-black uppercase tracking-[.2em] text-brand-800">Find your fit</p><h2 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">{tab === null ? 'How do you want to start?' : hasPurchased ? 'Available packages' : 'Choose a package'}</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-ink-500">{tab === null ? 'Choose one option below. You only see the steps for the option you pick.' : 'Compare what’s included, then request the package that fits your team.'}</p>{hasActiveSafety && <p className="mt-2 text-sm text-ink-500">Your current package is active. Contact Us if you would like to change it before expiry.</p>}</div>
+      {!pending && !tpOrder && <section id="available-plans" className={hasPurchased ? 'mt-14 scroll-mt-8' : 'scroll-mt-8'}><div className="mb-7"><p className="text-xs font-black uppercase tracking-[.2em] text-brand-800">{underProvider ? 'Training Provider' : 'Find your fit'}</p><h2 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">{tab === null ? 'How do you want to start?' : underProvider ? 'Activate your package' : hasPurchased ? 'Available packages' : 'Choose a package'}</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-ink-500">{underProvider ? 'Your Training Provider gives you the activation code.' : tab === null ? 'Choose one option below. You only see the steps for the option you pick.' : 'Compare what’s included, then request the package that fits your team.'}</p>{hasActiveSafety && <p className="mt-2 text-sm text-ink-500">Your current package is active. Contact Us if you would like to change it before expiry.</p>}</div>
         {tab === null
-          ? <div className="grid gap-4 lg:grid-cols-3">
-            {TABS.map(item => <button key={item.id} type="button" onClick={() => setTab(item.id)} className="group flex flex-col rounded-2xl border border-ink-100 bg-white p-6 text-left shadow-sm transition hover:-translate-y-1 hover:border-brand-400 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500">
+          ? <div className={`grid gap-4 ${canTrial ? 'lg:grid-cols-3' : 'lg:grid-cols-2'}`}>
+            {canTrial && <TrialOption days={trialDays} dates={trialDates} />}
+            {/* joining a Training Provider starts from "Register Now" on their public profile, so it is not a choice here */}
+            {TABS.filter(item => item.id !== 'under').map(item => <button key={item.id} type="button" onClick={() => setTab(item.id)} className="group flex flex-col rounded-2xl border border-ink-100 bg-white p-6 text-left shadow-sm transition hover:-translate-y-1 hover:border-brand-400 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500">
               <span className="text-lg font-black text-ink-950">{item.label}</span>
               <span className="mt-2 flex-1 text-sm leading-6 text-ink-500">{item.text}</span>
               <span className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-ink-950">Continue <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" /></span>
             </button>)}
           </div>
-          : pending ? null : <div className="mb-8 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-ink-100 bg-white px-5 py-3 shadow-sm">
-            <p className="text-sm text-ink-500">You chose: <strong className="text-ink-950">{TABS.find(item => item.id === tab)?.label}</strong></p>
-            {!(underProvider || trainingApplication) && <button type="button" onClick={() => setTab(null)} className="text-sm font-bold text-ink-950 underline decoration-brand-500 decoration-2 underline-offset-4">Change option</button>}
-          </div>}
+          : pending || underProvider || providerOnly ? null : <button type="button" onClick={() => setTab(null)} className="mb-6 inline-flex items-center gap-2 rounded-full border border-ink-200 bg-white px-5 py-2.5 text-sm font-bold text-ink-950 shadow-sm transition hover:border-brand-400 hover:bg-brand-50">
+            <ArrowLeft className="h-4 w-4" /> Back
+          </button>}
         {tab !== null && <div role="tabpanel" id="plans-panel">
-          {tab === 'under' && !hasActiveSafety && <ActivationCodeForm />}
-          {tab === 'under' && (linkedProvider
-            ? <div className="mb-8 flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-sm text-emerald-900"><CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" /><p>Your company is registered under <strong>{linkedProvider.name}</strong>{linkedProvider.linked_at ? <> since {date(linkedProvider.linked_at)}</> : null}. Choose a package below.</p></div>
-            : null)}
+          {tab === 'under' && <div className={linkedProvider ? 'grid items-start gap-x-6 lg:grid-cols-[minmax(0,42rem)_minmax(0,1fr)]' : undefined}>
+            {!hasActiveSafety && <ActivationCodeForm />}
+            {linkedProvider && <LinkedProviderCard provider={linkedProvider} />}
+          </div>}
           {tab === 'provider' ? (trainingApplication && trainingApplication.status !== 'rejected'
             ? <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
               <TrainingProviderApply application={trainingApplication} plan={providerPlans[0]} canPurchase={canPurchase} hasActiveSafety={hasActiveSafety} />
@@ -549,7 +640,7 @@ export default function Plans({ plans = [], hasPurchased = false, hasActiveSafet
               <div className="min-w-0"><TrainingProviderPitch plan={providerPlans[0]} /></div>
               <div className="min-w-0"><TrainingProviderApply application={trainingApplication} plan={providerPlans[0]} canPurchase={canPurchase} hasActiveSafety={hasActiveSafety} /></div>
             </div>)
-            : tab === 'under' && !linkedProvider ? null : tabPlans.length
+            : tab === 'under' ? null : tabPlans.length
               ? <div className={`mx-auto grid gap-5 ${tabPlans.length === 1 ? 'max-w-md' : 'max-w-6xl md:grid-cols-2 lg:grid-cols-3'}`}>{tabPlans.map((plan, index) => <div key={plan.id} className={tabPlans.length % 2 === 1 && index === tabPlans.length - 1 ? 'md:col-span-2 md:mx-auto md:w-[calc(50%-0.625rem)] lg:col-span-1 lg:w-full' : ''}><PlanCard plan={plan} pending={pending} hasActiveSafety={hasActiveSafety} canPurchase={canPurchase} dense={tabPlans.length > 1} /></div>)}</div>
               : <p className="rounded-2xl border border-dashed border-ink-200 bg-white p-6 text-sm text-ink-500">No packages available here yet.</p>}
         </div>}
@@ -561,10 +652,10 @@ export default function Plans({ plans = [], hasPurchased = false, hasActiveSafet
     {showExpiryModal && <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink-950/75 p-5" role="presentation">
       <div role="alertdialog" aria-modal="true" aria-labelledby="expiry-title" aria-describedby="expiry-description" className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-3xl bg-white p-6 text-ink-950 shadow-2xl sm:p-9">
         <span className="flex h-12 w-12 items-center justify-center rounded-full bg-orange-100 text-orange-700"><CalendarDays className="h-6 w-6" /></span>
-        <h2 id="expiry-title" className="mt-5 text-2xl font-black">Subscription expired</h2>
-        <p id="expiry-description" className="mt-3 text-sm leading-6 text-ink-500">Payment must be confirmed before you can use Safety Buddy again. {canPurchase ? 'Choose a package below and contact us to arrange payment.' : 'Contact your company admin to renew the package and arrange payment.'}</p>
+        <h2 id="expiry-title" className="mt-5 text-2xl font-black">{trialEnded ? 'Free trial ended' : 'Subscription expired'}</h2>
+        <p id="expiry-description" className="mt-3 text-sm leading-6 text-ink-500">{trialEnded ? 'Your data is kept. ' : ''}{underProvider ? 'Your package must be activated again before you can use Safety Buddy. ' : 'Payment must be confirmed before you can use Safety Buddy again. '}{underProvider ? 'Enter a new activation code from your Training Provider.' : canPurchase ? 'Choose a package below and contact us to arrange payment.' : 'Contact your company admin to renew the package and arrange payment.'}</p>
         {pending && <p className="mt-4 rounded-xl bg-brand-50 p-3 text-sm text-ink-800">Your renewal request is pending. Contact Us at <a href="tel:+60168865619" className="font-bold underline">016-8865619</a> to arrange payment.</p>}
-        <div className="mt-7 flex flex-wrap gap-3">{canPurchase && !pending && <button type="button" onClick={() => { setShowExpiryModal(false); document.getElementById('available-plans')?.scrollIntoView({ behavior: 'smooth' }); }} className="rounded-full bg-brand-400 px-5 py-3 text-sm font-black text-ink-950">Choose a package</button>}<a href="tel:+60168865619" className="rounded-full border border-ink-200 px-5 py-3 text-sm font-bold">Call Us</a><button type="button" onClick={() => setShowExpiryModal(false)} className="rounded-full border border-ink-200 px-5 py-3 text-sm font-bold">View package details</button></div>
+        <div className="mt-7 flex flex-wrap gap-3">{canPurchase && !pending && <button type="button" onClick={() => { setShowExpiryModal(false); document.getElementById('available-plans')?.scrollIntoView({ behavior: 'smooth' }); }} className="rounded-full bg-brand-400 px-5 py-3 text-sm font-black text-ink-950">{underProvider ? 'Enter activation code' : 'Choose a package'}</button>}<a href="tel:+60168865619" className="rounded-full border border-ink-200 px-5 py-3 text-sm font-bold">Call Us</a><button type="button" onClick={() => setShowExpiryModal(false)} className="rounded-full border border-ink-200 px-5 py-3 text-sm font-bold">View package details</button></div>
       </div>
     </div>}
   </>;

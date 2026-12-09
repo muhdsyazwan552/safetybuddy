@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import TabCards from '@/Components/shared/TabCards';
 import { Head, router, usePage } from '@inertiajs/react';
 import { Lock,
     Plus, Pencil, Trash2, Eye, EyeOff, ChevronUp, ChevronDown, RotateCcw, Save, X, GripVertical, BookOpen,
@@ -296,13 +297,15 @@ export default function Safety_Induction({ topics = [], defaultCount = 14 }) {
 
                 {/* toolbar */}
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="inline-flex rounded-2xl bg-gray-200/70 p-1">
-                        {[['edit', 'Edit topics', FileText], ['preview', 'Contractor preview', BookOpen]].map(([k, l, Icon]) => (
-                            <button key={k} onClick={() => setTab(k)} className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition ${tab === k ? 'bg-white text-ink-900 shadow' : 'text-gray-500'}`}>
-                                <Icon className="h-4 w-4" /> {l}
-                            </button>
-                        ))}
-                    </div>
+                    <TabCards
+                        active={tab}
+                        onChange={setTab}
+                        className="flex-1"
+                        tabs={[
+                            { id: 'edit', label: 'Edit topics', hint: 'Add or change the rules.', Icon: FileText },
+                            { id: 'preview', label: 'Contractor preview', hint: 'See what contractors read.', Icon: BookOpen },
+                        ]}
+                    />
                     <div className="flex flex-wrap gap-2">
                         <button onClick={startNew} className="sb-create">
                             <Plus className="h-4 w-4" strokeWidth={3} /> Add topic

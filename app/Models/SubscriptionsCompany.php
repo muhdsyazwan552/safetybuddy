@@ -21,11 +21,14 @@ class SubscriptionsCompany extends Model
         'type', // new, renew
         'serial_no',
         'code',
+        'is_trial',
+        'trial_phone',
     ];
 
     protected $casts = [
         'start_date' => 'date',
         'end_date' => 'date',
+        'is_trial' => 'boolean',
     ];
 
     public function company()

@@ -339,37 +339,52 @@ const toPlanCard = (plan, extraItems = []) => ({
     ],
 });
 
-export default function Landing({ subscriptionPlans = [] }) {
+export default function Landing({ subscriptionPlans = [], trialOffer = null }) {
     const [bar, setBar] = useState(true);
     const [faq, setFaq] = useState(0);
 
     const plans = useMemo(() => subscriptionPlans.map((plan) => toPlanCard(plan)), [subscriptionPlans]);
+    const sectionScrollOffset = bar && trialOffer ? 'scroll-mt-40' : 'scroll-mt-20';
+
+    const announcement = (
+        <AnimatePresence>
+            {bar && (
+                <motion.div initial={{ height: 0 }} animate={{ height: 'auto' }} exit={{ height: 0 }} className="overflow-hidden bg-brand-500 text-ink-900">
+                    <div className="relative mx-auto flex max-w-7xl items-center justify-center px-10 py-2.5 text-center text-xs font-medium sm:text-sm">
+                        {trialOffer ? (
+                            <span>
+                                <strong>Try Safety Buddy free for {trialOffer.days} {trialOffer.days === 1 ? 'day' : 'days'}.</strong>{' '}
+                                One time only.{' '}
+                                <Link href={trialOffer.href} className="inline-flex items-center gap-1 font-bold underline underline-offset-2">
+                                    Start free trial <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                                </Link>
+                            </span>
+                        ) : (
+                            <span>
+                                An integrated digital safety management framework for every project.{' '}
+                                <Link href="/register-view" className="font-semibold underline underline-offset-2">Create your account</Link>
+                            </span>
+                        )}
+                        <button onClick={() => setBar(false)} className="absolute right-3 flex h-6 w-6 items-center justify-center rounded-full bg-ink-900/10 hover:bg-ink-900/20" aria-label="Close">
+                            <X className="h-3.5 w-3.5" />
+                        </button>
+                    </div>
+                </motion.div>
+            )}
+        </AnimatePresence>
+    );
 
     return (
         <div className="font-geist min-h-screen bg-white text-ink-950 antialiased selection:bg-brand-300">
             <Head title="Safety Buddy CMERI – Control. Monitor. Measure. Enforce. Report. Improve." />
 
-            {/* announcement bar */}
-            <AnimatePresence>
-                {bar && (
-                    <motion.div initial={{ height: 0 }} animate={{ height: 'auto' }} exit={{ height: 0 }} className="overflow-hidden bg-brand-500 text-ink-900">
-                        <div className="relative mx-auto flex max-w-7xl items-center justify-center px-10 py-2.5 text-center text-xs font-medium sm:text-sm">
-                            <span>
-                                An integrated digital safety management framework for every project.{' '}
-                                <Link href="/register-view" className="font-semibold underline underline-offset-2">Create your account</Link>
-                            </span>
-                            <button onClick={() => setBar(false)} className="absolute right-3 flex h-6 w-6 items-center justify-center rounded-full bg-ink-900/10 hover:bg-ink-900/20" aria-label="Close">
-                                <X className="h-3.5 w-3.5" />
-                            </button>
-                        </div>
-                    </motion.div>
-                )}
-            </AnimatePresence>
+            {!trialOffer && announcement}
+            <div className="sticky top-0 z-40">
+                {trialOffer && announcement}
+                <PublicNavbar onLanding />
+            </div>
 
-            {/* nav */}
-            <PublicNavbar onLanding />
-
-            <main id="top">
+            <main id="top" className={sectionScrollOffset}>
                 {/* HERO */}
                 <section className="px-1 sm:px-1.5">
                     <Photo src="hero.jpg" alt="Safety officer reviewing site records on a tablet" loading="eager" imageClassName="object-[34%_center] sm:object-center" className="min-h-[760px] rounded-[28px] lg:min-h-[880px]">
@@ -434,7 +449,7 @@ export default function Landing({ subscriptionPlans = [] }) {
                 </section>
 
                 {/* CMERI foundation */}
-                <section id="cmeri" className="mx-auto max-w-[1400px] scroll-mt-20 px-5 py-16 sm:px-8">
+                <section id="cmeri" className={`mx-auto max-w-[1400px] px-5 py-16 sm:px-8 ${sectionScrollOffset}`}>
                     <Reveal><SectionTag>The CMERI foundation</SectionTag></Reveal>
                     <Reveal delay={0.05}><H2>Six core principles for a safer<br />and better managed workplace</H2></Reveal>
 
@@ -496,7 +511,7 @@ export default function Landing({ subscriptionPlans = [] }) {
                 </section>
 
                 {/* key system modules */}
-                <section id="modules" className="scroll-mt-20 bg-gray-50 py-20">
+                <section id="modules" className={`bg-gray-50 py-20 ${sectionScrollOffset}`}>
                     <div className="mx-auto max-w-[1400px] px-5 sm:px-8">
                         <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
                             <div>
@@ -603,7 +618,7 @@ export default function Landing({ subscriptionPlans = [] }) {
                 </section>
 
                 {/* pricing */}
-                <section id="pricing" className="scroll-mt-20 bg-gray-50 py-20">
+                <section id="pricing" className={`bg-gray-50 py-20 ${sectionScrollOffset}`}>
                     <div className="mx-auto max-w-[1400px] px-5 sm:px-8">
                         <div className="text-center">
                             
@@ -617,7 +632,7 @@ export default function Landing({ subscriptionPlans = [] }) {
                 </section>
 
                 {/* FAQ */}
-                <section className="mx-auto max-w-[1400px] px-5 pb-20 sm:px-8">
+                <section className="mx-auto mt-12 max-w-[1400px] px-5 pb-20 sm:px-8 lg:mt-16">
                     <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr]">
                         <div>
                             <Reveal><SectionTag>Frequently asked questions</SectionTag></Reveal>
@@ -696,7 +711,7 @@ export default function Landing({ subscriptionPlans = [] }) {
                 {/* about with scroll-reveal text */}
                 {SHOW.about && (
                 <>
-                <section id="about" className="mx-auto max-w-[1400px] scroll-mt-20 px-5 py-20 sm:px-8">
+                <section id="about" className={`mx-auto max-w-[1400px] px-5 py-20 sm:px-8 ${sectionScrollOffset}`}>
                     <SectionTag>Know about us</SectionTag>
                     <ScrollWords
                         text="Safety Buddy — CMERI helps companies control, monitor, measure, enforce, report and improve safety performance. Every finding has an owner, every result is measured and every action is on record."
@@ -795,7 +810,7 @@ export default function Landing({ subscriptionPlans = [] }) {
             </main>
 
             {/* footer */}
-            <footer id="contact" className="mx-auto max-w-[1400px] scroll-mt-20 px-5 pb-8 pt-20 sm:px-8">
+            <footer id="contact" className={`mx-auto max-w-[1400px] px-5 pb-8 pt-20 sm:px-8 ${sectionScrollOffset}`}>
                 <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-5">
                     <div className="lg:col-span-2">
                         <div className="flex items-center">
@@ -810,7 +825,7 @@ export default function Landing({ subscriptionPlans = [] }) {
                     </div>
 
                     {[
-                        { t: 'Product', l: [['What is CMERI', '#top'], ['Framework', '#cmeri'], ['Key modules', '#modules'], ['Pricing', '#pricing']] },
+                        { t: 'Product', l: [['What is CMERI', '#top'], ['Framework', '#cmeri'], ['Key modules', '#modules'], ['Pricing', '#pricing'], ['System Guide (PDF)', '/docs/safety-buddy-cmeri-guide.pdf']] },
                         { t: 'Company', l: [['Pricing', '#pricing'],['Contact', '#contact']] },
                         { t: 'Access', l: [['Sign in', '/login'], ['Create account', '/register-view']] },
                     ].map((c) => (
@@ -818,7 +833,7 @@ export default function Landing({ subscriptionPlans = [] }) {
                             <p className="text-sm font-semibold">{c.t}</p>
                             <ul className="mt-4 space-y-2.5 text-sm text-gray-500">
                                 {c.l.map(([label, href]) => (
-                                    <li key={label}><a href={href} className="transition hover:text-ink-950">{label}</a></li>
+                                    <li key={label}><a href={href} {...(href.endsWith('.pdf') && { target: '_blank', rel: 'noopener noreferrer' })} className="transition hover:text-ink-950">{label}</a></li>
                                 ))}
                             </ul>
                         </div>

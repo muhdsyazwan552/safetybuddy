@@ -1,10 +1,4 @@
 @extends('pdf.inspection-report-layout')
-@section('brand')
-@if($companyLogo)
-    <img class="brand-logo" src="{{ $companyLogo }}" alt="">
-@endif
-<span class="company-name">{{ $company }}</span>
-@endsection
 @section('heading', 'DAILY REPORT')
 @section('body')
 @php

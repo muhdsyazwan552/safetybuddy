@@ -69,6 +69,12 @@ class SeriesCodes
         });
     }
 
+    /** Next receipt number of a Training Provider, e.g. DJ-000001/RCP/001. Call inside a transaction. */
+    public static function nextReceiptNo(Company $provider): string
+    {
+        return DB::transaction(fn () => ($provider->code ?: 'CO').'/RCP/'.self::number(self::next("receipt:{$provider->id}")));
+    }
+
     private static function next(string $scope): int
     {
         DB::table('series_code_counters')->insertOrIgnore(['scope' => $scope, 'next_number' => 1]);

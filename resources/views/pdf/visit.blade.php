@@ -1,7 +1,4 @@
 @extends('pdf.inspection-report-layout')
-@section('brand')
-<span class="company-name">{{ $company }}</span>
-@endsection
 @section('heading', 'TOOLBOX TALK, SP SAMPLING & INSPECTION REPORT')
 @section('body')
 @php

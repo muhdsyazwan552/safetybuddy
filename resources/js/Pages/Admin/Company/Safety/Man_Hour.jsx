@@ -1,6 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Head, Link, useForm } from '@inertiajs/react';
-import { Bar, BarChart, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import Bar3D from '@/Components/shared/Bar3D';
+import Pie3D from '@/Components/shared/Pie3D';
+import TabCards from '@/Components/shared/TabCards';
+import { Building2, Layers } from 'lucide-react';
 import AppLayout from '@/Pages/Admin/Company/Safety/Layout';
 import TableViewIcon, { tableViewActionClass } from '@/Components/shared/TableViewIcon';
 import SeriesCode from '@/Components/shared/SeriesCode';
@@ -212,10 +216,10 @@ const ManHour = ({ title = 'Manhours & Incident', projects = [], entries = [] })
           <button onClick={openModal} className="sb-create"><span className="text-lg leading-none">+</span> Add daily manhour</button>
         </div>
 
-        <div className="inline-flex rounded-lg border border-slate-200 bg-white p-1 shadow-sm">
-          <Link href="/man-hour" className="rounded-md bg-blue-600 px-3 py-2 text-sm font-semibold text-white">Company view</Link>
-          <Link href="/man-hour/overall" className="rounded-md px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100">Overall view</Link>
-        </div>
+        <TabCards active="company" tabs={[
+          { id: 'company', href: '/man-hour', label: 'Company view', hint: 'One company at a time.', Icon: Building2 },
+          { id: 'overall', href: '/man-hour/overall', label: 'Overall view', hint: 'All companies combined.', Icon: Layers },
+        ]} />
 
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
           <h2 className="font-bold text-slate-800">Manhour report</h2>
@@ -303,11 +307,11 @@ const ManHour = ({ title = 'Manhours & Incident', projects = [], entries = [] })
         <div className="grid gap-6 xl:grid-cols-2">
           <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="mb-4"><h2 className="font-bold text-slate-800">Average daily workers by project</h2><p className="text-sm text-slate-500">{chartPeriod}. Subcontractor headcounts are combined for each project day.</p></div>
-            <div className="h-72">{projectWorkforceData.length ? <ResponsiveContainer width="100%" height="100%"><BarChart data={projectWorkforceData} margin={{ top: 10, right: 12, left: -20, bottom: 36 }}><XAxis dataKey="project" interval={0} angle={-22} textAnchor="end" tick={{ fontSize: 12 }} /><YAxis allowDecimals={false} /><Tooltip formatter={(value) => [number(value), 'Average workers']} /><Bar dataKey="workers" name="Average workers" fill="#EAB308" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer> : <EmptyChart />}</div>
+            <div className="h-72">{projectWorkforceData.length ? <ResponsiveContainer width="100%" height="100%"><BarChart data={projectWorkforceData} margin={{ top: 16, right: 16, left: -20, bottom: 36 }}><XAxis dataKey="project" interval={0} angle={-22} textAnchor="end" tick={{ fontSize: 12 }} /><YAxis allowDecimals={false} /><Tooltip formatter={(value) => [number(value), 'Average workers']} /><Bar dataKey="workers" name="Average workers" fill="#EAB308" shape={<Bar3D />} maxBarSize={64} /></BarChart></ResponsiveContainer> : <EmptyChart />}</div>
           </section>
           <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="mb-4"><h2 className="font-bold text-slate-800">Cumulative manhours breakdown</h2><p className="text-sm text-slate-500">{chartPeriod}, grouped by project.</p></div>
-            <div className="h-72">{cumulativeBreakdown.length ? <ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={cumulativeBreakdown} dataKey="value" nameKey="name" cx="50%" cy="46%" outerRadius="70%" label={({ percent }) => `${Math.round(percent * 100)}%`}>{cumulativeBreakdown.map((item, index) => <Cell key={item.name} fill={CHART_COLORS[index % CHART_COLORS.length]} />)}</Pie><Tooltip formatter={(value) => [`${number(value)} hrs`, 'Manhours']} /><Legend verticalAlign="bottom" height={44} /></PieChart></ResponsiveContainer> : <EmptyChart />}</div>
+            {cumulativeBreakdown.length ? <Pie3D data={cumulativeBreakdown.map((item, index) => ({ name: item.name, value: item.value, color: CHART_COLORS[index % CHART_COLORS.length] }))} format={(value) => `${number(value)} hrs`} /> : <div className="h-72"><EmptyChart /></div>}
           </section>
         </div>
 

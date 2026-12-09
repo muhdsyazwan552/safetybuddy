@@ -14,8 +14,8 @@ const fields = [
 
 const errorText = (error) => Array.isArray(error) ? error[0] : error;
 
-export default function Register() {
-  const [form, setForm] = useState({ name: '', email: '', phone: '', address: '', password: '', password_confirmation: '', terms: false });
+export default function Register({ trainingProvider = null, providerUnavailable = false }) {
+  const [form, setForm] = useState({ name: '', email: '', phone: '', address: '', password: '', password_confirmation: '', terms: false, provider: trainingProvider?.uuid ?? null });
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -69,10 +69,24 @@ export default function Register() {
           <p className="mb-3 text-xs font-bold uppercase tracking-[0.2em] text-brand-800">Safety Buddy</p>
           <h2 className="text-3xl font-bold tracking-tight text-ink-950">Register</h2>
           <h3 className="mt-7 text-sm font-bold text-ink-950">Manage all your safety work efficiently</h3>
-          <p className="mt-2 max-w-md text-sm leading-6 text-ink-500">Set up your company account to choose a package and get started after payment is confirmed.</p>
+          <p className="mt-2 max-w-md text-sm leading-6 text-ink-500">{trainingProvider ? 'Set up your company account, then enter the activation code from your Training Provider to get started.' : 'Set up your company account to choose a package and get started after payment is confirmed.'}</p>
         </div>
 
+        {trainingProvider && <div className="mb-6 flex items-start gap-3 rounded-xl border border-brand-300 bg-brand-50 p-4">
+          {trainingProvider.logo_url
+            ? <img src={trainingProvider.logo_url} alt="" className="h-12 w-12 shrink-0 rounded-lg border border-brand-200 bg-white object-contain p-1" />
+            : <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-brand-400 text-lg font-black text-ink-950">{trainingProvider.name.charAt(0).toUpperCase()}</span>}
+          <div className="min-w-0 text-xs leading-5 text-ink-500">
+            <p className="font-bold uppercase tracking-wider text-brand-800">Registering under Training Provider</p>
+            <p className="break-words text-base font-bold text-ink-950">{trainingProvider.name}</p>
+            <p className="mt-1">Your company will be linked to this provider, who can see your company name and contact details. You cannot change this yourself later.</p>
+            <a href="/register-view" className="mt-1 inline-block font-semibold text-ink-950 underline decoration-brand-400 underline-offset-2">Register without a Training Provider</a>
+          </div>
+        </div>}
+        {providerUnavailable && <p role="alert" className="mb-6 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">That Training Provider is not available. You can still register, or <a href="/training-providers" className="font-semibold underline">choose another provider</a>.</p>}
+
         <form onSubmit={submit}>
+          {errors.provider && <p role="alert" className="mb-5 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{errorText(errors.provider)}</p>}
           {errors.general && <p role="alert" className="mb-5 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{errors.general}</p>}
 
           <div className="grid gap-x-4 gap-y-4 sm:grid-cols-2">

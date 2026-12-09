@@ -39,6 +39,8 @@ class CompanySeatLimitsTest extends TestCase
             $table->date('start_date');
             $table->date('end_date');
             $table->string('status');
+            $table->boolean('is_trial')->default(false);
+            $table->string('trial_registration_no')->nullable();
         });
         Schema::create('subscription_plan_requests', function (Blueprint $table) {
             $table->id();

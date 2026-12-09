@@ -77,6 +77,45 @@ class ReportBuilder
         return $any && $sampled > 0 ? [$sampled, $notReg] : [null, null];
     }
 
+    /**
+     * The same samples as spFor() for every project, day and subcontractor at once.
+     * Returns rows of [project_id, date, subcon_id, sampled, not_registered].
+     */
+    public static function spByDay($talks)
+    {
+        $ids = $talks->pluck('id');
+        $rows = DB::table('toolbox_talk_sp')->whereIn('toolbox_talk_id', $ids)->get()->groupBy('toolbox_talk_id');
+        $attendees = DB::table('toolbox_talk_attendees as a')
+            ->join('subcon_staff as s', 's.id', '=', 'a.subcon_staff_id')
+            ->whereIn('a.toolbox_talk_id', $ids->diff($rows->keys()))
+            ->groupBy('a.toolbox_talk_id', 's.company_id')
+            ->selectRaw('a.toolbox_talk_id, s.company_id, COUNT(*) AS total')
+            ->get()->groupBy('toolbox_talk_id');
+
+        $days = [];
+        $add = function ($talk, $subconId, int $sampled, int $notReg) use (&$days) {
+            $date = optional($talk->inspection_date)->format('Y-m-d');
+            $key = $talk->project_id . '|' . $date . '|' . $subconId;
+            $days[$key] ??= ['project_id' => (int) $talk->project_id, 'date' => $date, 'subcon_id' => (int) $subconId, 'sampled' => 0, 'not_registered' => 0];
+            $days[$key]['sampled'] += $sampled;
+            $days[$key]['not_registered'] += $notReg;
+        };
+
+        foreach ($talks as $talk) {
+            if ($own = $rows->get($talk->id)) {
+                foreach ($own as $row) {
+                    $add($talk, $row->subcon_company_id, (int) $row->sampled, (int) $row->not_registered);
+                }
+            } elseif ((int) $talk->sp_sampled > 0) {
+                foreach ($attendees->get($talk->id, []) as $row) {
+                    $add($talk, $row->company_id, (int) $row->total, (int) round((int) $talk->sp_not_registered * $row->total / (int) $talk->sp_sampled));
+                }
+            }
+        }
+
+        return collect(array_values($days))->where('sampled', '>', 0)->values();
+    }
+
     /** A stored snapshot is only trusted when it is complete. */
     private static function usable($snapshot): bool
     {
