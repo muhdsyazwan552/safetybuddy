@@ -26,122 +26,6 @@ import { whatsappLink } from "@/Helpers/whatsapp";
 
 const ease = [0.22, 1, 0.36, 1];
 
-const STEPS = [
-    {
-        title: "Choose a provider",
-        text: "Find a verified Training Provider from the list below.",
-        points: [
-            "Search by name, town or state, or use your location.",
-            "Click View Profile to get their WhatsApp, phone and email.",
-        ],
-    },
-    {
-        title: "Contact your provider",
-        text: "Agree on your package and ask for your activation code.",
-        points: [
-            "Discuss the training, package and price with them.",
-            "Make payment to the provider, not to Safety Buddy.",
-            "Request your activation code from them.",
-        ],
-    },
-    {
-        title: "Register",
-        text: "Click Register For Training on your provider's card.",
-        points: [
-            "Your company is linked to that provider automatically.",
-            "Fill in your company details and verify your email.",
-        ],
-    },
-    {
-        title: "Activate your plan",
-        text: "Sign in and enter your activation code.",
-        points: [
-            "The activation page opens after you sign in.",
-            "Type the code exactly as given, including the dashes.",
-            "Your package activates straight away for one year.",
-        ],
-    },
-];
-
-function GetStarted() {
-    return (
-        <section aria-labelledby="get-started-title" className="mt-10">
-            <h2
-                id="get-started-title"
-                className="text-2xl font-extrabold tracking-tight text-ink-900"
-            >
-                How to get started
-            </h2>
-            <ol
-                role="list"
-                className="mt-4 grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-4"
-            >
-                {STEPS.map((step, index) => (
-                    <li
-                        key={step.title}
-                        className={`flex min-w-0 flex-col rounded-2xl border bg-white px-5 pb-4 pt-5 shadow-sm sm:min-h-[15rem] ${
-                            step.link ? "border-brand-300" : "border-gray-200"
-                        }`}
-                    >
-                        <span
-                            aria-hidden="true"
-                            className={`flex h-9 w-9 items-center justify-center rounded-xl text-sm font-extrabold text-ink-900 ${
-                                step.link ? "bg-brand-400" : "bg-brand-100"
-                            }`}
-                        >
-                            {index + 1}
-                        </span>
-                        <h3 className="mt-3 font-extrabold tracking-tight text-ink-900">
-                            {step.title}
-                        </h3>
-                        <p className="mt-1 flex-1 pb-3 text-sm leading-6 text-gray-600">
-                            {step.text}
-                        </p>
-                        {step.link && (
-                            <Link
-                                href={step.link.href}
-                                className="mb-2 inline-flex min-h-11 items-center justify-between gap-2 rounded-xl bg-brand-400 px-3 text-sm font-bold text-ink-900 transition-colors hover:bg-brand-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-900"
-                            >
-                                {step.link.label}
-                                <ArrowRight aria-hidden="true" className="h-4 w-4" />
-                            </Link>
-                        )}
-                        <details className="group border-t border-gray-100">
-                            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-sm text-sm font-bold text-gray-700 hover:text-ink-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-900 [&::-webkit-details-marker]:hidden">
-                                <span>
-                                    <span className="group-open:hidden">
-                                        View details
-                                    </span>
-                                    <span className="hidden group-open:inline">
-                                        Hide details
-                                    </span>
-                                    <span className="sr-only">
-                                        {" "}for {step.title}
-                                    </span>
-                                </span>
-                                <ChevronDown
-                                    aria-hidden="true"
-                                    className="h-4 w-4 shrink-0 group-open:rotate-180"
-                                />
-                            </summary>
-                            <ul className="list-disc space-y-1.5 pb-3 pl-4 text-sm leading-5 text-gray-600 marker:text-brand-600">
-                                {step.points.map((point) => (
-                                    <li key={point}>{point}</li>
-                                ))}
-                            </ul>
-                        </details>
-                    </li>
-                ))}
-            </ol>
-            <p className="mt-4 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-                <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
-                Only pay a Training Provider listed on this page. Never share your
-                login password.
-            </p>
-        </section>
-    );
-}
-
 /** Counts up to the value; shows it straight away when motion is reduced. */
 function CountUp({ value, reduce }) {
     const target = Number(value) || 0;
@@ -707,7 +591,10 @@ export default function TrainingProviders({
                         </nav>
                     )}
 
-                    <GetStarted />
+                    <p className="mt-6 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                        <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
+                        Only pay a Training Provider listed on this page. Never share your login password.
+                    </p>
                 </div>
 
                 <PublicFooter />
