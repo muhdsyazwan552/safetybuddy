@@ -13,13 +13,14 @@ const STATUS = {
 const ACTION = { closed: 'Approved', approved: 'Approved', reopened: 'Reopened' };
 
 export default function Incident_Show({ incident: i }) {
-    const [status, statusClass] = STATUS[i.status.replace(/\s+/g, '')] || STATUS.open;
+    const state = i.status.replace(/\s+/g, '');
+    const [status, statusClass] = STATUS[state] || STATUS.open;
 
     return (
         <AppLayout title="Incident Detail">
             <Head title={`Incident ${i.series_code || ''}`.trim()} />
             <div className="mx-auto max-w-7xl space-y-6 px-4 pb-10 lg:px-8">
-                <PageHeader backHref="/incident-statistic" code={i.series_code} title={i.type || 'Incident'} status={status} statusClass={statusClass} pdfHref={`/pdf/incident/${i.id}`} />
+                <PageHeader backHref="/incident-statistic" code={i.series_code} title={i.type || 'Incident'} status={status} statusClass={statusClass} pdfHref={state === 'closed' ? `/pdf/incident/${i.id}` : null} />
                 <ReviewProgress kind="incident" status={i.status} />
 
                 <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">

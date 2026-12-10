@@ -537,9 +537,6 @@ class ReviewController extends Controller
     public function visitVerify(int $id)
     {
         $staffId = CompanyStaff::where('user_id', Auth::id())->value('id');
-        InspectionApproval::assertCasesClosed(
-            Inspection::where('toolbox_talk_id', $this->visitTalk($id)->id)->where('status', Inspection::STATUS_PENDING)->get()
-        );
         $c = ['status' => \App\Models\Inspection::STATUS_VERIFIED, 'verified_by' => $staffId, 'verified_at' => now(), 'review_comment' => null];
         $this->stepVisit($id, \App\Models\Inspection::STATUS_PENDING, $c, $c);
 
@@ -837,9 +834,7 @@ class ReviewController extends Controller
         return $case;
     }
 
-    /**
-     * Accept the contractor's reply - the case is closed. The inspection can only be verified and approved after this.
-     */
+    /** Close the case by accepting the contractor's reply. */
     public function closeCase(Request $request, string $type, int $id)
     {
         $case = $this->findCase($type, $id);

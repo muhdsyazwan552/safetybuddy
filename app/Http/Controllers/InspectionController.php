@@ -5,11 +5,13 @@ namespace App\Http\Controllers;
 use App\Support\UploadedAssets;
 use App\Support\InspectionApproval;
 use App\Models\Inspection;
+use App\Models\InspectionCategory;
 use App\Models\Incident;
 use App\Models\Company;
 use App\Models\CompanyStaff;
 use App\Models\Project;
 use App\Models\SubconCompany;
+use App\Models\SubconStaff;
 use App\Models\ToolboxTopic;
 use App\Models\ToolboxTalks;
 use App\Models\User;
@@ -448,30 +450,14 @@ class InspectionController extends Controller
             $photos = $inspection->photo ? [$inspection->photo] : [];
         }
 
-        $reviewerName = function ($record) {
-            if (!$record || !$record->review_by) {
-                return null;
-            }
-            return optional(CompanyStaff::find($record->review_by))->name;
-        };
-
-        // Other inspections for the same project / subcon, for quick context
-        $related = Inspection::with('topic')
-            ->where('project_id', $inspection->project_id)
-            ->where('id', '!=', $inspection->id)
-            ->when($inspection->subcon_company_id, fn ($q) => $q->where('subcon_company_id', $inspection->subcon_company_id))
-            ->orderBy('inspection_date', 'desc')
-            ->limit(5)
-            ->get()
-            ->map(fn ($i) => [
-                'id' => $i->id,
-                'topic' => $i->topic->name ?? 'N/A',
-                'evaluation' => $i->evaluation,
-                'inspection_date' => $i->inspection_date ? $i->inspection_date->format('Y-m-d') : null,
-            ])->values();
+        $categoryId = $inspection->topic?->inspection_category_id;
+        $category = $categoryId ? InspectionCategory::whereKey($categoryId)->value('name') : null;
+        $inspectee = $inspection->inspectee_id && $inspection->subcon_company_id
+            ? SubconStaff::where('company_id', $inspection->subcon_company_id)->whereKey($inspection->inspectee_id)->value('name')
+            : null;
 
         $roleId = (int) Auth::user()->role_id;
-        $inspection->load(['verifier:id,name', 'approver:id,name']);
+        $inspection->load(['verifier:id,name', 'approver:id,name', 'toolboxTalk:id,code']);
 
         return Inertia::render('Admin/Company/Safety/Inspection_Show', [
             'title' => 'Inspection Details',
@@ -483,9 +469,8 @@ class InspectionController extends Controller
                     && in_array($inspection->status, [Inspection::STATUS_PENDING, Inspection::STATUS_VERIFIED], true),
             ],
             'photos' => array_map(UploadedAssets::url(...), array_values($photos)),
-            'ncReviewer' => $reviewerName($inspection->non_conformance),
-            'ccReviewer' => $reviewerName($inspection->client_complaint),
-            'related' => $related,
+            'category' => $category,
+            'inspectee' => $inspectee,
         ]);
     }
 
@@ -509,7 +494,6 @@ class InspectionController extends Controller
     {
         $staff = $this->reviewer(self::VERIFIER_ROLES, $inspection);
         abort_unless($inspection->status === Inspection::STATUS_PENDING, 422, 'Inspection is not awaiting verification.');
-        InspectionApproval::assertCasesClosed([$inspection]);
 
         $inspection->update([
             'status' => Inspection::STATUS_VERIFIED,

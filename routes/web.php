@@ -141,6 +141,8 @@ Route::prefix('subcon')->group(function () {
     Route::post('/{token}/attendance', [\App\Http\Controllers\SubconPortalController::class, 'saveAttendance'])->name('subcon.public.attendance.save');
     Route::get('/{token}/cases/{type}/{id}', [\App\Http\Controllers\SubconPortalController::class, 'showCase'])
         ->where('type', 'nc|cc')->where('id', '[0-9]+')->name('subcon.public.case.show');
+    Route::get('/{token}/cases/{type}/{id}/inspection', [\App\Http\Controllers\SubconPortalController::class, 'showCaseInspection'])
+        ->where('type', 'nc|cc')->whereNumber('id')->name('subcon.public.case.inspection');
     Route::post('/{token}/cases/{type}/{id}/respond', [\App\Http\Controllers\SubconPortalController::class, 'respondCase'])
         ->where('type', 'nc|cc')->name('subcon.public.case.respond');
     Route::post('/{token}/safety-passport/{topicId}', [\App\Http\Controllers\SubconPortalController::class, 'toggleInduction'])->name('subcon.public.passport.toggle');

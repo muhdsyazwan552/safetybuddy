@@ -2,7 +2,7 @@ import BackLink from '@/Components/shared/BackLink';
 // resources/js/Pages/Contractor/CaseDetail.jsx
 // One NC / CC case for the team leader: full detail and the reply box.
 import React from 'react';
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
 import Toast from '@/Components/Toast';
 import ReloadButton from '@/Components/shared/ReloadButton';
@@ -12,6 +12,7 @@ import { ReplyBox } from './Components/CasesPanel';
 
 export default function CaseDetail({ company, item, public_token, leader_key }) {
     const kind = item.type === 'nc' ? 'Non-conformance' : 'Client complaint';
+    const inspectionHref = `/subcon/${public_token}/cases/${item.type}/${item.id}/inspection?${new URLSearchParams({ leader_key })}`;
 
     return (
         <>
@@ -33,7 +34,11 @@ export default function CaseDetail({ company, item, public_token, leader_key }) 
 
                 <main className="mx-auto max-w-3xl space-y-4 px-4 py-4">
                     <ReviewProgress kind="case" record={item} />
-                    <CaseCard item={item} />
+                    <CaseCard item={item}>
+                        <Link href={inspectionHref} className="text-sm font-bold text-brand-800 hover:underline">
+                            View linked inspection
+                        </Link>
+                    </CaseCard>
                     <ReplyBox item={item} publicToken={public_token} leaderKey={leader_key} />
                 </main>
             </div>

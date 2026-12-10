@@ -1,44 +1,38 @@
 import React from 'react';
 import { Check, RotateCcw } from 'lucide-react';
+import { caseState } from './caseState';
 
-export function caseState(record) {
-    if (record?.state) return record.state;
-    if (record?.status === 'closed') return 'closed';
-    if (record?.return_reason) return 'returned';
-    return record?.subcon_response ? 'responded' : 'open';
-}
-
-function caseProgress(record, inspectionStatus) {
+function caseProgress(record) {
     const state = caseState(record);
     const returned = state === 'returned';
-    const submitted = state === 'responded' || state === 'closed';
-    const approval = inspectionStatus ?? record?.inspection?.approval ?? record?.inspection?.status;
-    const verified = submitted && ['verified', 'approved'].includes(approval);
-    const approved = submitted && approval === 'approved';
+    const closed = state === 'closed';
+    const submitted = state === 'responded' || closed;
 
     return {
         steps: [
-            { label: 'Action', who: 'Waiting action', done: submitted, active: !submitted, returned },
-            { label: 'Submitted', who: 'Done action', done: submitted },
-            { label: verified ? 'Verified' : 'Verify', who: 'Supervisor', done: verified, active: submitted && !verified },
-            { label: approved ? 'Approved' : 'Approve', who: 'Manager', done: approved, active: verified && !approved },
+            { label: 'Action', who: 'Subcontractor', done: submitted, active: !submitted, returned },
+            { label: 'Submitted', who: 'Subcontractor', done: submitted },
+            { label: closed ? 'Verified' : 'Verify', who: 'Reviewer', done: closed, active: state === 'responded' },
+            { label: closed ? 'Approved' : 'Approve', who: 'Reviewer', done: closed },
         ],
-        detail: returned ? 'Returned to subcontractor for corrective action'
-            : !submitted ? 'Awaiting subcontractor action'
-                : !verified ? 'Action submitted. Awaiting supervisor verification.'
-                    : !approved ? 'Verified by supervisor. Awaiting manager approval.'
-                        : state === 'closed' ? 'Approved and closed' : 'Approved by manager',
+        detail: {
+            open: 'Awaiting subcontractor corrective action',
+            returned: 'Corrective action returned to subcontractor',
+            responded: 'Corrective action submitted. Awaiting case review.',
+            closed: 'Case closed',
+        }[state],
     };
 }
 
 export default function ReviewProgress({ kind, status, record, className = '' }) {
     const caseWorkflow = kind === 'case';
-    const visitWorkflow = kind === 'visit';
+    const visitWorkflow = kind === 'visit' || kind === 'inspection';
+    const title = caseWorkflow ? 'Case progress' : kind === 'inspection' ? 'Inspection review progress' : 'Review progress';
     const state = (status || (visitWorkflow ? 'pending_verification' : 'open')).toLowerCase().replace(/\s+/g, '');
     const approved = visitWorkflow ? state === 'approved' : state === 'closed';
     const reviewed = visitWorkflow ? ['verified', 'approved'].includes(state) : ['inprogress', 'closed'].includes(state);
     const returned = visitWorkflow && state === 'rejected';
-    const { steps, detail } = caseWorkflow ? caseProgress(record, status) : {
+    const { steps, detail } = caseWorkflow ? caseProgress(record) : {
         steps: [
             { label: 'Submitted', who: visitWorkflow ? 'Inspector' : 'Reporter', done: true },
             { label: returned ? 'Returned' : reviewed ? 'Verified' : 'Verify', who: 'Supervisor', done: reviewed, active: !reviewed, returned },
@@ -50,15 +44,15 @@ export default function ReviewProgress({ kind, status, record, className = '' })
     };
 
     return (
-        <section className={`rounded-2xl border border-gray-200 bg-white p-4 ${className}`} aria-label="Review progress">
-            <p className="text-xs font-extrabold uppercase tracking-wider text-gray-500">Review progress</p>
+        <section className={`rounded-2xl border border-gray-200 bg-white p-4 ${className}`} aria-label={title}>
+            <p className="text-xs font-extrabold uppercase tracking-wider text-gray-500">{title}</p>
             <p className="mt-1 text-sm font-semibold text-gray-700">{detail || 'Awaiting review'}</p>
             <ol className={`mt-4 grid gap-2 ${caseWorkflow ? 'grid-cols-4' : 'grid-cols-3'}`}>
                 {steps.map((step, index) => {
                     const { active, returned: isReturned } = step;
                     return (
                         <li key={index} aria-current={active ? 'step' : undefined} className="relative flex flex-col items-center text-center">
-                            {index > 0 && <span className={`absolute right-1/2 top-4 h-0.5 w-full ${step.done ? 'bg-emerald-500' : 'bg-gray-200'}`} aria-hidden="true" />}
+                                {index > 0 && <span className={`absolute right-1/2 top-4 h-0.5 w-full ${step.done ? 'bg-emerald-500' : 'bg-gray-200'}`} aria-hidden="true" />}
                             <span className={`relative z-10 flex h-8 w-8 items-center justify-center rounded-full border-2 text-xs font-extrabold ${
                                 isReturned ? 'border-red-500 bg-red-500 text-white' : step.done ? 'border-emerald-600 bg-emerald-600 text-white' : active ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-gray-200 bg-white text-gray-400'
                             }`}>

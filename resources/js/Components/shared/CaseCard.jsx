@@ -3,7 +3,7 @@ import ReplyPhotos from '@/Components/shared/ReplyPhotos';
 // Shared card for a Non-conformance / Client complaint case.
 // Used by the subcontractor leader page and the Supervisor / Manager review portal.
 import React from 'react';
-import { REVIEW_STATUS, cardTone } from '@/Components/inspector/kit';
+import { cardTone } from '@/Components/inspector/kit';
 import { caseStateOf } from '@/Components/shared/caseState';
 import { AlertTriangle, MessageSquareWarning, CheckCircle2, ChevronDown, Clock, RotateCcw } from 'lucide-react';
 
@@ -37,12 +37,10 @@ export default function CaseCard({ item, children, showReply = true, collapsible
     const tone = cardTone(item.state);
     const Icon = isNc ? AlertTriangle : MessageSquareWarning;
     const i = item.inspection || {};
-    const approval = REVIEW_STATUS[i.approval] || REVIEW_STATUS.pending_verification;
     const closed = item.state === 'closed';
     const full = !collapsible || open;
 
     const statusClass = 'font-extrabold uppercase tracking-wide';
-    const approvalColor = approval.badge.split(' ').find((c) => c.startsWith('text-')) || 'text-gray-600';
 
     const summary = (
         <>
@@ -62,7 +60,6 @@ export default function CaseCard({ item, children, showReply = true, collapsible
                 <Row label="Project">{i.project || '-'}</Row>
                 {i.subcon && <Row label="Subcontractor">{i.subcon}</Row>}
                 {!collapsible && i.inspector && <Row label="Inspector">{i.inspector}</Row>}
-                <Row label="Approval status"><span className={`${statusClass} ${approvalColor}`}>{approval.label}</span></Row>
                 <Row label="Case status"><span className={`${statusClass} ${caseStateOf(item).text}`}>{caseStateOf(item).label}</span></Row>
             </dl>
         </>

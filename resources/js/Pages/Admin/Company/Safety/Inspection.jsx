@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { validFiles } from '@/Helpers/fileCheck';
-import { StatusBadge } from '@/Components/inspector/kit';
+import { EVAL, StatusBadge } from '@/Components/inspector/kit';
 import SeriesCode from '@/Components/shared/SeriesCode';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import AppLayout from '@/Pages/Admin/Company/Safety/Layout';
@@ -8,6 +8,8 @@ import TableViewIcon, { tableViewActionClass, TableEditIcon, TableDeleteIcon, ta
 import Toolbox from './Toolbox';
 import { showAlert } from '@/Helpers/alert';
 import DateInput from '@/Components/shared/DateInput';
+
+const evaluationInitials = { good: 'G', poor: 'P', nonconformance: 'N', clientcomplaint: 'C' };
 
 const Inspection = ({
   title,
@@ -339,9 +341,9 @@ const Inspection = ({
                 <thead className="bg-gray-50 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
                   <tr>
                     <th className="px-4 py-3 w-12">#</th>
-                    <th className="px-4 py-3">Date</th>
+                    <th className="px-4 py-3">Created</th>
                     <th className="px-4 py-3">Project</th>
-                    <th className="px-4 py-3">Recorded by</th>
+                    <th className="px-4 py-3">Inspection</th>
                     <th className="px-4 py-3">Toolbox talk</th>
                     <th className="px-4 py-3">Inspections</th>
                     <th className="px-4 py-3">Status</th>
@@ -358,7 +360,7 @@ const Inspection = ({
                     return (
                       <tr key={v.key} className="hover:bg-gray-50">
                         <td className="px-4 py-3 text-gray-500">{(visitPage - 1) * visitPageSize + n + 1}</td>
-                        <td className="whitespace-nowrap px-4 py-3">{v.date ? new Date(`${v.date}T00:00:00`).toLocaleDateString() : '-'}</td>
+                        <td className="whitespace-nowrap px-4 py-3">{v.created_at ? new Date(v.created_at).toLocaleDateString() : '-'}</td>
                         <td className="px-4 py-3 font-medium text-gray-900">{v.project || '-'}{v.talk?.series_code && <SeriesCode code={v.talk.series_code} className="block" />}{!v.talk && v.inspections[0]?.series_code && <SeriesCode code={v.inspections[0].series_code} className="block" />}</td>
                         <td className="px-4 py-3">{v.by || '-'}</td>
                         <td className="px-4 py-3">
@@ -367,14 +369,23 @@ const Inspection = ({
                               {v.talk.conducted ? 'Conducted' : 'Not conducted'}
                             </span>
                           ) : <span className="text-gray-400">-</span>}
-                          {v.talk && <span className="ml-2 text-xs text-gray-500">{v.talk.attended} present</span>}
                         </td>
                         <td className="px-4 py-3">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span className="font-semibold text-gray-800">{v.inspections.length}</span>
-                            {Object.entries(counts).map(([ev, c]) => (
-                              <span key={ev} title={ev}>{getEvaluationBadge(ev)}<span className="ml-0.5 text-xs text-gray-500">×{c}</span></span>
-                            ))}
+                            {Object.entries(counts).map(([evaluation, count]) => {
+                              const style = EVAL[evaluation];
+                              const label = style?.label || 'Unspecified evaluation';
+                              return (
+                                <span key={evaluation} title={label} className="inline-flex items-center gap-0.5">
+                                  <span className="sr-only">{label}</span>
+                                  <span aria-hidden="true" className={`inline-flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-bold ${style?.badge || 'border-gray-200 bg-gray-50 text-gray-700'}`}>
+                                    {evaluationInitials[evaluation] || '?'}
+                                  </span>
+                                  <span className="text-xs text-gray-500">×{count}</span>
+                                </span>
+                              );
+                            })}
                           </div>
                         </td>
                         <td className="px-4 py-3">

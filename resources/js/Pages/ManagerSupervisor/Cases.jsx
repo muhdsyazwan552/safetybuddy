@@ -43,7 +43,6 @@ export function CaseActions({ item }) {
                     Return to subcon
                 </button>
             </div>
-            <p className="text-xs text-gray-600">Close the case first. Only then can the inspection be verified and approved.</p>
         </div>
     );
 }

@@ -71,9 +71,7 @@ export default function Case_Show({ item }) {
     }, [flash]);
 
     const history = [
-        (item.verifier || item.verified_at) && { key: 'verify', name: item.verifier || 'Supervisor', meta: `Verified the inspection · ${fmtDate(item.verified_at)}` },
-        (item.approver || item.approved_at) && { key: 'approve', name: item.approver || 'Manager', meta: `Approved the inspection · ${fmtDate(item.approved_at)}` },
-        note && { key: 'note', name: item.reviewer || item.reviewer_role, meta: item.return_reason ? 'Returned for action' : `Closed · ${fmtDate(item.date_close)}`, text: note },
+        (closed || note) && { key: 'note', name: item.reviewer || item.reviewer_role, meta: item.return_reason ? 'Returned for action' : `Closed · ${fmtDate(item.date_close)}`, text: note },
     ].filter(Boolean);
 
     return (
@@ -84,9 +82,9 @@ export default function Case_Show({ item }) {
                     backHref={isNc ? '/non-conformance' : '/client-complaint'}
                     code={item.series_code || `#${item.id}`}
                     title={i.topic || kind}
-                    status={caseStateOf(item).label}
+                    status={`Case status · ${caseStateOf(item).label}`}
                     statusClass={caseStateOf(item).badge}
-                    pdfHref={`/pdf/case/${item.type}/${item.id}`}
+                    pdfHref={closed ? `/pdf/case/${item.type}/${item.id}` : null}
                 />
                 <ReviewProgress kind="case" record={item} />
 
@@ -119,12 +117,12 @@ export default function Case_Show({ item }) {
 
                     <div className="space-y-6">
                         <StatusActions item={item} />
-                        <Card title="Supervisor and Manager">
+                        <Card title="Case review">
                             <History entries={history} empty="No response yet." />
                         </Card>
                         <Card title="Related records">
                             <div className="space-y-2">
-                                <Link href={`/inspections/${i.id}`} className={linkClass}>View inspection →</Link>
+                                <Link href={`/inspections/${i.id}`} className={linkClass}>View linked inspection</Link>
                                 {item.visit_key && <Link href={`/site-visits/${item.visit_key}`} className={linkClass}>View toolbox talk & inspection →</Link>}
                             </div>
                         </Card>

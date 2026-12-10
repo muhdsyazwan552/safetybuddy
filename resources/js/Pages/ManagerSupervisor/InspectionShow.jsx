@@ -58,11 +58,9 @@ function Actions({ i, can_verify, can_approve }) {
 }
 
 // The page content, shared with the inspector's inspection page.
-// backHref: where "back" goes; caseHref: link of an NC / CC (null = the user has no case page, shown as text)
-export function InspectionDetail({ inspection: i, backHref = null, caseHref = (type, id) => `/review/cases/${type}/${id}`, children }) {
+export function InspectionDetail({ inspection: i, backHref = null, caseHref = (type, id) => `/review/cases/${type}/${id}`, showReviewDetails = true, children }) {
     const caseType = { nonconformance: 'nc', clientcomplaint: 'cc' }[i.evaluation];
     const linkedCase = caseType ? i[caseType] : null;
-    const caseLabel = caseType === 'nc' ? 'Non-Conformance' : 'Client Complaint';
 
     return (
             <div className="mx-auto max-w-3xl space-y-5 px-4 pb-10 pt-5">
@@ -79,43 +77,29 @@ export function InspectionDetail({ inspection: i, backHref = null, caseHref = (t
                         <HeroMeta rows={[
                             ['Location', i.location || '-'],
                             ['Evaluation', <HeroEval key="e" value={i.evaluation} />],
-                            ['Status', <HeroStatus key="s" value={i.status} />],
+                            ['Inspection status', <HeroStatus key="s" value={i.status} />],
                         ]} />
                     </div>
                 </div>
 
-                <ReviewProgress kind={linkedCase ? 'case' : 'visit'} record={linkedCase} status={i.status} />
-
-                {caseType && (
-                    <SectionCard title="Linked case">
-                        {linkedCase && caseHref && (
-                            <p className="mb-3 text-sm text-gray-600">
-                                {caseLabel} case must be closed first (after the contractor replies). Then this inspection can be verified and approved.
-                            </p>
-                        )}
-                        {linkedCase && caseHref ? (
-                            <Link href={caseHref(caseType, linkedCase.id)} className="inline-flex items-center gap-2 rounded-xl bg-ink-900 px-4 py-2.5 text-sm font-bold text-brand-400">
-                                View {caseLabel}{linkedCase.series_code ? ` · ${linkedCase.series_code}` : ''}
-                            </Link>
-                        ) : linkedCase ? (
-                            <p className="text-sm font-semibold text-gray-700">{caseLabel} {linkedCase.series_code}</p>
-                        ) : (
-                            <p className="text-sm text-gray-600">This finding has no linked {caseLabel} case.</p>
-                        )}
-                    </SectionCard>
-                )}
+                <ReviewProgress kind="inspection" status={i.status} />
 
                 <SectionCard title="Details" icon={FolderKanban}>
                     <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                         <InfoRow label="Project">{i.project}</InfoRow>
-                        <InfoRow label="Category">{i.category}</InfoRow>
+                        {i.category && <InfoRow label="Category">{i.category}</InfoRow>}
                         <InfoRow label="Item">{i.code ? `${i.code} · ${i.topic}` : i.topic}</InfoRow>
                         <InfoRow label="Subcontractor">{i.subcon}</InfoRow>
                         <InfoRow label="Inspector">{i.inspector}</InfoRow>
                         <InfoRow label="Date">{fmtDate(i.date)}</InfoRow>
-                        <InfoRow label="Verified by">{i.verifier ? `${i.verifier} · ${i.verified_at || ''}` : '-'}</InfoRow>
-                        <InfoRow label="Approved by">{i.approver ? `${i.approver} · ${i.approved_at || ''}` : '-'}</InfoRow>
+                        {showReviewDetails && <InfoRow label="Verified by">{i.verifier ? `${i.verifier} · ${i.verified_at || ''}` : '-'}</InfoRow>}
+                        {showReviewDetails && <InfoRow label="Approved by">{i.approver ? `${i.approver} · ${i.approved_at || ''}` : '-'}</InfoRow>}
                     </div>
+                    {linkedCase && (
+                        <Link href={caseHref(caseType, linkedCase.id)} className="mt-4 inline-block text-sm font-bold text-brand-800 hover:underline">
+                            View linked case
+                        </Link>
+                    )}
                     {i.status === 'rejected' && i.review_comment && (
                         <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">Returned: {i.review_comment}</p>
                     )}
@@ -149,14 +133,7 @@ export default function InspectionShow({ inspection: i, can_verify, can_approve 
         <ReviewLayout title="Inspection">
             <Head title={`Inspection ${i.series_code || ''}`.trim()} />
             <InspectionDetail inspection={i}>
-                {/* NC / CC findings can only be verified and approved after their case is closed */}
-                {['nonconformance', 'clientcomplaint'].includes(i.evaluation) && i[{ nonconformance: 'nc', clientcomplaint: 'cc' }[i.evaluation]]?.status !== 'closed' ? (
-                    <SectionCard title="Review">
-                        <p className="text-sm font-semibold text-amber-700">Close the linked case first. Verify and approve are available after that.</p>
-                    </SectionCard>
-                ) : (
-                    <Actions i={i} can_verify={can_verify} can_approve={can_approve} />
-                )}
+                <Actions i={i} can_verify={can_verify} can_approve={can_approve} />
             </InspectionDetail>
         </ReviewLayout>
     );

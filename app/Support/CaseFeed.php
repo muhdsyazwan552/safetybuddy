@@ -45,7 +45,7 @@ class CaseFeed
 
     public static function detail(string $type, $case): array
     {
-        $case->load([...self::WITH, 'inspection.verifier:id,name', 'inspection.approver:id,name']);
+        $case->load(self::WITH);
         $row = self::row($type, $case);
 
         $reviewer = $case->review_by ? \App\Models\CompanyStaff::find($case->review_by) : null;
@@ -56,10 +56,6 @@ class CaseFeed
             4 => 'Supervisor',
             default => 'Reviewer',
         };
-        $row['verifier'] = $inspection?->verifier?->name;
-        $row['verified_at'] = $inspection?->verified_at?->toDateTimeString();
-        $row['approver'] = $inspection?->approver?->name;
-        $row['approved_at'] = $inspection?->approved_at?->toDateTimeString();
         $row['visit_key'] = $inspection && $inspection->toolbox_talk_id ? 'talk-' . $inspection->toolbox_talk_id : null;
         $row['evaluation'] = $inspection?->evaluation;
 

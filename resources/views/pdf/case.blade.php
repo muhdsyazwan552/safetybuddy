@@ -6,17 +6,11 @@
     $day = fn ($value) => $value ? \Illuminate\Support\Carbon::parse($value)->format('d M Y') : '—';
     // [label, colour]
     $case = $c['state'] === 'closed' ? ['CLOSED', '#047857'] : ['OPEN', $c['state'] === 'responded' ? '#b45309' : '#b91c1c'];
-    $inspectionState = [
-        'verified' => ['VERIFIED', '#b45309'],
-        'approved' => ['APPROVED', '#047857'],
-        'rejected' => ['REJECTED', '#b91c1c'],
-    ][$inspectionStatus] ?? ['PENDING VERIFICATION', '#b45309'];
     $photoClass = fn ($list) => 'finding-photos' . (count($list) === 1 ? ' finding-photos-single' : '');
 @endphp
 <h2>Status</h2>
 <table class="details">
     <tr><th>Case Status</th><td><strong style="color: {{ $case[1] }}">{{ $case[0] }}</strong></td></tr>
-    <tr><th>Inspection Status</th><td><strong style="color: {{ $inspectionState[1] }}">{{ $inspectionState[0] }}</strong></td></tr>
 </table>
 
 <h2>Project Details</h2>

@@ -18,7 +18,7 @@ export function PageHeader({ backHref, code, title, status, statusClass, pdfHref
                         <span className={`rounded-full border px-3 py-1 text-xs font-bold ${statusClass}`}>{status}</span>
                     </div>
                 </div>
-                <PdfButton href={pdfHref} />
+                {pdfHref && <PdfButton href={pdfHref} />}
             </div>
         </div>
     );

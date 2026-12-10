@@ -107,6 +107,7 @@ class VisitFeed
                 'key' => 'talk-' . $t->id,
                 'talk_id' => $t->id,
                 'date' => $date,
+                'created_at' => $t->created_at?->toISOString(),
                 'sort' => $date . sprintf('%010d', $t->id),
                 'project' => optional($t->project)->name,
                 'project_id' => $t->project_id,
@@ -146,6 +147,7 @@ class VisitFeed
         $groups = [];
         foreach ($loose as $i) {
             $row = self::inspectionRow($i);
+            $createdAt = $i->created_at?->toISOString();
             $k = self::mergeKey($i->project_id, $row['date'], $i->inspection_by);
 
             if ($merge && isset($byKey[$k])) {
@@ -161,6 +163,7 @@ class VisitFeed
                     'key' => 'grp-' . $i->project_id . '-' . $row['date'] . '-' . $i->inspection_by,
                     'talk_id' => null,
                     'date' => $row['date'],
+                    'created_at' => $createdAt,
                     'sort' => ($row['date'] ?? '') . sprintf('%010d', $i->id),
                     'project' => optional($i->project)->name,
                     'project_id' => $i->project_id,
@@ -169,6 +172,9 @@ class VisitFeed
                     'talk' => null,
                     'inspections' => [],
                 ];
+                if ($createdAt && (!$groups[$k]['created_at'] || $createdAt < $groups[$k]['created_at'])) {
+                    $groups[$k]['created_at'] = $createdAt;
+                }
                 $groups[$k]['inspections'][] = $row;
                 continue;
             }
@@ -177,6 +183,7 @@ class VisitFeed
                 'key' => 'insp-' . $i->id,
                 'talk_id' => null,
                 'date' => $row['date'],
+                'created_at' => $createdAt,
                 'sort' => ($row['date'] ?? '') . sprintf('%010d', $i->id),
                 'project' => optional($i->project)->name,
                 'project_id' => $i->project_id,

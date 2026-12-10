@@ -789,20 +789,6 @@ class DashboardController extends Controller
         ])->whereIn('project_id', $assignedProjectIds)
           ->findOrFail($id);
 
-        if (request()->query('view') !== 'inspection') {
-            [$type, $case] = match ($inspection->evaluation) {
-                'nonconformance' => ['nc', $inspection->non_conformance],
-                'clientcomplaint' => ['cc', $inspection->client_complaint],
-                default => [null, null],
-            };
-            if ($case) {
-                return redirect()->route('inspector.cases.show', [
-                    'type' => $type,
-                    'id' => $case->id,
-                ]);
-            }
-        }
-
         // Debug: Log the data to verify
         \Log::info('Inspection ID: ' . $inspection->id);
         \Log::info('Evaluation: ' . $inspection->evaluation);

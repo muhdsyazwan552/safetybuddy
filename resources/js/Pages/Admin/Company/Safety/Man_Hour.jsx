@@ -202,6 +202,12 @@ const ManHour = ({ title = 'Manhours & Incident', projects = [], entries = [] })
 
   const pdfProjects = useMemo(() => [...new Map(entries.filter((e) => e.project_id).map((e) => [e.project_id, e.project_name])).entries()].sort((x, y) => String(x[1]).localeCompare(String(y[1]))), [entries]);
   const pdfSubcons = useMemo(() => [...new Map(entries.filter((e) => e.subcon_company_id).map((e) => [e.subcon_company_id, e.subcontractor_name])).entries()].sort((x, y) => String(x[1]).localeCompare(String(y[1]))), [entries]);
+  const hasReportEntries = entries.some((entry) =>
+    (!pdf.from || entry.work_date >= pdf.from)
+    && (!pdf.to || entry.work_date <= pdf.to)
+    && (!pdf.project_id || String(entry.project_id) === pdf.project_id)
+    && (!pdf.subcon_id || String(entry.subcon_company_id) === pdf.subcon_id)
+  );
 
   return (
     <AppLayout>
@@ -229,7 +235,7 @@ const ManHour = ({ title = 'Manhours & Incident', projects = [], entries = [] })
             <label className="text-xs font-semibold text-slate-500">To<DateInput  value={pdf.to} onChange={(e) => setPdf({ ...pdf, to: e.target.value })} className="mt-1 w-full rounded-md border-slate-300 text-sm" /></label>
             <label className="text-xs font-semibold text-slate-500">Project<select value={pdf.project_id} onChange={(e) => setPdf({ ...pdf, project_id: e.target.value })} className="mt-1 w-full rounded-md border-slate-300 text-sm"><option value="">All projects</option>{pdfProjects.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
             <label className="text-xs font-semibold text-slate-500">Subcontractor<select value={pdf.subcon_id} onChange={(e) => setPdf({ ...pdf, subcon_id: e.target.value })} className="mt-1 w-full rounded-md border-slate-300 text-sm"><option value="">All subcontractors</option>{pdfSubcons.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
-            <div className="flex items-end"><PdfButton href={`/pdf/manhour?${new URLSearchParams(Object.entries(pdf).filter(([, v]) => v)).toString()}`} label="Generate Report" className="!py-2.5" /></div>
+            {hasReportEntries && <div className="flex items-end"><PdfButton href={`/pdf/manhour?${new URLSearchParams(Object.entries(pdf).filter(([, v]) => v)).toString()}`} className="!py-2.5" /></div>}
           </div>
         </div>
 

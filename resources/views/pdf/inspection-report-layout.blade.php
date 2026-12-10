@@ -79,7 +79,7 @@
 @section('signatures')
 @php
     $signatureBoxes = [
-        [$firstRole ?? 'INSPECTOR', $inspectors ?? null, 'Report generated on', $createdAt ?? null],
+        [$firstRole ?? 'INSPECTOR', $inspectors ?? null, isset($reportCreatedAt) ? 'Report created on' : 'Report creation date unavailable', $reportCreatedAt ?? null],
         ['SUPERVISOR', $supervisor['name'] ?? null, ($supervisor['at'] ?? null) ? 'Checked and verified on' : 'Pending verification', $supervisor['at'] ?? null],
         ['MANAGER', $manager['name'] ?? null, ($manager['at'] ?? null) ? 'Approved on' : 'Pending approval', $manager['at'] ?? null],
     ];

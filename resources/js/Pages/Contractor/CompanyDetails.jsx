@@ -457,7 +457,7 @@ export default function CompanyDetails({
                                     <button onClick={() => setViewMode('cards')} className={`rounded-xl p-2 ${viewMode === 'cards' ? 'bg-white shadow text-ink-900' : 'text-gray-400'}`} title="Cards"><LayoutGrid className="h-5 w-5" /></button>
                                     <button onClick={() => setViewMode('table')} className={`rounded-xl p-2 ${viewMode === 'table' ? 'bg-white shadow text-ink-900' : 'text-gray-400'}`} title="Table"><Rows3 className="h-5 w-5" /></button>
                                 </div>
-                                {isLeader && (
+                                {isLeader && staffs.length > 0 && (
                                     <select
                                         value=""
                                         onChange={(e) => {
@@ -468,7 +468,7 @@ export default function CompanyDetails({
                                     >
                                         <option value="">Generate Report…</option>
                                         <option value="all">All staff</option>
-                                        <option value="active">Active staff only</option>
+                                        {stats.active > 0 && <option value="active">Active staff only</option>}
                                     </select>
                                 )}
                                 <button onClick={openAdd} className="sb-create !hidden sm:!inline-flex">

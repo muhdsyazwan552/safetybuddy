@@ -6,7 +6,7 @@ import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft, ChevronRight, ClipboardCheck, Link2, MessageSquareReply } from 'lucide-react';
 import ReviewLayout from '@/Layouts/ReviewLayout';
 import InspectorLayout from '@/Layouts/InspectorLayout';
-import HeroMeta, { HeroStatus } from '@/Components/shared/HeroMeta';
+import HeroMeta from '@/Components/shared/HeroMeta';
 import { caseStateOf } from '@/Components/shared/caseState';
 
 const HERO_CASE_TONE = { open: 'text-amber-300', responded: 'text-sky-300', returned: 'text-rose-300', closed: 'text-emerald-400' };
@@ -42,20 +42,20 @@ export default function CaseShow({ item, inspector_view = false, user }) {
     const isNc = item.type === 'nc';
     const i = item.inspection || {};
     const closed = item.state === 'closed';
-    const response = item.return_reason || (closed ? item.comment : null);
+    const response = item.return_reason || (closed ? item.comment || 'Closed the case.' : null);
     const Layout = inspector_view ? InspectorLayout : ReviewLayout;
     const prefix = inspector_view ? '/inspector' : '/review';
-    const inspectionHref = `${prefix}/inspections/${i.id}${inspector_view ? '?view=inspection' : ''}`;
+    const inspectionHref = `${prefix}/inspections/${i.id}`;
 
     return (
         <Layout user={user} title={isNc ? 'Non-conformance' : 'Client complaint'}>
             <Head title={isNc ? 'Non-conformance' : 'Client complaint'} />
             <div className="mx-auto max-w-3xl space-y-5 px-4 pb-10 pt-5">
                 <div className="flex items-center justify-between gap-3">
-                    <BackLink href={inspector_view ? inspectionHref : '/review/cases'} className="inline-flex items-center gap-2 text-sm font-bold text-gray-500">
+                    <BackLink href={inspector_view ? '/inspector/inspections' : '/review/cases'} className="inline-flex items-center gap-2 text-sm font-bold text-gray-500">
                         <ArrowLeft className="h-4 w-4" /> Back
                     </BackLink>
-                    <PdfButton href={`/pdf/case/${item.type}/${item.id}`} />
+                    {closed && <PdfButton href={`/pdf/case/${item.type}/${item.id}`} />}
                 </div>
 
                 <div className="rounded-3xl bg-gradient-to-br from-ink-950 via-ink-900 to-ink-700 p-5 text-white shadow-lg">
@@ -68,7 +68,6 @@ export default function CaseShow({ item, inspector_view = false, user }) {
                             ['Project', i.project || '-'],
                             ['Subcontractor', i.subcon || '-'],
                             ['Date', fmtDate(i.inspection_date)],
-                            ['Approval status', <HeroStatus key="a" value={i.approval} />],
                             ['Case status', <span key="c" className={`font-extrabold uppercase tracking-wide ${HERO_CASE_TONE[item.state] || 'text-amber-300'}`}>{caseStateOf(item).label}</span>],
                         ]} />
                     </div>
@@ -98,6 +97,9 @@ export default function CaseShow({ item, inspector_view = false, user }) {
                             </div>
                         )}
                     </div>
+                    <Link href={inspectionHref} className="mt-4 inline-block text-sm font-bold text-brand-800 hover:underline">
+                        View linked inspection
+                    </Link>
                     {i.photos?.length > 0 && (
                         <div className="mt-4 flex gap-2 overflow-x-auto">
                             {i.photos.map((p) => (
@@ -124,15 +126,9 @@ export default function CaseShow({ item, inspector_view = false, user }) {
                         {!item.subcon_response && <p className="text-sm text-gray-500">No action submitted yet.</p>}
                 </SectionCard>
 
-                <SectionCard title="Response from Supervisor and Manager" icon={MessageSquareReply}>
-                    <ul className="space-y-4">
-                        {(item.verifier || item.verified_at) && (
-                            <Comment name={item.verifier || 'Supervisor'} role="Supervisor verification" when={fmtDate(item.verified_at, SENT_AT)} text="Verified the linked inspection." />
-                        )}
-                        {(item.approver || item.approved_at) && (
-                            <Comment name={item.approver || 'Manager'} role="Manager approval" when={fmtDate(item.approved_at, SENT_AT)} text="Approved the linked inspection." />
-                        )}
-                        {response && (
+                {(response || (!closed && !inspector_view)) && (
+                    <SectionCard title="Case review" icon={MessageSquareReply}>
+                        {response && <ul className="space-y-4">
                             <Comment
                                 name={item.reviewer || item.reviewer_role}
                                 role={item.return_reason ? `${item.reviewer_role} · Returned for action` : item.reviewer_role}
@@ -140,34 +136,22 @@ export default function CaseShow({ item, inspector_view = false, user }) {
                                 text={response}
                                 tone={item.return_reason ? 'red' : undefined}
                             />
-                        )}
-                    </ul>
-                    {!closed && !inspector_view && <div className="mt-4"><CaseActions item={item} /></div>}
-                </SectionCard>
-                <SectionCard title="Related records" icon={Link2}>
-                    <ul className="divide-y divide-gray-100">
-                        <li className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                        </ul>}
+                        {!closed && !inspector_view && <div className={response ? 'mt-4' : undefined}><CaseActions item={item} /></div>}
+                    </SectionCard>
+                )}
+                {item.visit_key && (
+                    <SectionCard title="Related site visit" icon={Link2}>
+                        <div className="flex items-center justify-between gap-3">
                             <div className="min-w-0">
-                                <p className="text-sm font-bold text-gray-900">Inspection</p>
-                                <p className="text-xs text-gray-500">The inspection that raised this {isNc ? 'non-conformance' : 'client complaint'}</p>
+                                <p className="text-sm font-bold text-gray-900">Toolbox talk & inspection</p>
                             </div>
-                            <Link href={inspectionHref} className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-ink-900 px-3.5 py-2 text-xs font-bold text-brand-400">
+                            <Link href={`${prefix}/visits/${item.visit_key}`} className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-gray-300 bg-white px-3.5 py-2 text-xs font-bold text-gray-700">
                                 View <ChevronRight className="h-4 w-4" />
                             </Link>
-                        </li>
-                        {item.visit_key && (
-                            <li className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
-                                <div className="min-w-0">
-                                    <p className="text-sm font-bold text-gray-900">Toolbox talk & inspection</p>
-                                    <p className="text-xs text-gray-500">The whole visit this inspection belongs to</p>
-                                </div>
-                                <Link href={`${prefix}/visits/${item.visit_key}`} className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-gray-300 bg-white px-3.5 py-2 text-xs font-bold text-gray-700">
-                                    View <ChevronRight className="h-4 w-4" />
-                                </Link>
-                            </li>
-                        )}
-                    </ul>
-                </SectionCard>
+                        </div>
+                    </SectionCard>
+                )}
             </div>
         </Layout>
     );

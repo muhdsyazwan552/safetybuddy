@@ -7,4 +7,11 @@ export const CASE_STATE = {
     closed: { label: 'Closed', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200', text: 'text-emerald-700' },
 };
 
-export const caseStateOf = (item) => CASE_STATE[item?.state] || CASE_STATE[item?.status === 'closed' ? 'closed' : 'open'];
+export function caseState(item) {
+    if (CASE_STATE[item?.state]) return item.state;
+    if (item?.status === 'closed') return 'closed';
+    if (item?.return_reason) return 'returned';
+    return item?.subcon_response ? 'responded' : 'open';
+}
+
+export const caseStateOf = (item) => CASE_STATE[caseState(item)];

@@ -10,6 +10,7 @@ export default function Visit_Show({ visit }) {
         <AppLayout title="Toolbox talk & Inspection">
             <Head title="Toolbox talk & Inspection" />
             <VisitDetail
+                desktop
                 visit={visit}
                 backHref="/inspection"
                 inspectionHref={(i) => `/inspections/${i.id}`}

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Support\UploadedAssets;
+use App\Support\CaseFeed;
 use App\Models\SubconCompany;
 use App\Models\SubconMachinery;
 use App\Models\SubconStaff;
@@ -118,20 +119,47 @@ class SubconPortalController extends Controller
 
     // ------------------------------------------------------------------ NC / CC cases
 
-    /** The leader gives the reason / corrective action for a case raised against the company. */
+    private function caseForCompany(SubconCompany $company, string $type, int $id)
+    {
+        return CaseFeed::model($type)::with(CaseFeed::WITH)
+            ->whereHas('inspection', fn ($query) => $query->where('subcon_company_id', $company->id))
+            ->findOrFail($id);
+    }
+
     /** Leader only: one NC / CC case on its own page, with the reply box. */
     public function showCase(Request $request, string $token, string $type, int $id)
     {
         $company = $this->leaderCompany($request, $token);
 
-        $case = \App\Support\CaseFeed::model($type)::with(\App\Support\CaseFeed::WITH)->findOrFail($id);
-        abort_unless((int) optional($case->inspection)->subcon_company_id === (int) $company->id, 404);
+        $case = $this->caseForCompany($company, $type, $id);
 
         return \Inertia\Inertia::render('Contractor/CaseDetail', [
             'company' => ['name' => $company->name, 'code' => $company->code],
-            'item' => \App\Support\CaseFeed::row($type, $case),
+            'item' => CaseFeed::row($type, $case),
             'public_token' => $token,
             'leader_key' => $request->query('leader_key'),
+        ]);
+    }
+
+    public function showCaseInspection(Request $request, string $token, string $type, int $id)
+    {
+        $company = $this->leaderCompany($request, $token);
+        $case = $this->caseForCompany($company, $type, $id);
+        $finding = CaseFeed::row($type, $case)['inspection'];
+
+        return \Inertia\Inertia::render('Contractor/InspectionDetail', [
+            'inspection' => $finding + [
+                'evaluation' => $case->inspection->evaluation,
+                'status' => $finding['approval'],
+                'date' => $finding['inspection_date'],
+                $type => ['id' => $case->id],
+            ],
+            'case_href' => route('subcon.public.case.show', [
+                'token' => $token,
+                'type' => $type,
+                'id' => $id,
+                'leader_key' => $request->query('leader_key'),
+            ], absolute: false),
         ]);
     }
 

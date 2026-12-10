@@ -373,7 +373,8 @@ class PdfReportController extends Controller
         $verifiedInspection = $list->first(fn ($inspection) => $inspection->verifier);
         $approvedInspection = $list->first(fn ($inspection) => $inspection->approver);
 
-        $ref = ($t ?: $one)->code ?: 'SV-' . strtoupper($m[1]) . '-' . str_pad($m[2], 5, '0', STR_PAD_LEFT);
+        $visit = $t ?? $one;
+        $ref = $visit->code ?: 'SV-' . strtoupper($m[1]) . '-' . str_pad($m[2], 5, '0', STR_PAD_LEFT);
         $settings = PerformanceSetting::where('company_id', $this->companyId())->first()?->snapshot() ?? Spgpnc::DEFAULTS;
         $evaluations = $list->countBy('evaluation');
         $performance = Spgpnc::score($t?->sp_sampled, $t?->sp_not_registered, [
@@ -388,6 +389,7 @@ class PdfReportController extends Controller
             'project' => $project,
             'by' => $by,
             'inspectors' => $by,
+            'reportCreatedAt' => $this->ts($visit->created_at ?? $visit->inspection_date, 'd M Y'),
             'date' => $date,
             'inspections' => $inspections,
             'categoryTotals' => $this->categoryTotals($categories, $inspections),
@@ -488,8 +490,6 @@ class PdfReportController extends Controller
         $photos = $this->photos($inspection->photo);
         $ref = $case->code ?: strtoupper($type) . '-' . str_pad($case->id, 5, '0', STR_PAD_LEFT);
         $title = $type === 'nc' ? 'Non-Conformance Report' : 'Client Complaint Report';
-
-
         return $this->render('pdf.case', [
             'c' => $row,
             'title' => $title,
@@ -497,7 +497,7 @@ class PdfReportController extends Controller
             'photos' => $photos,
             'replyPhotos' => $this->photos(json_encode($case->response_photos ?? [])),
             'inspectors' => optional($inspection->inspector)->name,
-            'inspectionStatus' => $inspection->status,
+            'reportCreatedAt' => $this->ts($case->created_at ?? $case->date_open, 'd M Y'),
         ] + $this->meta(
             $title . ($case->status === 'closed' ? '' : ' (NOT CLOSED YET)'), $ref,
             optional($inspection->verifier)->name,
@@ -585,6 +585,7 @@ class PdfReportController extends Controller
             'attachments' => $this->photos($i->attachment_upload),
             'firstRole' => 'REPORTED BY',
             'inspectors' => optional($i->reportedBy)->name,
+            'reportCreatedAt' => $this->ts($i->created_at ?? $i->incident_date, 'd M Y'),
         ] + $this->meta(
             'Incident Report' . ($status === 'closed' ? '' : ' (NOT APPROVED YET)'), $ref,
             $reviewed?->staff_name ?? optional($i->reviewedBy)->name, $this->ts($reviewed?->created_at),
@@ -636,6 +637,7 @@ class PdfReportController extends Controller
             'inspections' => $inspections,
             'talks' => $talks,
             'inspectors' => collect($inspections)->map(fn ($finding) => $finding['i']->inspector?->name)->filter()->unique()->implode(', '),
+            'reportCreatedAt' => $this->ts($r->created_at ?? $r->report_date, 'd M Y'),
             'categoryTotals' => $this->categoryTotals($categories, $inspections),
             'evaluationLabels' => self::EVALUATION_LABELS,
             'evaluations' => collect($inspections)->countBy(fn ($finding) => $finding['i']->evaluation),
