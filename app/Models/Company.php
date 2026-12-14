@@ -52,6 +52,8 @@ class Company extends Model
 
     protected $casts = [
         'provider_linked_at' => 'datetime',
+        'contact' => \App\Casts\MalaysianPhone::class,
+        'whatsapp' => \App\Casts\MalaysianPhone::class,
     ];
 
     public function getPaymentQrUrlAttribute(): ?string

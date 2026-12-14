@@ -38,6 +38,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'stay_signed_in' => 'boolean',
             'password' => 'hashed',
             'temp_password_expires_at' => 'datetime',
+            'phone' => \App\Casts\MalaysianPhone::class,
         ];
     }
 

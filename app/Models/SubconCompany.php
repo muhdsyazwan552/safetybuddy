@@ -36,6 +36,7 @@ class SubconCompany extends Model
 
     protected $casts = [
         'briefing_approved_at' => 'datetime',
+        'contact' => \App\Casts\MalaysianPhone::class,
     ];
 
 

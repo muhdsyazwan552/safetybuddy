@@ -105,9 +105,7 @@ class FreeTrial
     /** "+60 12-345 6789", "012 345 6789" and "60123456789" are the same number. */
     public static function normalisePhone(?string $phone): string
     {
-        $digits = preg_replace('/\D/', '', (string) $phone);
-
-        return str_starts_with($digits, '60') ? '0'.substr($digits, 2) : $digits;
+        return Phone::localDigits($phone) ?? preg_replace('/\D/', '', (string) $phone);
     }
 
     /** The company's number and its admin's: both come from the registration form. */

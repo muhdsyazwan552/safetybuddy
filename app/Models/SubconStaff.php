@@ -41,6 +41,7 @@ class SubconStaff extends Model
         'is_safetypassport' => 'boolean',
         'supervisor_approved_at' => 'datetime',
         'manager_approved_at' => 'datetime',
+        'contact' => \App\Casts\MalaysianPhone::class,
     ];
 
     /** Active once both the Supervisor and the Manager have approved the registration. */
