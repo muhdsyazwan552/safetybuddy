@@ -23,10 +23,11 @@ class StaffController extends Controller
 
 public function store(Request $request)
 {
+    \App\Support\Phone::normalizeRequest($request, 'contact');
     // ✅ Step 1: Validate staff input
     $validated = $request->validate([
         'name' => 'required|string|max:255',
-        'contact' => 'required|string|unique:company_staff,contact', // Changed from 'phone' to 'contact'
+        'contact' => ['required', new \App\Rules\MalaysianPhone, 'unique:company_staff,contact'],
         'email' => 'required|email|unique:company_staff,email|unique:users,email',
         // only the three tiers can be created here (never e.g. system admin)
         'role_id' => ['required', \Illuminate\Validation\Rule::in(UserRole::staffIds())],
@@ -109,9 +110,11 @@ public function update(Request $request, $id)
         $allowedRoles[] = (int) $staff->role_id;
     }
 
+    \App\Support\Phone::normalizeRequest($request, 'contact');
+
     $validated = $request->validate([
         'name' => 'required|string|max:255',
-        'contact' => ['required', 'string', \Illuminate\Validation\Rule::unique('company_staff', 'contact')->ignore($staff->id)],
+        'contact' => ['required', new \App\Rules\MalaysianPhone, \Illuminate\Validation\Rule::unique('company_staff', 'contact')->ignore($staff->id)],
         'email' => ['nullable', 'email', \Illuminate\Validation\Rule::unique('company_staff', 'email')->ignore($staff->id)],
         'role_id' => ['required', \Illuminate\Validation\Rule::in($allowedRoles)],
     ]);

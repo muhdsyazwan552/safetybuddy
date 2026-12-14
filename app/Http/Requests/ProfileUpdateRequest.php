@@ -6,6 +6,11 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class ProfileUpdateRequest extends FormRequest
 {
+    protected function prepareForValidation(): void
+    {
+        \App\Support\Phone::normalizeRequest($this, 'phone');
+    }
+
     /**
      * Get the validation rules that apply to the request.
      *
@@ -16,7 +21,7 @@ class ProfileUpdateRequest extends FormRequest
         return [
             // the account email is the login and cannot be changed here, so it is not accepted
             'name' => ['required', 'string', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:30'],
+            'phone' => ['nullable', new \App\Rules\MalaysianPhone],
         ];
     }
 }

@@ -190,11 +190,12 @@ class AuthController extends Controller
 
     public function store(Request $request)
     {
+        \App\Support\Phone::normalizeRequest($request, 'phone');
         $validated = $request->validate([
             'name' => 'required|string|max:150',
             'email' => 'required|email|max:50|unique:users',
             'password' => 'required|confirmed|min:8',
-            'phone' => 'required|string|max:20',
+            'phone' => ['required', new \App\Rules\MalaysianPhone],
             'address' => 'required|string',
             'terms' => 'accepted',
             'provider' => 'nullable|string|max:36',
