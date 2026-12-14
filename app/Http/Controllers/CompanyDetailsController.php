@@ -25,17 +25,19 @@ class CompanyDetailsController extends Controller
     {
         $company = Company::findOrFail(Auth::user()->company_id);
 
+        \App\Support\Phone::normalizeRequest($request, 'contact', 'whatsapp');
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'registration_no' => ['nullable', 'string', 'max:100'],
             'email' => ['nullable', 'email', 'max:255'],
-            'contact' => ['nullable', 'string', 'max:30'],
-            'whatsapp' => ['nullable', 'string', 'max:30', 'regex:/^\+?(?:[0-9][\s\-()]*){9,15}$/'],
+            'contact' => ['nullable', new \App\Rules\MalaysianPhone],
+            'whatsapp' => ['nullable', new \App\Rules\MalaysianPhone],
             'address' => ['nullable', 'string', 'max:1000'],
             'city' => ['nullable', 'string', 'max:100'],
             'postcode' => ['nullable', 'string', 'max:10'],
             'state' => ['nullable', 'string', 'in:'.implode(',', \App\Http\Controllers\PublicTrainingProviderController::STATES)],
-        ], ['whatsapp.regex' => 'Enter a valid WhatsApp number, for example 012-345 6789.']);
+        ]);
 
         $company->fill($validated);
         $moved = $company->isDirty(['address', 'city', 'postcode', 'state']);

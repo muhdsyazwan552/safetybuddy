@@ -1,4 +1,5 @@
 import BackLink from '@/Components/shared/BackLink';
+import PhoneInput from '@/Components/PhoneInput';
 import { validFiles } from '@/Helpers/fileCheck';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
@@ -98,7 +99,7 @@ function ProfileForm({ user }) {
                 </Field>
                 <p className="-mt-2 pl-1 text-xs text-gray-400">The email is your login and cannot be changed.</p>
                 <Field label="Phone" error={errors.phone} icon={Phone}>
-                    <input type="tel" inputMode="tel" className={`${inputClass} pl-12`} value={data.phone} onChange={(e) => setData('phone', e.target.value)} placeholder="+60 12-345 6789" autoComplete="tel" />
+                    <PhoneInput className={`${inputClass} pl-12`} value={data.phone} onChange={(e) => setData('phone', e.target.value)} />
                 </Field>
 
                 <div className="flex items-center justify-between gap-3 pt-1">
@@ -215,14 +216,14 @@ function CompanyForm({ company }) {
             </Field>
             <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Company phone" error={errors.contact} icon={Phone}>
-                    <input type="tel" className={`${inputClass} pl-12`} value={data.contact} onChange={(event) => setData('contact', event.target.value)} />
+                    <PhoneInput className={`${inputClass} pl-12`} value={data.contact} onChange={(event) => setData('contact', event.target.value)} />
                 </Field>
                 <Field label="Company email" error={errors.email} icon={Mail}>
                     <input type="email" className={`${inputClass} pl-12`} value={data.email} onChange={(event) => setData('email', event.target.value)} />
                 </Field>
             </div>
             <Field label="WhatsApp number" error={errors.whatsapp} icon={MessageCircle}>
-                <input type="tel" className={`${inputClass} pl-12`} value={data.whatsapp} onChange={(event) => setData('whatsapp', event.target.value)} placeholder="012-345 6789" maxLength={30} />
+                <PhoneInput className={`${inputClass} pl-12`} value={data.whatsapp} onChange={(event) => setData('whatsapp', event.target.value)} />
             </Field>
             <p className="-mt-2 pl-1 text-xs text-gray-400">Training Providers: customers can message this number from your public profile.</p>
             <Field label="Company address" error={errors.address} icon={MapPin}>

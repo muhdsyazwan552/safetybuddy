@@ -4,6 +4,7 @@ import { Mail, MessageCircle, Phone, Send } from 'lucide-react';
 import ProviderEmailDialog from '@/Components/shared/ProviderEmailDialog';
 import AppLayout from '@/Pages/Admin/Company/Safety/Layout';
 import { whatsappLink } from '@/Helpers/whatsapp';
+import { phoneMatches } from '@/Helpers/phone';
 
 const date = value => value ? new Date(`${value}T00:00:00`).toLocaleDateString('en-MY', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
 
@@ -16,7 +17,8 @@ export default function Registrations({ registrations = [], emailDefaults }) {
   const shown = useMemo(() => {
     const needle = search.trim().toLowerCase();
     return registrations.filter(row => !needle
-      || [row.company_name, row.company_code, row.email, row.contact].some(value => (value ?? '').toLowerCase().includes(needle)));
+      || [row.company_name, row.company_code, row.email, row.contact].some(value => (value ?? '').toLowerCase().includes(needle))
+      || phoneMatches(row.contact, needle));
   }, [registrations, search]);
 
   return <AppLayout title="Training Registrations">

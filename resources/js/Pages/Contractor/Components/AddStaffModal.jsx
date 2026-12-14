@@ -1,5 +1,6 @@
 // resources/js/Pages/Contractor/Components/AddStaffModal.jsx
 // Register: step 1 = read + tick every Safety Passport topic, step 2 = staff details (+ optional certification).
+import PhoneInput from '@/Components/PhoneInput';
 import React, { useEffect, useState } from 'react';
 import { validFiles } from '@/Helpers/fileCheck';
 import { X, User, Mail, Phone, BriefcaseBusiness, Loader2, Save, UserPlus, AlertCircle, ShieldCheck, ChevronDown, ArrowRight, ArrowLeft, Check } from 'lucide-react';
@@ -174,7 +175,7 @@ export default function AddStaffModal({ isOpen, onClose, onSubmit, data, setData
                                 <input type="email" className={input} value={data.email || ''} onChange={(e) => setData('email', e.target.value)} placeholder="name@company.com" />
                             </Field>
                             <Field label="Phone number *" icon={Phone} error={errors.contact}>
-                                <input type="tel" inputMode="tel" className={input} value={data.contact || ''} onChange={(e) => setData('contact', e.target.value)} placeholder="012-345 6789" required maxLength={20} />
+                                <PhoneInput className={input} value={data.contact || ''} onChange={(e) => setData('contact', e.target.value)} required />
                             </Field>
                             <Field label="Role / position" icon={BriefcaseBusiness} error={errors.role} hint="Needed for a complete record">
                                 <input className={input} value={data.role || ''} onChange={(e) => setData('role', e.target.value)} placeholder="e.g. Supervisor, Welder, Safety Officer" />

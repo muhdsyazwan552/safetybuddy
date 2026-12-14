@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
+import PhoneInput from '@/Components/PhoneInput';
 import { Head, useForm, usePage, Link, router } from '@inertiajs/react';
 import AppLayout from '@/Pages/Admin/Company/Safety/Layout';
 import { showAlert } from '@/Helpers/alert';
 import ShareSubconLink from '@/Components/shared/ShareSubconLink';
+import { phoneMatches } from '@/Helpers/phone';
 
 const ExecutorManagement = ({ title }) => {
   const { companies = [], flash, executorSeats, auth } = usePage().props;
@@ -63,7 +65,8 @@ const ExecutorManagement = ({ title }) => {
       company.name?.toLowerCase().includes(search) ||
       company.code?.toLowerCase().includes(search) ||
       company.email?.toLowerCase().includes(search) ||
-      company.contact?.toLowerCase().includes(search)
+      company.contact?.toLowerCase().includes(search) ||
+      phoneMatches(company.contact, search)
     );
   });
 
@@ -386,8 +389,7 @@ const ExecutorManagement = ({ title }) => {
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">Phone *</label>
-                    <input
-                      type="tel"
+                    <PhoneInput
                       className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                       value={data.contact}
                       onChange={(e) => setData('contact', e.target.value)}

@@ -189,10 +189,12 @@ class ProjectController extends Controller
     {
         $user = Auth::user();
 
+        \App\Support\Phone::normalizeRequest($request, 'contact');
+
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|email',
-            'contact' => 'required|string|max:20',
+            'contact' => ['required', new \App\Rules\MalaysianPhone],
             'address' => 'required|string'
         ]);
 
@@ -223,16 +225,17 @@ class ProjectController extends Controller
 
     public function storeExStaff(Request $request)
 {
+    \App\Support\Phone::normalizeRequest($request, 'contact');
+
     $validated = $request->validate([
         'company_id' => ['required', \Illuminate\Validation\Rule::exists('subcon_company', 'id')->where('company_id', Auth::user()->company_id)],
         'name' => 'required|string|max:255',
         'role' => 'required|string|max:255',
         'email' => 'nullable|email|max:255|unique:subcon_staff,email',
-        'contact' => ['required', 'string', 'max:20', 'regex:/^[0-9+\-\s()]{7,20}$/', 'unique:subcon_staff,contact'],
+        'contact' => ['required', new \App\Rules\MalaysianPhone, 'unique:subcon_staff,contact'],
         'status' => 'required|in:active,inactive',
     ], [
         'contact.required' => 'Phone number is required.',
-        'contact.regex' => 'Enter a valid phone number, e.g. 012-345 6789.',
     ]);
 
     $staff = \App\Support\SeriesCodes::createSubconStaff((int) $validated['company_id'], [
@@ -261,10 +264,12 @@ class ProjectController extends Controller
     {
         abort_unless((int) $executor->company_id === (int) Auth::user()->company_id, 403);
 
+        \App\Support\Phone::normalizeRequest($request, 'contact');
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255'],
-            'contact' => ['required', 'string', 'max:20'],
+            'contact' => ['required', new \App\Rules\MalaysianPhone],
             'address' => ['required', 'string'],
         ]);
 

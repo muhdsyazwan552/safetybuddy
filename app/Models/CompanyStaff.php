@@ -11,6 +11,10 @@ class CompanyStaff extends Model
 
     protected $table = 'company_staff';
 
+    protected $casts = [
+        'contact' => \App\Casts\MalaysianPhone::class,
+    ];
+
 
     /** A signed-in company only ever sees its own rows. */
 

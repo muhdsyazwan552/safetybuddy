@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
+import PhoneInput from '@/Components/PhoneInput';
 import { Head, usePage } from '@inertiajs/react';
 import AppLayout from '@/Pages/Admin/Company/Safety/Layout';
 import axios from 'axios';
 import { showAlert } from '@/Helpers/alert';
+import { phoneMatches, phonePassword } from '@/Helpers/phone';
 
 // The three working tiers from the system document (Section 2).
 // Role ids come from the `roles` table: 3 = Manager, 4 = Supervisor, 7 = Inspector.
@@ -94,7 +96,8 @@ const StaffManagement = ({ title }) => {
     staff.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     staff.code?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     staff.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    staff.contact?.toLowerCase().includes(searchTerm.toLowerCase())  // Added contact search
+    staff.contact?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    phoneMatches(staff.contact, searchTerm)  // Added contact search
   );
 
   // Pagination logic
@@ -368,8 +371,7 @@ const StaffManagement = ({ title }) => {
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                         {editingId === staff.id ? (
-                          <input
-                            type="tel"
+                          <PhoneInput
                             name="contact"  // Changed from 'phone' to 'contact'
                             className="w-full px-2 py-1 border border-gray-300 rounded text-sm"
                             value={editValues.contact}  // Changed from editValues.phone
@@ -547,11 +549,9 @@ const StaffManagement = ({ title }) => {
                   
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Contact Number</label>  {/* Changed label */}
-                    <input
-                      type="tel"
+                    <PhoneInput
                       name="contact"  // Changed from 'phone' to 'contact'
                       className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      placeholder="Enter contact number"
                       value={newStaff.contact}  // Changed from newStaff.phone
                       onChange={handleInputChange}
                     />
@@ -566,7 +566,7 @@ const StaffManagement = ({ title }) => {
                       aria-describedby="staff-password-note"
                       className="w-full cursor-not-allowed px-3 py-2 border border-gray-200 rounded-md bg-gray-100 text-gray-600"
                       placeholder="Same as the contact number"
-                      value={newStaff.contact}
+                      value={phonePassword(newStaff.contact)}
                     />
                     <p id="staff-password-note" className="mt-1 text-xs text-gray-500">The password is the contact number and cannot be changed here. Login details are emailed to the staff after registration.</p>
                   </div>

@@ -1,4 +1,5 @@
 import { AttachmentLink } from '@/Components/shared/ImageViewer';
+import PhoneInput from '@/Components/PhoneInput';
 import React, { useState } from 'react';
 import { Head, useForm, usePage, router } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
@@ -8,6 +9,7 @@ import { showAlert } from '@/Helpers/alert';
 import ShareSubconLink from '@/Components/shared/ShareSubconLink';
 import BackLink from '@/Components/shared/BackLink';
 import { SubconSummary, SubconTabs, SubconPanels, ExpiryBadge, subconCounts } from '@/Components/shared/SubconDetail';
+import { phoneMatches } from '@/Helpers/phone';
 
 const ExecutorStaff = ({ title, company, staff, machinery = [], cases = [], attendance = [], induction = { topics: [], total: 0, done: 0, complete: false } }) => {
   const [tab, setTab] = useState('staff');
@@ -86,7 +88,8 @@ const ExecutorStaff = ({ title, company, staff, machinery = [], cases = [], atte
     member.code?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     member.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     member.role?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    member.contact?.toLowerCase().includes(searchTerm.toLowerCase())
+    member.contact?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    phoneMatches(member.contact, searchTerm)
   ) || [];
 
   // Pagination logic
@@ -442,8 +445,7 @@ const ExecutorStaff = ({ title, company, staff, machinery = [], cases = [], atte
 
                 <div>
                   <label className="block text-sm font-medium">Contact</label>
-                  <input 
-                    type="text" 
+                  <PhoneInput 
                     value={data.contact}
                     onChange={e => setData('contact', e.target.value)}
                     className="mt-1 w-full border rounded p-2 focus:ring-blue-500 focus:border-blue-500"
@@ -675,8 +677,7 @@ const CreateStaffPage = ({ company, onCancel, onSuccess }) => {
 
                   <div>
                     <label className="block text-sm font-medium mb-1">Contact</label>
-                    <input 
-                      type="text" 
+                    <PhoneInput 
                       value={staff.contact}
                       onChange={e => handleInputChange(index, 'contact', e.target.value)}
                       className="w-full border border-gray-300 rounded p-2"

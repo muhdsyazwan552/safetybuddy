@@ -354,13 +354,14 @@ class SystemAdminController extends Controller
 
     public function storeUser(Request $request)
     {
+        \App\Support\Phone::normalizeRequest($request, 'phone');
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'min:10', 'confirmed'],
             'role_id' => ['required', 'exists:roles,id'],
             'company_id' => ['nullable', 'exists:company,id'],
-            'phone' => ['nullable', 'string', 'max:50'],
+            'phone' => ['nullable', new \App\Rules\MalaysianPhone],
         ]);
 
         $validated['password'] = Hash::make($validated['password']);
@@ -380,12 +381,13 @@ class SystemAdminController extends Controller
 
     public function updateUser(Request $request, User $user)
     {
+        \App\Support\Phone::normalizeRequest($request, 'phone');
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
             'role_id' => ['required', 'exists:roles,id'],
             'company_id' => ['nullable', 'exists:company,id'],
-            'phone' => ['nullable', 'string', 'max:50'],
+            'phone' => ['nullable', new \App\Rules\MalaysianPhone],
             'password' => ['nullable', 'string', 'min:10', 'confirmed'],
         ]);
 

@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import PhoneInput from '@/Components/PhoneInput';
 import { Head, useForm } from '@inertiajs/react';
 import {
     Building2, Hash, Mail, Phone, MapPin, FolderKanban, Users, ClipboardCheck, HardHat, Handshake,
@@ -137,7 +138,7 @@ export default function Details({ company, stats = {}, subscriptions = [] }) {
 
                                 <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                                     <Field label="Company phone" icon={Phone} error={errors.contact}>
-                                        <input type="tel" inputMode="tel" className={`${inputClass} pl-12`} value={data.contact} onChange={(e) => setData('contact', e.target.value)} placeholder="+60 3-1234 5678" />
+                                        <PhoneInput className={`${inputClass} pl-12`} value={data.contact} onChange={(e) => setData('contact', e.target.value)} />
                                     </Field>
                                     <Field label="Company email" icon={Mail} error={errors.email}>
                                         <input type="email" className={`${inputClass} pl-12`} value={data.email} onChange={(e) => setData('email', e.target.value)} placeholder="info@company.com" />

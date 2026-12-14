@@ -172,10 +172,12 @@ class SubconPublicController extends Controller
     {
         $company = SubconCompany::where('public_token', $token)->firstOrFail();
 
+        \App\Support\Phone::normalizeRequest($request, 'contact');
+
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'nullable|email|max:50|unique:subcon_staff,email',
-            'contact' => ['required', 'string', 'max:20', 'regex:/^[0-9+\-\s()]{7,20}$/'],
+            'contact' => ['required', new \App\Rules\MalaysianPhone],
             'role' => 'nullable|string|max:100',
             'passport_topics' => 'required|array',
             'passport_topics.*' => 'integer',
@@ -186,7 +188,6 @@ class SubconPublicController extends Controller
             'passport_topics.required' => 'Tick every Safety Passport item before registering.',
             'cert_title.required_with' => 'Give the certification a name.',
             'contact.required' => 'Phone number is required.',
-            'contact.regex' => 'Enter a valid phone number, e.g. 012-345 6789.',
         ]);
 
         // every active Safety Passport item must be ticked
@@ -237,22 +238,29 @@ class SubconPublicController extends Controller
             ->where('id', $staffId)
             ->firstOrFail();
 
+        // a status switch leaves the stored phone alone, whatever shape it is in
+        if (! $request->boolean('status_only')) {
+            \App\Support\Phone::normalizeRequest($request, 'contact');
+        }
+
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'nullable|email|max:50|unique:subcon_staff,email,' . $staff->id,
             // a status switch alone must keep working for older staff records that have no phone yet
             'contact' => $request->boolean('status_only')
-                ? ['nullable', 'string', 'max:20']
-                : ['required', 'string', 'max:20', 'regex:/^[0-9+\-\s()]{7,20}$/'],
+                ? ['nullable', 'string', 'max:50']
+                : ['required', new \App\Rules\MalaysianPhone],
             'role' => 'nullable|string|max:100',
             'status' => 'sometimes|in:active,inactive',
             'leader_key' => 'required|string',
             'status_only' => 'sometimes|boolean',
         ], [
             'contact.required' => 'Phone number is required.',
-            'contact.regex' => 'Enter a valid phone number, e.g. 012-345 6789.',
         ]);
 
+        if ($request->boolean('status_only')) {
+            unset($validated['contact']);
+        }
         unset($validated['leader_key'], $validated['status_only']);
         $validated['email'] = ($validated['email'] ?? null) ?: null;
         // a worker stays Pending until the Supervisor and the Manager approve - it cannot be switched by hand
