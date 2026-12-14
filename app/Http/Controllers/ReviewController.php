@@ -57,28 +57,15 @@ class ReviewController extends Controller
         $companyId = $this->companyId();
         $isManager = $this->roleFlags()['is_manager'];
 
-        $visits = \App\Support\VisitFeed::collect($companyId);
-        $visitCount = $visits->where('status', 'pending_verification')->count() + ($isManager ? $visits->where('status', 'verified')->count() : 0);
-
-        $caseCount = $this->cases()->where('state', 'responded')->count();
-
-        $incidents = $this->incidentQuery()->get();
-        // the supervisor reviews new incidents; the manager approves the reviewed ones
-        $incidentCount = $incidents->filter(fn ($i) => strtolower((string) ($i->status ?: 'open')) === ($isManager ? 'inprogress' : 'open'))->count();
-
-        // reports complete themselves: the number shows how many daily + monthly reports are not complete yet
-        $reportCount = $this->notCompleteReports();
-
-        $staffCount = \App\Models\SubconStaff::where('status', 'pending')->where('is_safetypassport', true)
-            ->whereNull($isManager ? 'manager_approved_at' : 'supervisor_approved_at')
-            ->whereHas('subconCompany', fn ($q) => $q->where('company_id', $companyId))->count();
+        $companyId = (int) $companyId;
 
         return [
-            '/review/visits' => $visitCount,
-            '/review/cases' => $caseCount,
-            '/review/incidents' => $incidentCount,
-            '/review/reports' => $reportCount,
-            '/review/staff-approval' => $staffCount,
+            '/review/visits' => \App\Support\ReviewQueue::visits($companyId, $isManager),
+            '/review/cases' => \App\Support\ReviewQueue::cases($companyId),
+            '/review/incidents' => \App\Support\ReviewQueue::incidents($companyId, $isManager),
+            // reports complete themselves: the number shows how many daily + monthly reports are not complete yet
+            '/review/reports' => $this->notCompleteReports(),
+            '/review/staff-approval' => \App\Support\ReviewQueue::contractorStaff($companyId, $isManager),
         ];
     }
 

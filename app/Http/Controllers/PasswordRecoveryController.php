@@ -77,6 +77,9 @@ class PasswordRecoveryController extends Controller
         $request->session()->regenerate();
         Auth::login($user, (bool) ($user->stay_signed_in ?? true));
 
+        // security notice, so the owner finds out if it was not them
+        \App\Support\SystemEmails::passwordChanged($user, $request->userAgent());
+
         return back()->with('success', 'Password changed.');
     }
 }

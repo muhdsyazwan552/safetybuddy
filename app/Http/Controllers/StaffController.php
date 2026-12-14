@@ -7,13 +7,10 @@ use App\Enums\UserRole;
 use App\Models\User;
 use App\Models\CompanyStaff;
 use App\Models\Company;
-use App\Mail\StaffAccountCreated;
 use App\Services\CompanySeatLimits;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
@@ -70,21 +67,15 @@ public function store(Request $request)
     // Load the role relationship
     $staff->load('role');
 
-    // email the new user: login email, password and the steps to sign in (a mail failure never undoes the registration)
-    $emailSent = true;
-    try {
-        Mail::to($validated['email'])->send(new StaffAccountCreated(
-            name: $validated['name'],
-            email: $validated['email'],
-            password: $validated['contact'],
-            roleName: optional($staff->role)->display_name ?: optional($staff->role)->name ?: 'Staff',
-            companyName: (string) optional(Company::find($admin->company_id))->name,
-            loginUrl: route('login'),
-        ));
-    } catch (\Throwable $e) {
-        $emailSent = false;
-        Log::warning('Staff login email failed', ['email' => $validated['email'], 'error' => $e->getMessage()]);
-    }
+    // welcome email with the login email, password and how to sign in (a mail failure never undoes the registration)
+    $emailSent = \App\Support\SystemEmails::staffWelcome(
+        name: $validated['name'],
+        email: $validated['email'],
+        password: $validated['contact'],
+        roleId: (int) $validated['role_id'],
+        roleName: optional($staff->role)->display_name ?: optional($staff->role)->name ?: 'Staff',
+        companyName: optional(Company::find($admin->company_id))->name,
+    );
 
     return response()->json([
         'success' => true,

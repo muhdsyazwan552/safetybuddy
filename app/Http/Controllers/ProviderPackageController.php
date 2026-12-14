@@ -283,6 +283,8 @@ class ProviderPackageController extends Controller
 
         $for = $renewal ? " (renewal for {$renewal['name']})" : '';
 
+        \App\Support\SystemEmails::orderPlaced($request->user(), $batch, "Activation codes: {$plan->name}{$for}", $price * $validated['quantity'], '/training-provider/packages?tab=log', (int) $validated['quantity']);
+
         return redirect('/training-provider/packages?tab=log')->with('success', "Order {$batch} sent{$for}: {$validated['quantity']} × {$plan->name}, RM {$total}. WhatsApp us at 016-8865619 with this order number to pay and upload your receipt. Your activation code(s) appear here once payment is confirmed.");
     }
 
@@ -314,7 +316,7 @@ class ProviderPackageController extends Controller
             $start = $ends->copy()->addDay();
         }
 
-        DB::transaction(function () use ($validated, $company, $request, $start) {
+        [$code, $subscription] = DB::transaction(function () use ($validated, $company, $request, $start) {
             $code = PackageActivationCode::where('code', strtoupper(trim($validated['code'])))->lockForUpdate()->first();
             if (! $code || $code->status !== 'available') {
                 throw ValidationException::withMessages(['code' => 'This activation code is not valid or has already been used.']);
@@ -357,7 +359,11 @@ class ProviderPackageController extends Controller
                 'provider_linked_at' => $company->provider_linked_at ?? now(),
             ]);
             $code->update(['status' => 'used', 'used_by_company_id' => $company->id, 'used_at' => now()]);
+
+            return [$code, $subscription];
         });
+
+        \App\Support\SystemEmails::activationCodeRedeemed($code, $company->fresh(), $subscription);
 
         // the package is live, so skip the plans page and go straight to the dashboard
         return redirect()->route('dashboard.inspection')->with('success', 'Your package is active. It was paid for by your Training Provider.');

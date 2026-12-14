@@ -28,6 +28,18 @@ class AppServiceProvider extends ServiceProvider
             );
         });
 
+        // the verification email uses the standard Safety Buddy template instead of Laravel's plain one
+        VerifyEmail::toMailUsing(function ($notifiable, string $url) {
+            return (new \Illuminate\Notifications\Messages\MailMessage)
+                ->subject('Verify your email address')
+                ->view('emails.verify-email', [
+                    'name' => $notifiable->name,
+                    'companyName' => $notifiable->company?->name ?? $notifiable->name,
+                    'verifyUrl' => $url,
+                    'expiresMinutes' => (int) config('auth.verification.expire', 60),
+                ]);
+        });
+
         if ($caFile = config('mail.ca_file')) {
             Mail::mailer('smtp')->getSymfonyTransport()->getStream()->setStreamOptions([
                 'ssl' => ['cafile' => $caFile],

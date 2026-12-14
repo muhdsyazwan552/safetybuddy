@@ -294,6 +294,8 @@ class ManagePackageController extends Controller
             ]);
         });
 
+        \App\Support\SystemEmails::orderPlaced($request->user(), $orderNo, "Extra {$type['label']} ".($quantity === 1 ? 'slot' : 'slots'), $total, '/manage-package', $quantity);
+
         return back()->with('success', "Order {$orderNo}: {$quantity} extra {$type['label']} seat(s) added (RM ".number_format($total).'). WhatsApp us at 016-8865619 with this order number to pay and upload your receipt.');
     }
 }

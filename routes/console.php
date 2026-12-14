@@ -12,3 +12,6 @@ Artisan::command('inspire', function () {
 
 // Runs every day at midnight to check for expired subscriptions
 Schedule::command(CheckSubscriptionExpiry::class)->dailyAt('00:00');
+
+// Every morning at 8:00 (Malaysia time): package expiry and free-trial reminders, and the review summaries
+Schedule::command('emails:daily')->dailyAt('08:00')->timezone('Asia/Kuala_Lumpur')->withoutOverlapping();

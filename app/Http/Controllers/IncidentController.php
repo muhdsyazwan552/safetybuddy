@@ -372,6 +372,9 @@ class IncidentController extends Controller
             DB::transaction(function () use ($validated, $staffIds) {
                 $incident = Incident::create($validated);
                 $incident->involvedStaff()->sync($staffIds);
+
+                // Supervisors and Managers are told at once (sent after the save is committed)
+                \App\Support\SystemEmails::incidentReported($incident);
             });
         });
 

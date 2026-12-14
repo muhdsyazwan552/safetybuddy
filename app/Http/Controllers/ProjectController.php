@@ -198,13 +198,13 @@ class ProjectController extends Controller
 
         abort_unless($user->company_id, 403, 'No company is linked to your account.');
 
-        DB::transaction(function () use ($user, $validated) {
+        $contractor = DB::transaction(function () use ($user, $validated) {
             // Serialize creation per company so two requests cannot claim the last slot.
             \App\Models\Company::whereKey($user->company_id)->lockForUpdate()->firstOrFail();
             \App\Services\CompanySeatLimits::assertExecutorAvailable((int) $user->company_id);
 
             // A new executor stays Inactive until its leader acknowledges the Safety Passport rules.
-            \App\Support\SeriesCodes::createSubconCompany((int) $user->company_id, [
+            return \App\Support\SeriesCodes::createSubconCompany((int) $user->company_id, [
                 'name' => $validated['name'],
                 'email' => $validated['email'],
                 'contact' => $validated['contact'],
@@ -213,6 +213,9 @@ class ProjectController extends Controller
                 'company_id' => $user->company_id,
             ]);
         });
+
+        // welcome email with the leader page and staff registration links
+        \App\Support\SystemEmails::contractorWelcome($contractor);
 
         return redirect()->back()->with('success', 'Contractor company created successfully');
     }

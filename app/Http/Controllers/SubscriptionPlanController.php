@@ -126,6 +126,8 @@ class SubscriptionPlanController extends Controller
             'provider_linked_at' => now(),
         ]);
 
+        \App\Support\SystemEmails::providerNewTrainee($company, $provider, 'Your reference code');
+
         return redirect()->route('subscription.plans')->with('success', "Your company is now registered under {$provider->name}.");
     }
 
@@ -301,6 +303,8 @@ class SubscriptionPlanController extends Controller
             'requested_by' => $request->user()->id,
         ]);
 
+        \App\Support\SystemEmails::orderPlaced($request->user(), $orderNo, $plan->name.' (1 year)', $plan->price_yearly, '/plans');
+
         return redirect()->route('subscription.plans')->with('success', "Order {$orderNo} placed. WhatsApp us at 016-8865619 with this order number to pay and upload your receipt. Access starts after payment is confirmed.");
     }
 
@@ -351,6 +355,8 @@ class SubscriptionPlanController extends Controller
                 'order_no' => $orderNo,
             ]);
         });
+
+        \App\Support\SystemEmails::orderPlaced($request->user(), $orderNo, 'Extra Inspector '.($quantity === 1 ? 'seat' : 'seats'), $total, '/manage-package', $quantity);
 
         return back()->with('success', "Order {$orderNo}: {$quantity} extra Inspector seat(s) added (RM " . number_format($total) . '). You can create the accounts now; WhatsApp us at 016-8865619 with this order number to pay and upload your receipt.');
     }
@@ -427,6 +433,12 @@ class SubscriptionPlanController extends Controller
             url('/dashboard'),
             'Open Safety Buddy',
         ));
+
+        $provider = $isProvider ? \App\Models\Company::find($planRequest->company_id) : null;
+        $subscription = $provider ? SubscriptionsCompany::find($payment->subscription_id) : null;
+        if ($provider && $subscription) {
+            \App\Support\SystemEmails::trainingProviderActive($provider, $subscription, $user);
+        }
 
         return back()->with('success', 'Payment confirmed and subscription activated. A receipt was emailed to the customer.');
     }

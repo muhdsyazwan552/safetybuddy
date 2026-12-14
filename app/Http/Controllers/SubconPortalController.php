@@ -206,6 +206,8 @@ class SubconPortalController extends Controller
             rescue(fn () => UploadedAssets::delete($photo));
         }
 
+        \App\Support\SystemEmails::caseResponded($type, $case);
+
         return back()->with('success', 'Your response was sent for review.');
     }
 

@@ -22,6 +22,9 @@ class NoConformance extends Model
     {
         static::addGlobalScope(new \App\Models\Scopes\TenantScope('inspection'));
         static::saving(fn ($model) => \App\Models\Scopes\TenantScope::guardWrite($model));
+
+        // a new case is emailed to the contractor's leader, who answers it
+        static::created(fn ($case) => \App\Support\SystemEmails::caseIssued(static::seriesType(), $case));
     }
 
     protected $fillable = [

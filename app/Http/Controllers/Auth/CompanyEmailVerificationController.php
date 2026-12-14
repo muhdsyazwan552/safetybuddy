@@ -30,6 +30,7 @@ class CompanyEmailVerificationController extends Controller
 
         if (! $user->hasVerifiedEmail() && $user->markEmailAsVerified()) {
             event(new Verified($user));
+            \App\Support\SystemEmails::companyVerified($user);
         }
 
         $request->session()->forget(['verification_email', 'verification_delivery_failed']);

@@ -50,8 +50,8 @@ class TrainingProviderController extends Controller
 
         $plan = SubscriptionPlan::where('audience', 'training_provider')->where('is_active', true)->orderBy('sort_order')->firstOrFail();
 
-        DB::transaction(function () use ($request, $validated, $companyId, $plan) {
-            $application = TrainingProviderApplication::create([
+        $application = DB::transaction(function () use ($request, $validated, $companyId, $plan) {
+            return TrainingProviderApplication::create([
                 'company_id' => $companyId,
                 'plan_id' => $plan->id,
                 'company_name' => $validated['company_name'],
@@ -62,8 +62,9 @@ class TrainingProviderController extends Controller
                 'status' => 'pending',
                 'requested_by' => $request->user()->id,
             ]);
-
         });
+
+        \App\Support\SystemEmails::providerApplicationReceived($application, $request->user());
 
         return redirect()->route('subscription.plans')->with('success', 'Application submitted. Verification takes 3 – 4 working days and you will be notified once it is reviewed.');
     }
