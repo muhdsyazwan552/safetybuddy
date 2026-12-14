@@ -20,7 +20,6 @@ import {
     Phone,
     Search,
     ShieldCheck,
-    TriangleAlert,
 } from "lucide-react";
 import { whatsappLink } from "@/Helpers/whatsapp";
 
@@ -591,10 +590,6 @@ export default function TrainingProviders({
                         </nav>
                     )}
 
-                    <p className="mt-6 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-                        <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
-                        Only pay a Training Provider listed on this page. Never share your login password.
-                    </p>
                 </div>
 
                 <PublicFooter />
