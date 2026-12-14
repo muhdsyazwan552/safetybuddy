@@ -1,4 +1,5 @@
 import { AttachmentLink } from '@/Components/shared/ImageViewer';
+import PhoneInput from '@/Components/PhoneInput';
 import React, { useState } from 'react';
 import { Head, useForm, usePage, router } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
@@ -442,8 +443,7 @@ const ExecutorStaff = ({ title, company, staff, machinery = [], cases = [], atte
 
                 <div>
                   <label className="block text-sm font-medium">Contact</label>
-                  <input 
-                    type="text" 
+                  <PhoneInput 
                     value={data.contact}
                     onChange={e => setData('contact', e.target.value)}
                     className="mt-1 w-full border rounded p-2 focus:ring-blue-500 focus:border-blue-500"
@@ -675,8 +675,7 @@ const CreateStaffPage = ({ company, onCancel, onSuccess }) => {
 
                   <div>
                     <label className="block text-sm font-medium mb-1">Contact</label>
-                    <input 
-                      type="text" 
+                    <PhoneInput 
                       value={staff.contact}
                       onChange={e => handleInputChange(index, 'contact', e.target.value)}
                       className="w-full border border-gray-300 rounded p-2"

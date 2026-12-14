@@ -3,11 +3,12 @@ import { useState } from 'react';
 import axios from 'axios';
 import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft, ArrowRight, Eye, EyeOff } from 'lucide-react';
+import { formatPhoneTyping } from '@/Helpers/phone';
 import NetBackground from '@/Components/shared/NetBackground';
 
 const fields = [
   { name: 'name', label: 'Company name', type: 'text', autoComplete: 'organization', placeholder: 'Company name' },
-  { name: 'phone', label: 'Contact number', type: 'tel', autoComplete: 'tel', placeholder: '+60 12 345 6789' },
+  { name: 'phone', label: 'Contact number', type: 'tel', autoComplete: 'tel', placeholder: '012-345 6789' },
   { name: 'email', label: 'Work email', type: 'email', autoComplete: 'email', placeholder: 'name@company.com' },
   { name: 'address', label: 'Company address', type: 'text', autoComplete: 'street-address', placeholder: 'Street, city and postcode' },
 ];
@@ -94,7 +95,7 @@ export default function Register({ trainingProvider = null, providerUnavailable 
               <label htmlFor={name} className="mb-1.5 block text-xs font-semibold text-ink-700">{label}</label>
               {name === 'address'
                 ? <textarea id={name} name={name} autoComplete={autoComplete} placeholder={placeholder} required rows={3} value={form[name]} aria-invalid={Boolean(errors[name])} onChange={(event) => update(name, event.target.value)} className={`block min-h-28 w-full resize-y rounded-md border bg-white px-3 py-2.5 text-sm text-ink-950 placeholder:text-ink-300 focus:border-brand-500 focus:ring-brand-500 ${errors[name] ? 'border-rose-300' : 'border-ink-100'}`} />
-                : <input id={name} name={name} type={type} autoComplete={autoComplete} placeholder={placeholder} required value={form[name]} aria-invalid={Boolean(errors[name])} onChange={(event) => update(name, event.target.value)} className={`block w-full rounded-md border bg-white px-3 py-2.5 text-sm text-ink-950 placeholder:text-ink-300 focus:border-brand-500 focus:ring-brand-500 ${errors[name] ? 'border-rose-300' : 'border-ink-100'}`} />}
+                : <input id={name} name={name} type={type} autoComplete={autoComplete} placeholder={placeholder} required value={form[name]} aria-invalid={Boolean(errors[name])} onChange={(event) => update(name, name === 'phone' ? formatPhoneTyping(event.target.value) : event.target.value)} maxLength={name === 'phone' ? 16 : undefined} className={`block w-full rounded-md border bg-white px-3 py-2.5 text-sm text-ink-950 placeholder:text-ink-300 focus:border-brand-500 focus:ring-brand-500 ${errors[name] ? 'border-rose-300' : 'border-ink-100'}`} />}
               {errors[name] && <p role="alert" className="mt-1 text-xs text-rose-600">{errorText(errors[name])}</p>}
             </div>)}
             {['password', 'password_confirmation'].map((name) => <div key={name}>

@@ -1,4 +1,5 @@
 import BackLink from '@/Components/shared/BackLink';
+import PhoneInput from '@/Components/PhoneInput';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
 import SystemAdminLayout from '@/Layouts/SystemAdminLayout';
@@ -19,7 +20,7 @@ export default function UserCreate({ title, roles, companies }) {
         <div className="mt-5 grid gap-5 sm:grid-cols-2">
           <Field label="Full name"><input className={input} value={form.data.name} onChange={set('name')} required /></Field>
           <Field label="Email"><input type="email" className={input} value={form.data.email} onChange={set('email')} required /></Field>
-          <Field label="Phone"><input className={input} value={form.data.phone} onChange={set('phone')} /></Field>
+          <Field label="Phone"><PhoneInput className={input} value={form.data.phone} onChange={set('phone')} /></Field>
         </div>
       </div>
       <div className="border-t border-slate-100 pt-6">

@@ -1,4 +1,5 @@
 // resources/js/Pages/Admin/System/PublicStaffForm.jsx
+import PhoneInput from '@/Components/PhoneInput';
 import React, { useState } from 'react';
 import { Head, useForm } from '@inertiajs/react';
 
@@ -92,14 +93,11 @@ const PublicStaffForm = ({ company, title = "Add Staff Member" }) => {
 
           <div>
             <label className="block text-sm font-medium text-gray-700">Contact Number *</label>
-            <input
-              type="text"
+            <PhoneInput
               required
-              maxLength={20}
               value={data.contact}
               onChange={e => setData('contact', e.target.value)}
               className="mt-1 w-full border border-gray-300 rounded-md p-2 focus:ring-blue-500 focus:border-blue-500"
-              placeholder="Enter contact number"
             />
             {errors.contact && <p className="text-red-500 text-sm mt-1">{errors.contact}</p>}
           </div>
