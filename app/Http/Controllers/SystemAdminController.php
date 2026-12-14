@@ -595,8 +595,9 @@ class SystemAdminController extends Controller
             'subscription_plan_id' => ['nullable', 'exists:subscription_plans,id'],
             'start_date' => ['required', 'date'],
             'end_date' => ['required', 'date', 'after_or_equal:start_date'],
-            'status' => ['required', Rule::in(['active', 'trial', 'suspended', 'cancelled'])],
-            'type' => ['required', Rule::in(['new', 'renew', 'trial', 'manual'])],
+            // the database stores only these values (subscriptions_company.status / type)
+            'status' => ['required', Rule::in(['active', 'expired'])],
+            'type' => ['required', Rule::in(['new', 'renew'])],
             'total_amount' => ['nullable', 'numeric', 'min:0'],
             'payment_type' => ['nullable', 'string', 'max:50'],
             'payment_status' => ['nullable', Rule::in(['completed', 'pending', 'failed', 'not_recorded'])],
@@ -641,7 +642,7 @@ class SystemAdminController extends Controller
     public function updateSubscription(Request $request, SubscriptionsCompany $subscription)
     {
         $validated = $request->validate([
-            'status' => ['required', Rule::in(['active', 'trial', 'suspended', 'expired', 'cancelled'])],
+            'status' => ['required', Rule::in(['active', 'expired'])],
             'end_date' => ['required', 'date', 'after_or_equal:'.$subscription->start_date->format('Y-m-d')],
             'subscription_plan_id' => ['nullable', 'exists:subscription_plans,id'],
         ]);

@@ -361,6 +361,7 @@ class TrainingProviderController extends Controller
                 'id' => $application->id,
                 'status' => $application->status,
                 'registration_no' => $application->registration_no,
+                'has_registration_document' => filled($application->registration_document),
                 'company_name' => $application->company_name,
                 'owner_name' => $application->owner_name,
                 'email' => $application->email,

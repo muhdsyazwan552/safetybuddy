@@ -289,6 +289,19 @@ class SystemAdminCompaniesTest extends TestCase
             'payment_status' => 'not_recorded',
         ])->assertRedirect(route('system.admin.subscriptions.show', 2));
         $this->assertDatabaseHas('subscriptions_company', ['id' => 2, 'company_id' => 10, 'type' => 'renew', 'code' => 'ACM/SUB/001']);
+
+        // the database column stores only active / expired and new / renew: anything else is a form error, not a crash
+        foreach ([['status' => 'suspended'], ['status' => 'cancelled'], ['status' => 'trial'], ['type' => 'manual']] as $bad) {
+            $this->post(route('system.admin.subscriptions.store'), $bad + [
+                'company_id' => 10, 'module_id' => 1, 'start_date' => today()->toDateString(),
+                'end_date' => today()->addYear()->toDateString(), 'status' => 'active', 'type' => 'new', 'payment_status' => 'not_recorded',
+            ])->assertSessionHasErrors(array_key_first($bad));
+        }
+        $this->put(route('system.admin.subscriptions.update', 2), ['status' => 'suspended', 'end_date' => today()->addYears(2)->toDateString()])
+            ->assertSessionHasErrors('status');
+        $this->put(route('system.admin.subscriptions.update', 2), ['status' => 'expired', 'end_date' => today()->addYears(2)->toDateString()])
+            ->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('subscriptions_company', ['id' => 2, 'status' => 'expired']);
     }
 
     public function test_safety_buddy_plan_detail_and_edit(): void
