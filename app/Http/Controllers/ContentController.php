@@ -21,6 +21,7 @@ use App\Models\Inspection;
 use App\Models\NoConformance;
 use App\Models\ClientComplaint;
 use App\Models\Incident;
+use App\Models\IncidentType;
 use App\Models\Manhour;
 use App\Services\CompanySeatLimits;
 
@@ -559,12 +560,13 @@ class ContentController extends Controller
 
     public function inciStatistic(Request $request)
     {
+        $incidentTypes = IncidentType::orderBy('name')->get(['id', 'name'])->keyBy('id');
+
         $query = Incident::query()
             ->with([
                 'project:id,name',
                 'company:id,name',
                 'subcontractor:id,name',
-                'incidentType:id,name',
                 'injuryType:id,name',
                 'reportedBy:id,name,role_id',
                 'reportedBy.role:id,name',
@@ -580,10 +582,8 @@ class ContentController extends Controller
         $incidents = $query
             ->orderByDesc('incident_date')
             ->get()
-            ->map(function (Incident $inc) {
-                // Determine which incident-type columns to flag (1 or 0)
-                // based on the related IncidentType name.
-                $typeName = optional($inc->incidentType)->name ?? '';
+            ->map(function (Incident $inc) use ($incidentTypes) {
+                $incidentType = $incidentTypes->get($inc->incident_id);
 
                 return [
                     'id'                     => $inc->id,
@@ -592,25 +592,14 @@ class ContentController extends Controller
                     // ── Basic Information ──────────────────────────────────────
                     'incident_year'          => $inc->incident_date?->format('Y'),
                     'incident_month'         => $inc->incident_date?->format('m'),   // '01'–'12'
-                    'incident_type'          => $typeName,
+                    'incident_type_id'       => $incidentType?->id,
+                    'incident_type'          => $incidentType?->name,
                     'injury_type'            => optional($inc->injuryType)->name,
                     'body_part'              => $inc->body_part,
                     'location'               => $inc->location,
                     'project_name'           => optional($inc->project)->name,
                     'company'                => optional($inc->company)->name,
                     'subcon_company'         => optional($inc->subcontractor)->name,
-                    // ── Incident Classification counts ─────────────────────────
-                    // Each column is 1 if this record matches that type, 0 otherwise.
-                    // Adjust the string comparisons to match your IncidentType seed data.
-                    'fatality'               => str_contains(strtolower($typeName), 'fatality')               ? 1 : 0,
-                    'occup_health_complaint' => str_contains(strtolower($typeName), 'occup')                  ? 1 : 0,
-                    'lti'                    => str_contains(strtolower($typeName), 'lost time')               ? 1 : 0,
-                    'first_aid_treatment'    => str_contains(strtolower($typeName), 'first aid')               ? 1 : 0,
-                    'fire_cases'             => str_contains(strtolower($typeName), 'fire')                    ? 1 : 0,
-                    'environmental_issue'    => str_contains(strtolower($typeName), 'environment')             ? 1 : 0,
-                    'road_accident'          => str_contains(strtolower($typeName), 'road')                    ? 1 : 0,
-                    'total'                  => 1, // each row is 1 incident
-
                     // ── Personnel ──────────────────────────────────────────────
                     'responsible_person'     => optional($inc->responsibleBy)->name,
                     'position'               => optional(optional($inc->responsibleBy)->role)->name,
@@ -647,8 +636,9 @@ class ContentController extends Controller
             });
 
         return Inertia::render('Admin/Company/Safety/Incident_Statistic', [
-            'title'     => 'Incident Statistic',
-            'incidents' => $incidents,
+            'title'         => 'Incident Statistic',
+            'incidents'     => $incidents,
+            'incidentTypes' => $incidentTypes->values(),
         ]);
     }
 

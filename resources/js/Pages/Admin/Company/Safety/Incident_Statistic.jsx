@@ -8,26 +8,19 @@ import Pie3D from '@/Components/shared/Pie3D';
 import TabCards from '@/Components/shared/TabCards';
 import { BarChart3, ClipboardList } from 'lucide-react';
 
-// ─── Chart colours (consistent across all 4 charts) ────────────────────────
+// ─── Category colours ──────────────────────────────────────────────────────
 const CAT_COLORS = {
-  fatality: '#EF4444',
-  occup_health_complaint: '#F97316',
-  lti: '#EAB308',
-  first_aid_treatment: '#3B82F6',
-  fire_cases: '#F43F5E',
-  environmental_issue: '#22C55E',
-  road_accident: '#A855F7',
+  'Environmental Issue': '#22C55E',
+  Fatality: '#EF4444',
+  'Fire Cases': '#F43F5E',
+  'First Aid Treatment Cases': '#3B82F6',
+  'LTI (Lost Time Injury)': '#EAB308',
+  'Near Misses': '#0891B2',
+  'Occupational Health Complaint': '#F97316',
+  'Road Accident': '#A855F7',
 };
-const CAT_LABELS = {
-  fatality: 'Fatality',
-  occup_health_complaint: 'Occup. Health',
-  lti: 'LTI (Lost Time)',
-  first_aid_treatment: 'First Aid',
-  fire_cases: 'Fire Cases',
-  environmental_issue: 'Environmental',
-  road_accident: 'Road Accident',
-};
-const CAT_KEYS = Object.keys(CAT_COLORS);
+const UNCLASSIFIED = { id: 'unclassified', name: 'Unclassified', color: '#64748B' };
+const getCategoryColor = (name) => Object.hasOwn(CAT_COLORS, name) ? CAT_COLORS[name] : UNCLASSIFIED.color;
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 const MONTHS = [
@@ -65,7 +58,7 @@ const statusBadge = (status) => {
 };
 
 // ─── SVG Stacked Column Chart (all 12 months + overall, with number labels on top) ──
-const StackedColumnChart = ({ monthlyData, totals }) => {
+const StackedColumnChart = ({ categories, monthlyData, totals }) => {
   const W = 900, H = 320, PAD = { top: 35, right: 20, bottom: 60, left: 50 };
   const chartW = W - PAD.left - PAD.right;
   const chartH = H - PAD.top - PAD.bottom;
@@ -74,8 +67,8 @@ const StackedColumnChart = ({ monthlyData, totals }) => {
   const displayMonths = [...ALL_MONTHS, 'OVERALL'];
 
   // Calculate totals for each month and overall
-  const monthTotals = ALL_MONTHS.map(m => CAT_KEYS.reduce((s, k) => s + (monthlyData[m]?.[k] ?? 0), 0));
-  const overallTotal = totals.total || 0;
+  const monthTotals = ALL_MONTHS.map(m => monthlyData[m]?.total ?? 0);
+  const overallTotal = totals.total;
   const allTotals = [...monthTotals, overallTotal];
   const maxVal = Math.max(1, ...allTotals);
 
@@ -84,17 +77,6 @@ const StackedColumnChart = ({ monthlyData, totals }) => {
 
   const yTick = Math.ceil(maxVal / 5) || 1;
   const ticks = Array.from({ length: Math.ceil(maxVal / yTick) + 1 }, (_, i) => i * yTick);
-
-  // Function to get stacked bars for a specific month or overall
-  const getBarsForMonth = (month, isOverall = false) => {
-    let row = {};
-    if (isOverall) {
-      CAT_KEYS.forEach(k => { row[k] = totals[k] ?? 0; });
-    } else {
-      row = monthlyData[month] ?? {};
-    }
-    return CAT_KEYS.map(k => ({ k, val: row[k] ?? 0 }));
-  };
 
   return (
     <div className="overflow-x-auto">
@@ -114,19 +96,20 @@ const StackedColumnChart = ({ monthlyData, totals }) => {
         {displayMonths.map((month, idx) => {
           const x = PAD.left + idx * step + (step / 2) - (barW / 2);
           const isOverall = month === 'OVERALL';
-          const bars = getBarsForMonth(month, isOverall);
+          const counts = isOverall ? totals : monthlyData[month];
           let cumY = 0;
           const total = allTotals[idx];
 
           return (
             <g key={month}>
-              {bars.map(({ k, val }) => {
+              {categories.map(({ id, color }) => {
+                const val = counts?.[id] ?? 0;
                 if (!val) return null;
                 const bh = (val / maxVal) * chartH;
                 const by = PAD.top + chartH - cumY - bh;
                 cumY += bh;
                 return (
-                  <Bar3D key={k} x={x} y={by} width={barW} height={bh} fill={CAT_COLORS[k]} />
+                  <Bar3D key={id} x={x} y={by} width={barW} height={bh} fill={color} />
                 );
               })}
               {/* Total number on top of column */}
@@ -176,12 +159,11 @@ const TrendLineChart = ({ monthlyData }) => {
   const chartH = H - PAD.top - PAD.bottom;
 
   // Get totals for all 12 months
-  const monthTotals = ALL_MONTHS.map(m => CAT_KEYS.reduce((s, k) => s + (monthlyData[m]?.[k] ?? 0), 0));
+  const monthTotals = ALL_MONTHS.map(m => monthlyData[m]?.total ?? 0);
   const maxVal = Math.max(1, ...monthTotals);
   const step = chartW / (ALL_MONTHS.length - 1);
 
-  const points = ALL_MONTHS.map((m, i) => {
-    const total = CAT_KEYS.reduce((s, k) => s + (monthlyData[m]?.[k] ?? 0), 0);
+  const points = monthTotals.map((total, i) => {
     return [PAD.left + i * step, PAD.top + chartH - (total / maxVal) * chartH];
   });
 
@@ -235,27 +217,27 @@ const TrendLineChart = ({ monthlyData }) => {
 };
 
 // ─── 3D ring chart with the total in the middle ─────────────────────────────
-const PieChart = ({ totals }) => (
+const PieChart = ({ categories, totals }) => (
   <Pie3D
-    data={CAT_KEYS.map(k => ({ name: CAT_LABELS[k], value: Number(totals[k] ?? 0), color: CAT_COLORS[k] }))}
+    data={categories.map(({ id, name, color }) => ({ name, value: totals[id] ?? 0, color }))}
     hole={0.5} center={[totals.total, 'Total']} legend={false} emptyText="No Data"
   />
 );
 
 // ─── SVG Grouped Bar Chart (by category per all 12 months) ──────────────────
-const GroupedBarChart = ({ monthlyData }) => {
+const GroupedBarChart = ({ categories, monthlyData }) => {
   const W = 900, H = 280, PAD = { top: 25, right: 20, bottom: 60, left: 50 };
   const chartW = W - PAD.left - PAD.right;
   const chartH = H - PAD.top - PAD.bottom;
 
   // For each category, get values for all 12 months
-  const catData = CAT_KEYS.map(k => ({
-    k,
-    vals: ALL_MONTHS.map(m => ({ m, v: monthlyData[m]?.[k] ?? 0 })),
+  const catData = categories.map(category => ({
+    ...category,
+    vals: ALL_MONTHS.map(m => ({ m, v: monthlyData[m]?.[category.id] ?? 0 })),
   }));
 
   const maxVal = Math.max(1, ...catData.flatMap(c => c.vals.map(v => v.v)));
-  const groupW = chartW / CAT_KEYS.length;
+  const groupW = chartW / Math.max(1, categories.length);
   const barW = Math.min(12, (groupW / ALL_MONTHS.length) * 0.65);
   const yTick = Math.ceil(maxVal / 5) || 1;
   const ticks = Array.from({ length: Math.ceil(maxVal / yTick) + 1 }, (_, i) => i * yTick);
@@ -277,7 +259,7 @@ const GroupedBarChart = ({ monthlyData }) => {
           const gx = PAD.left + ci * groupW;
           const totalBars = ALL_MONTHS.length;
           return (
-            <g key={cat.k}>
+            <g key={cat.id}>
               {cat.vals.map(({ m, v }, mi) => {
                 const bh = (v / maxVal) * chartH;
                 const by = PAD.top + chartH - bh;
@@ -285,13 +267,13 @@ const GroupedBarChart = ({ monthlyData }) => {
                 const opacity = 0.5 + (mi / (totalBars - 1)) * 0.5;
                 return v > 0 ? (
                   <g key={m} opacity={opacity}>
-                    <Bar3D x={bx} y={by} width={barW * 0.75} height={bh} fill={CAT_COLORS[cat.k]} depth={barW * 0.25} />
+                    <Bar3D x={bx} y={by} width={barW * 0.75} height={bh} fill={cat.color} depth={barW * 0.25} />
                   </g>
                 ) : null;
               })}
               <text x={gx + groupW / 2} y={PAD.top + chartH + 18}
                 textAnchor="middle" fontSize="8.5" fill="#6b7280">
-                {CAT_LABELS[cat.k].split(' ').map((w, i) => (
+                {cat.name.split(' ').map((w, i) => (
                   <tspan key={i} x={gx + groupW / 2} dy={i === 0 ? 0 : 10}>{w}</tspan>
                 ))}
               </text>
@@ -311,62 +293,59 @@ const GroupedBarChart = ({ monthlyData }) => {
 };
 
 // ─── Monthly Summary Table (shows all 12 months) ────────────────────────────
-const MonthlySummaryTable = ({ monthlyData, totals }) => {
-  const monthlyRows = ALL_MONTHS.map(m => ({
-    label: getMonthLabel(m),
-    ...CAT_KEYS.reduce((acc, k) => ({ ...acc, [k]: monthlyData[m]?.[k] ?? 0 }), {}),
-    total: CAT_KEYS.reduce((s, k) => s + (monthlyData[m]?.[k] ?? 0), 0),
-  }));
-
+const MonthlySummaryTable = ({ categories, monthlyData, totals }) => {
   return (
     <div className="overflow-x-auto">
       <table className="min-w-full text-xs border-collapse">
         <thead>
-          <tr className="bg-gray-50"><th className="px-3 py-2 text-center border border-gray-200 font-semibold text-gray-600 w-10">#</th>
-            <th className="px-3 py-2 text-left border border-gray-200 font-semibold text-gray-600">Month</th>
-            {CAT_KEYS.map(k => (
-              <th key={k} className="px-3 py-2 text-center border border-gray-200 font-semibold whitespace-nowrap" style={{ color: CAT_COLORS[k] }}>
-                {CAT_LABELS[k]}
+          <tr className="bg-gray-50">
+            <th scope="col" className="px-3 py-2 text-left border border-gray-200 font-semibold text-gray-600">Incident Type</th>
+            {MONTHS.map(({ value, label }) => (
+              <th key={value} scope="col" className="px-3 py-2 text-center border border-gray-200 font-semibold text-gray-600">
+                {label}
               </th>
             ))}
-            <th className="px-3 py-2 text-center border border-gray-200 font-bold text-gray-700">Total</th>
+            <th scope="col" className="px-3 py-2 text-center border border-gray-200 font-bold text-gray-700">Total</th>
           </tr>
         </thead>
         <tbody>
-          {monthlyRows.map((row, i) => (
-            <tr key={i} className={i % 2 === 0 ? 'bg-yellow-50' : 'bg-white'}><td className="px-3 py-2 border border-gray-200 text-center text-gray-500">{i + 1}</td>
-              <td className="px-3 py-2 border border-gray-200 font-medium text-gray-700 whitespace-nowrap">{row.label}</td>
-              {CAT_KEYS.map(k => (
-                <td key={k} className="px-3 py-2 border border-gray-200 text-center font-semibold" style={{ color: row[k] > 0 ? CAT_COLORS[k] : '#d1d5db' }}>
-                  {row[k] > 0 ? row[k] : ''}
+          {categories.map(({ id, name, color }, i) => (
+            <tr key={id} className={i % 2 === 0 ? 'bg-yellow-50' : 'bg-white'}>
+              <th scope="row" className="px-3 py-2 border border-gray-200 text-left font-semibold whitespace-nowrap" style={{ color }}>
+                {name}
+              </th>
+              {MONTHS.map(({ value }) => (
+                <td key={value} className="px-3 py-2 border border-gray-200 text-center font-semibold" style={{ color }}>
+                  {monthlyData[value]?.[id] ?? ''}
                 </td>
               ))}
-              <td className="px-3 py-2 border border-gray-200 text-center font-bold text-gray-800">{row.total}</td>
+              <td className="px-3 py-2 border border-gray-200 text-center font-bold text-gray-800">{totals[id] ?? 0}</td>
             </tr>
           ))}
-          {/* Overall row */}
+        </tbody>
+        <tfoot>
           <tr className="bg-gray-100 font-bold">
-            <td colSpan={2} className="px-3 py-2 border border-gray-300 text-gray-700">Overall</td>
-            {CAT_KEYS.map(k => (
-              <td key={k} className="px-3 py-2 border border-gray-300 text-center" style={{ color: CAT_COLORS[k] }}>
-                {totals[k] || ''}
+            <th scope="row" className="px-3 py-2 border border-gray-300 text-left text-gray-700">Overall</th>
+            {MONTHS.map(({ value }) => (
+              <td key={value} className="px-3 py-2 border border-gray-300 text-center text-gray-800">
+                {monthlyData[value]?.total ?? 0}
               </td>
             ))}
             <td className="px-3 py-2 border border-gray-300 text-center text-gray-800">{totals.total}</td>
           </tr>
-        </tbody>
+        </tfoot>
       </table>
     </div>
   );
 };
 
 // ─── Legend ─────────────────────────────────────────────────────────────────
-const Legend = ({ keys = CAT_KEYS }) => (
+const Legend = ({ categories }) => (
   <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 mt-3">
-    {keys.map(k => (
-      <span key={k} className="flex items-center gap-1.5 text-xs text-gray-600">
-        <span className="w-3 h-3 rounded-sm flex-shrink-0" style={{ background: CAT_COLORS[k] }} />
-        {CAT_LABELS[k]}
+    {categories.map(({ id, name, color }) => (
+      <span key={id} className="flex items-center gap-1.5 text-xs text-gray-600">
+        <span className="w-3 h-3 rounded-sm flex-shrink-0" style={{ background: color }} />
+        {name}
       </span>
     ))}
   </div>
@@ -383,8 +362,7 @@ const ChartCard = ({ title, children }) => (
 // ════════════════════════════════════════════════════════════════════════════
 // Main Component
 // ════════════════════════════════════════════════════════════════════════════
-const IncidentStatistic = ({ title, incidents: initialIncidents = [] }) => {
-  const [incidents] = useState(initialIncidents);
+const IncidentStatistic = ({ title, incidents = [], incidentTypes = [] }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [entriesToShow, setEntriesToShow] = useState(10);
   const [currentPage, setCurrentPage] = useState(1);
@@ -392,6 +370,7 @@ const IncidentStatistic = ({ title, incidents: initialIncidents = [] }) => {
   const [selectedYear, setSelectedYear] = useState('');
   const [selectedProject, setSelectedProject] = useState('');
   const [activeTab, setActiveTab] = useState('table');
+  const reportMonth = activeTab === 'table' ? selectedMonth : '';
 
   // ── Derived option lists ─────────────────────────────────────────────────
   const years = useMemo(() => {
@@ -415,38 +394,47 @@ const IncidentStatistic = ({ title, incidents: initialIncidents = [] }) => {
 
       return (
         (!searchTerm || haystack.includes(searchTerm.toLowerCase())) &&
-        (!selectedMonth || inc.incident_month === selectedMonth) &&
+        (!reportMonth || inc.incident_month === reportMonth) &&
         (!selectedYear || String(inc.incident_year) === selectedYear) &&
         (!selectedProject || inc.project_name === selectedProject)
       );
     });
-  }, [incidents, searchTerm, selectedMonth, selectedYear, selectedProject]);
+  }, [incidents, searchTerm, reportMonth, selectedYear, selectedProject]);
 
-  // ── Summary totals ───────────────────────────────────────────────────────
-  const totals = useMemo(() => {
-    const t = {};
-    CAT_KEYS.forEach(k => { t[k] = filtered.reduce((s, i) => s + (i[k] ?? 0), 0); });
-    t.total = filtered.reduce((s, i) => s + (i.total ?? 0), 0);
-    return t;
+  const { totals, monthlyData } = useMemo(() => {
+    const totals = { total: filtered.length };
+    const monthlyData = {};
+
+    for (const incident of filtered) {
+      const id = incident.incident_type_id ?? UNCLASSIFIED.id;
+      totals[id] = (totals[id] ?? 0) + 1;
+
+      if (incident.incident_month) {
+        const month = monthlyData[incident.incident_month] ??= { total: 0 };
+        month[id] = (month[id] ?? 0) + 1;
+        month.total += 1;
+      }
+    }
+
+    return { totals, monthlyData };
   }, [filtered]);
 
-  // ── Monthly breakdown for charts (includes all 12 months) ────────────────
-  const monthlyData = useMemo(() => {
-    const d = {};
-    filtered.forEach(inc => {
-      const m = inc.incident_month;
-      if (!m) return;
-      if (!d[m]) d[m] = {};
-      CAT_KEYS.forEach(k => { d[m][k] = (d[m][k] ?? 0) + (inc[k] ?? 0); });
-    });
-    return d;
-  }, [filtered]);
+  const categories = incidentTypes.map(type => ({ ...type, color: getCategoryColor(type.name) }));
+  if (totals[UNCLASSIFIED.id]) categories.push(UNCLASSIFIED);
+  const reportedCategories = categories.filter(({ id }) => totals[id] > 0);
 
   // ── Table pagination ─────────────────────────────────────────────────────
   const totalPages = Math.max(1, Math.ceil(filtered.length / entriesToShow));
   const paginated = filtered.slice((currentPage - 1) * entriesToShow, currentPage * entriesToShow);
 
   const resetPage = () => setCurrentPage(1);
+  const clearFilters = () => {
+    setSelectedProject('');
+    setSelectedYear('');
+    setSearchTerm('');
+    if (activeTab === 'table') setSelectedMonth('');
+    resetPage();
+  };
 
   return (
     <AppLayout>
@@ -493,22 +481,26 @@ const IncidentStatistic = ({ title, incidents: initialIncidents = [] }) => {
             </select>
 
             <select
+              aria-label="Year"
               className="border border-gray-300 rounded-lg pl-3 pr-9 py-1.5 text-sm bg-white"
               value={selectedYear}
               onChange={e => { setSelectedYear(e.target.value); resetPage(); }}
             >
               <option value="">All Years</option>
-              {years.map(y => <option key={y} value={y}>{y}</option>)}
+              {years.map(year => <option key={year} value={year}>{year}</option>)}
             </select>
 
-            <select
-              className="border border-gray-300 rounded-lg pl-3 pr-9 py-1.5 text-sm bg-white"
-              value={selectedMonth}
-              onChange={e => { setSelectedMonth(e.target.value); resetPage(); }}
-            >
-              <option value="">All Months</option>
-              {MONTHS.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
-            </select>
+            {activeTab === 'table' && (
+              <select
+                aria-label="Month"
+                className="border border-gray-300 rounded-lg pl-3 pr-9 py-1.5 text-sm bg-white"
+                value={selectedMonth}
+                onChange={e => { setSelectedMonth(e.target.value); resetPage(); }}
+              >
+                <option value="">All Months</option>
+                {MONTHS.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+              </select>
+            )}
 
             <div className="relative flex-1 min-w-[180px]">
               <input
@@ -523,10 +515,10 @@ const IncidentStatistic = ({ title, incidents: initialIncidents = [] }) => {
               </svg>
             </div>
 
-            {(selectedProject || selectedYear || selectedMonth || searchTerm) && (
+            {(selectedProject || reportMonth || selectedYear || searchTerm) && (
               <button
                 className="px-3 py-1.5 text-xs text-gray-500 border border-gray-300 rounded-lg hover:bg-gray-100"
-                onClick={() => { setSelectedProject(''); setSelectedYear(''); setSelectedMonth(''); setSearchTerm(''); resetPage(); }}
+                onClick={clearFilters}
               >
                 ✕ Clear
               </button>
@@ -550,7 +542,7 @@ const IncidentStatistic = ({ title, incidents: initialIncidents = [] }) => {
 
             {/* Chart 1: Monthly Summary Table - All 12 months */}
             <ChartCard title="Monthly Incident Summary (All Months)">
-              <MonthlySummaryTable monthlyData={monthlyData} totals={totals} />
+              <MonthlySummaryTable categories={categories} monthlyData={monthlyData} totals={totals} />
             </ChartCard>
 
 
@@ -560,15 +552,15 @@ const IncidentStatistic = ({ title, incidents: initialIncidents = [] }) => {
 
               {/* Chart 2: Stacked Column Chart - Incident Statistic Performance (all months + overall with numbers on top) */}
               <ChartCard title="Incident Statistic Performance">
-                <StackedColumnChart monthlyData={monthlyData} totals={totals} />
-                <Legend />
+                <StackedColumnChart categories={categories} monthlyData={monthlyData} totals={totals} />
+                <Legend categories={categories} />
                 <p className="text-xs text-gray-400 mt-3 text-center">Each column shows total incidents per month, stacked by category. Number on top shows total incidents.</p>
               </ChartCard>
 
               {/* Chart 3: Trend Line Chart */}
               {/* <ChartCard title="Incident Trend (Monthly)">
                 <TrendLineChart monthlyData={monthlyData} />
-                <Legend />
+                <Legend categories={categories} />
               </ChartCard> */}
 
               {/* Chart 4: Pie chart — Incident Breakdown */}
@@ -576,25 +568,25 @@ const IncidentStatistic = ({ title, incidents: initialIncidents = [] }) => {
                 <div className="flex flex-col lg:flex-row items-center gap-6">
                   {/* Advanced Pie Chart */}
                   <div className="w-full flex-shrink-0 lg:w-96">
-                    <PieChart totals={totals} />
+                    <PieChart categories={categories} totals={totals} />
                   </div>
 
                   {/* Legend with detailed stats */}
                   <div className="flex-1 w-full">
-                    {CAT_KEYS.filter(k => totals[k] > 0).length > 0 ? (
+                    {reportedCategories.length > 0 ? (
                       <div className="space-y-3">
-                        {CAT_KEYS.filter(k => totals[k] > 0).map(k => {
-                          const pct = totals.total > 0 ? ((totals[k] / totals.total) * 100).toFixed(1) : 0;
-                          const val = totals[k];
+                        {reportedCategories.map(({ id, name, color }) => {
+                          const val = totals[id];
+                          const pct = ((val / totals.total) * 100).toFixed(1);
                           return (
-                            <div key={k} className="group">
+                            <div key={id} className="group">
                               <div className="flex items-center justify-between mb-1">
                                 <div className="flex items-center gap-2">
                                   <span
                                     className="w-3.5 h-3.5 rounded-full flex-shrink-0 shadow-sm"
-                                    style={{ background: CAT_COLORS[k] }}
+                                    style={{ background: color }}
                                   />
-                                  <span className="text-sm font-medium text-gray-700">{CAT_LABELS[k]}</span>
+                                  <span className="text-sm font-medium text-gray-700">{name}</span>
                                 </div>
                                 <div className="flex items-center gap-3">
                                   <span className="text-sm font-bold text-gray-800">{val}</span>
@@ -608,8 +600,8 @@ const IncidentStatistic = ({ title, incidents: initialIncidents = [] }) => {
                                   className="h-full rounded-full transition-all duration-500 ease-out"
                                   style={{
                                     width: `${pct}%`,
-                                    background: CAT_COLORS[k],
-                                    boxShadow: `0 0 8px ${CAT_COLORS[k]}40`
+                                    background: color,
+                                    boxShadow: `0 0 8px ${color}40`
                                   }}
                                 />
                               </div>
@@ -625,7 +617,7 @@ const IncidentStatistic = ({ title, incidents: initialIncidents = [] }) => {
                           </div>
                           <div className="bg-gray-50 rounded-lg p-2 text-center">
                             <p className="text-xs text-gray-400">Categories</p>
-                            <p className="text-xl font-bold text-gray-800">{CAT_KEYS.filter(k => totals[k] > 0).length}</p>
+                            <p className="text-xl font-bold text-gray-800">{reportedCategories.length}</p>
                           </div>
                         </div>
                       </div>
@@ -646,8 +638,8 @@ const IncidentStatistic = ({ title, incidents: initialIncidents = [] }) => {
 
             {/* Chart 5: Grouped bar — Incident Statistic by Category (all months) */}
             {/* <ChartCard title="Incident Statistic by Category (Monthly Comparison)">
-              <GroupedBarChart monthlyData={monthlyData} />
-              <Legend />
+              <GroupedBarChart categories={categories} monthlyData={monthlyData} />
+              <Legend categories={categories} />
               <p className="text-xs text-gray-400 mt-3 text-center">Each category group shows monthly distribution. Color intensity indicates month progression (lighter = earlier, darker = later).</p>
             </ChartCard> */}
 
@@ -697,15 +689,13 @@ const IncidentStatistic = ({ title, incidents: initialIncidents = [] }) => {
                         <td className="px-3 py-3 text-gray-700">{inc.project_name ?? '—'}</td>
                         <td className="px-3 py-3">
                           <div className="flex flex-wrap gap-1">
-                            {CAT_KEYS.filter(k => inc[k] > 0).map(k => (
-                              <span key={k} className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-gray-100 text-xs font-semibold text-gray-700 whitespace-nowrap">
-                                <span className="w-2 h-2 rounded-full" style={{ background: CAT_COLORS[k] }} />
-                                {CAT_LABELS[k]}{inc[k] > 1 ? ` ×${inc[k]}` : ''}
-                              </span>
-                            ))}
+                            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-gray-100 text-xs font-semibold text-gray-700 whitespace-nowrap">
+                              <span className="w-2 h-2 rounded-full" style={{ background: getCategoryColor(inc.incident_type) }} />
+                              {inc.incident_type ?? UNCLASSIFIED.name}
+                            </span>
                           </div>
                         </td>
-                        <td className="px-3 py-3 text-center font-bold text-gray-800">{inc.total ?? 0}</td>
+                        <td className="px-3 py-3 text-center font-bold text-gray-800">1</td>
                         <td className="px-3 py-3">{statusBadge(inc.status)}</td>
                         <td className="px-3 py-3 whitespace-nowrap">
                           <Link
