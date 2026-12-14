@@ -15,7 +15,7 @@ const PhoneInput = forwardRef(function PhoneInput({ onChange, ...props }, ref) {
             inputMode="tel"
             autoComplete="tel"
             placeholder="012-345 6789"
-            maxLength={16}
+            maxLength={30}
             {...props}
             ref={ref}
             onChange={handleChange}

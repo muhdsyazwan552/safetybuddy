@@ -55,6 +55,8 @@ export function formatPhoneTyping(value) {
     let digits = raw.replace(/\D/g, '');
     if (digits === '') return '';
 
+    // keystroke-by-keystroke "+6" / "+60": keep the plus until the number itself starts
+    if (raw.trim().startsWith('+') && (digits === '6' || digits === '60')) return '+' + digits;
     if (raw.trim().startsWith('+') || digits.startsWith('00')) {
         if (digits.startsWith('00')) digits = digits.slice(2);
         if (digits.startsWith('60')) digits = digits.slice(2);
