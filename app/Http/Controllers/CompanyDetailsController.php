@@ -39,9 +39,30 @@ class CompanyDetailsController extends Controller
             'state' => ['nullable', 'string', 'in:'.implode(',', \App\Http\Controllers\PublicTrainingProviderController::STATES)],
         ]);
 
-        $company->fill($validated);
-        $moved = $company->isDirty(['address', 'city', 'postcode', 'state']);
-        $company->save();
+        // only a real change of the name counts (extra spaces do not)
+        $normalise = fn (?string $name) => trim(preg_replace('/\s+/', ' ', (string) $name));
+        $validated['name'] = $normalise($validated['name']) === $normalise($company->name) ? $company->name : $normalise($validated['name']);
+
+        $moved = \Illuminate\Support\Facades\DB::transaction(function () use ($company, $validated) {
+            $company = Company::whereKey($company->id)->lockForUpdate()->firstOrFail();
+            $company->fill($validated);
+
+            // the name may be changed only NAME_CHANGE_LIMIT times; after that it stays as it is
+            if ($company->isDirty('name')) {
+                if ($company->nameChangesLeft() === 0) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'name' => 'The company name has already been changed '.Company::NAME_CHANGE_LIMIT.' times and is now permanent. WhatsApp us at '.\App\Support\SystemMail::SUPPORT_WHATSAPP.' if it must be corrected.',
+                    ]);
+                }
+                $company->name_changes = (int) $company->name_changes + 1;
+            }
+
+            $moved = $company->isDirty(['address', 'city', 'postcode', 'state']);
+            $company->save();
+
+            return $moved;
+        });
+        $company->refresh();
 
         // work out the map position again only when the address changed
         if ($moved) {

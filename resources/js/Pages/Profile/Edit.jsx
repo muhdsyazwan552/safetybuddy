@@ -194,6 +194,19 @@ function CompanyForm({ company }) {
         postcode: company.postcode || '',
         state: company.state || '',
     });
+    const namesLeft = Number(company.name_changes_left ?? 0);
+    const nameLocked = namesLeft === 0;
+    const normalise = (value) => String(value || '').replace(/\s+/g, ' ').trim();
+    const saveCompany = (event) => {
+        event.preventDefault();
+        if (!nameLocked && normalise(data.name) !== normalise(company.name)) {
+            const after = namesLeft - 1;
+            const message = `Change the company name to "${normalise(data.name)}"?\n\n`
+                + (after === 0 ? 'This is your last change: the name will be permanent after this.' : `You will have ${after} more ${after === 1 ? 'change' : 'changes'} left.`);
+            if (!window.confirm(message)) return;
+        }
+        put('/company-details', { preserveScroll: true });
+    };
 
     return <Card icon={Building2} title="Company profile" hint="Business information for your account">
         <form onSubmit={(event) => { event.preventDefault(); logoForm.post('/company-details/logo', { forceFormData: true, preserveScroll: true, onSuccess: () => { logoForm.reset('logo'); if (logoInput.current) logoInput.current.value = ''; } }); }} className="mb-6 flex flex-wrap items-center gap-4 rounded-xl border border-gray-200 bg-gray-50 p-4">
@@ -206,11 +219,16 @@ function CompanyForm({ company }) {
             </div>
             <button type="submit" disabled={!logoForm.data.logo || logoForm.processing} className="inline-flex items-center gap-2 rounded-lg bg-ink-900 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-ink-800 disabled:cursor-not-allowed disabled:opacity-40">{logoForm.processing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}{company.logo_url ? 'Replace logo' : 'Upload logo'}</button>
         </form>
-        <form onSubmit={(event) => { event.preventDefault(); put('/company-details', { preserveScroll: true }); }} className="space-y-4">
+        <form onSubmit={saveCompany} className="space-y-4">
             <p className="text-sm text-gray-600">Company code: <span className="font-bold text-ink-900">{company.code || '—'}</span></p>
             <Field label="Company name" error={errors.name} icon={Building2}>
-                <input className={`${inputClass} pl-12`} value={data.name} onChange={(event) => setData('name', event.target.value)} required />
+                <input className={`${inputClass} pl-12 ${nameLocked ? 'cursor-not-allowed bg-gray-100 text-gray-500' : ''}`} value={data.name} onChange={(event) => setData('name', event.target.value)} readOnly={nameLocked} aria-describedby="company-name-hint" required />
             </Field>
+            <p id="company-name-hint" className={`-mt-2 pl-1 text-xs ${nameLocked ? 'font-semibold text-gray-500' : 'text-amber-700'}`}>
+                {nameLocked
+                    ? 'The company name is permanent. WhatsApp us at 016-8865619 if it must be corrected.'
+                    : `You can change the company name ${namesLeft} more ${namesLeft === 1 ? 'time' : 'times'}. After that it is permanent.`}
+            </p>
             <Field label="Registration number (SSM)" error={errors.registration_no} icon={Hash}>
                 <input className={`${inputClass} pl-12`} value={data.registration_no} onChange={(event) => setData('registration_no', event.target.value)} />
             </Field>

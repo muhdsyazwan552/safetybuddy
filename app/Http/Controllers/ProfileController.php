@@ -35,7 +35,7 @@ class ProfileController extends Controller
             'staySignedIn' => (bool) ($user->stay_signed_in ?? true),
             'company' => $isCompanyAdmin ? $user->company->only([
                 'id', 'code', 'name', 'registration_no', 'email', 'contact', 'whatsapp', 'account_type_id', 'bank_name', 'bank_account_no', 'bank_account_name', 'email_note', 'payment_qr_url', 'address', 'city', 'postcode', 'state', 'status',
-            ]) + ['logo_url' => $user->company->logo_url] : null,
+            ]) + ['logo_url' => $user->company->logo_url, 'name_changes_left' => $user->company->nameChangesLeft(), 'name_change_limit' => \App\Models\Company::NAME_CHANGE_LIMIT] : null,
             'accountType' => $isCompanyAdmin ? $this->accountType($user->company) : null,
             'subscription' => $subscription,
             'account' => [

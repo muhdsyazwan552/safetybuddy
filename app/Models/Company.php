@@ -50,8 +50,12 @@ class Company extends Model
     // shown only to the provider itself and inside the emails it sends
     protected $hidden = ['bank_name', 'bank_account_no', 'bank_account_name', 'email_note', 'payment_qr_path'];
 
+    /** The company admin may rename the company this many times after registering; after that the name is permanent. */
+    public const NAME_CHANGE_LIMIT = 2;
+
     protected $casts = [
         'provider_linked_at' => 'datetime',
+        'name_changes' => 'integer',
         'contact' => \App\Casts\MalaysianPhone::class,
         'whatsapp' => \App\Casts\MalaysianPhone::class,
     ];
@@ -91,6 +95,11 @@ class Company extends Model
         $this->forceFill(['reference_code' => $code])->save();
 
         return $code;
+    }
+
+    public function nameChangesLeft(): int
+    {
+        return max(0, self::NAME_CHANGE_LIMIT - (int) $this->name_changes);
     }
 
     /** Training Providers on an active Training Provider package: the ones the public may find and register under. */

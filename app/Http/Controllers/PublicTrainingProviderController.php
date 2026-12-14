@@ -60,7 +60,8 @@ class PublicTrainingProviderController extends Controller
                 'email' => $this->clean($company->email),
                 'contact' => $this->clean($company->contact),
                 'whatsapp' => $this->clean($company->whatsapp),
-                'registration_no' => $application?->registration_no ?? $company->registration_no,
+                // the company details are kept up to date in Settings; the application keeps what was first submitted
+                'registration_no' => $this->clean($company->registration_no) ?? $application?->registration_no,
                 'certified_by' => $application ? $application->certificates->pluck('issuing_body')->filter()->unique()->values() : [],
             ];
         });

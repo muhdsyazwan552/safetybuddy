@@ -66,7 +66,7 @@ final class SystemEmails
             'name' => $user->name,
             'email' => $user->email,
             'companyName' => $provider->name,
-            'registrationNo' => $application?->registration_no ?: $provider->registration_no,
+            'registrationNo' => $provider->registration_no ?: $application?->registration_no,
             'validUntil' => $subscription->end_date ? \Illuminate\Support\Carbon::parse($subscription->end_date)->format('d M Y') : null,
             'referenceCode' => $provider->ensureReferenceCode(),
             'registerUrl' => $provider->uuid ? SystemMail::url(route('admin.register', ['provider' => $provider->uuid], false)) : null,
