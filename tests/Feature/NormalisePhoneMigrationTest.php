@@ -38,7 +38,7 @@ class NormalisePhoneMigrationTest extends TestCase
 
     public function test_existing_rows_are_converted_and_junk_is_left_alone(): void
     {
-        $values = ['0189736328', '+60 18-973 6328', '-', '999999', null, '+60189736328'];
+        $values = ['0189736328', '+60 18-973 6328', '-', '999999', '1300-88-1234', null, '+60189736328'];
 
         foreach (array_unique(array_column(self::COLUMNS, 0)) as $table) {
             $cols = array_column(array_filter(self::COLUMNS, fn ($c) => $c[0] === $table), 1);
@@ -51,7 +51,7 @@ class NormalisePhoneMigrationTest extends TestCase
 
         foreach (self::COLUMNS as [$table, $col]) {
             $this->assertSame(
-                ['+60189736328', '+60189736328', '-', '999999', null, '+60189736328'],
+                ['+60189736328', '+60189736328', '-', '999999', '1300-88-1234', null, '+60189736328'],
                 DB::table($table)->orderBy('id')->pluck($col)->all(),
                 "$table.$col"
             );

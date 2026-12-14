@@ -2,7 +2,8 @@
 
 function isValidLocal(d) {
     const len = d.length;
-    if (d.startsWith('01')) return len === 10 || len === 11;
+    if (d.startsWith('011') || d.startsWith('015')) return len === 10 || len === 11;
+    if (d.startsWith('01')) return len === 10;
     if (d.startsWith('03')) return len === 10;
     if (d.startsWith('08')) return len === 9;
     if (/^0[2-9]/.test(d)) return len === 9 || len === 10;
@@ -67,7 +68,7 @@ export function formatPhoneTyping(value) {
     }
     if (digits === '') return '';
 
-    const max = digits.startsWith('01') ? 11 : 10;
+    const max = digits.startsWith('011') || digits.startsWith('015') ? 11 : 10;
     digits = digits.slice(0, max);
 
     const prefix = digits.startsWith('01') || digits.startsWith('08') ? 3 : 2;
@@ -82,4 +83,20 @@ export function formatPhoneTyping(value) {
     if (rest.length <= first) return digits.slice(0, prefix) + '-' + rest;
 
     return digits.slice(0, prefix) + '-' + rest.slice(0, first) + ' ' + rest.slice(first);
+}
+
+/** Local digits of a phone value, or just its digits when it is not a valid number; for passwords made from the phone. */
+export function phonePassword(value) {
+    return localDigits(value) ?? String(value ?? '').replace(/\D/g, '');
+}
+
+/** True when the query's digits occur in the phone's digits (a +60 / 60 query is compared as local digits). */
+export function phoneMatches(phone, query) {
+    const q = String(query ?? '').replace(/\D/g, '');
+    if (q === '' || phone == null) return false;
+    const digits = phonePassword(phone);
+    if (digits.includes(q)) return true;
+    const t = String(query).trim();
+    if (q.startsWith('60') && (t.startsWith('+') || q.length > 9)) return digits.includes('0' + q.slice(2));
+    return false;
 }

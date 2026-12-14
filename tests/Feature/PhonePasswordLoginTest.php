@@ -68,6 +68,14 @@ class PhonePasswordLoginTest extends TestCase
         $this->assertNull(User::findOrFail(1)->temp_password);
     }
 
+    public function test_staff_with_dash_only_legacy_hash_signs_in_with_local_digits(): void
+    {
+        DB::table('users')->update(['password' => Hash::make('012-3456789')]);
+
+        $this->login('0123456789')->assertRedirect('/inspector/dashboard');
+        $this->assertAuthenticated();
+    }
+
     public function test_wrong_number_still_fails(): void
     {
         $this->login('012-345 6780')->assertSessionHasErrors('email');

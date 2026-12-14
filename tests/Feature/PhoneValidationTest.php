@@ -198,17 +198,17 @@ class PhoneValidationTest extends TestCase
     {
         $contractor = DB::table('subcon_company')->insertGetId(['company_id' => 2, 'name' => 'Sub', 'public_token' => 'tok']);
         $worker = DB::table('subcon_staff')->insertGetId([
-            'company_id' => $contractor, 'name' => 'Ali', 'contact' => '999999', 'status' => 'active',
+            'company_id' => $contractor, 'name' => 'Ali', 'contact' => '0123456789', 'status' => 'active',
         ]);
         $key = \App\Models\SubconCompany::withoutGlobalScopes()->find($contractor)->leaderKey();
 
         $this->put(route('subcon.public.staff.update', ['token' => 'tok', 'staffId' => $worker]), [
-            'name' => 'Ali', 'contact' => '999999', 'status' => 'inactive',
+            'name' => 'Ali', 'contact' => '0123456789', 'status' => 'inactive',
             'status_only' => true, 'leader_key' => $key,
         ])->assertSessionHasNoErrors();
 
         $row = DB::table('subcon_staff')->find($worker);
         $this->assertSame('inactive', $row->status);
-        $this->assertSame('999999', $row->contact);
+        $this->assertSame('0123456789', $row->contact);
     }
 }

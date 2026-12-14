@@ -258,6 +258,9 @@ class SubconPublicController extends Controller
             'contact.required' => 'Phone number is required.',
         ]);
 
+        if ($request->boolean('status_only')) {
+            unset($validated['contact']);
+        }
         unset($validated['leader_key'], $validated['status_only']);
         $validated['email'] = ($validated['email'] ?? null) ?: null;
         // a worker stays Pending until the Supervisor and the Manager approve - it cannot be switched by hand

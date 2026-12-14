@@ -80,7 +80,17 @@ class Phone
             return [];
         }
 
-        $spellings = [$local, '+60'.substr($local, 1), self::format($local)];
+        $national = substr($local, 1);
+        $display = self::format($local);
+        $prefix = str_starts_with($local, '01') || str_starts_with($local, '08') ? 3 : 2;
+        $spellings = [
+            $local,
+            '+60'.$national,
+            '60'.$national,
+            $display,
+            substr($local, 0, $prefix).'-'.substr($local, $prefix),
+            str_replace('-', ' ', $display),
+        ];
 
         return array_values(array_unique(array_filter($spellings, fn ($s) => $s !== $typed && $s !== trim($typed))));
     }
@@ -96,7 +106,7 @@ class Phone
             if (! is_string($value) && $value !== null) {
                 continue;
             }
-            if (trim((string) $value) === '') {
+            if (! preg_match('/\d/', (string) $value)) {
                 $request->merge([$field => null]);
             } elseif (($e164 = self::normalize($value)) !== null) {
                 $request->merge([$field => $e164]);
@@ -109,7 +119,8 @@ class Phone
         $len = strlen($d);
 
         return match (true) {
-            str_starts_with($d, '01') => $len === 10 || $len === 11,
+            str_starts_with($d, '011'), str_starts_with($d, '015') => $len === 10 || $len === 11,
+            str_starts_with($d, '01') => $len === 10,
             str_starts_with($d, '03') => $len === 10,
             str_starts_with($d, '08') => $len === 9,
             (bool) preg_match('/^0[2-9]/', $d) => $len === 9 || $len === 10,
