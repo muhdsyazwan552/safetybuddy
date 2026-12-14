@@ -53,7 +53,7 @@ export function formatPhone(value) {
 export function formatPhoneTyping(value) {
     const raw = String(value ?? '');
     let digits = raw.replace(/\D/g, '');
-    if (digits === '') return '';
+    if (digits === '') return raw.trim() === '+' ? '+' : '';
 
     // keystroke-by-keystroke "+6" / "+60": keep the plus until the number itself starts
     if (raw.trim().startsWith('+') && (digits === '6' || digits === '60')) return '+' + digits;
