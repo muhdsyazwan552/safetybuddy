@@ -18,6 +18,7 @@ import StaffSelfService from './Components/StaffSelfService';
 import PerformancePanel from './Components/PerformancePanel';
 import { completeness, isNewThisWeek, isActiveStatus, isPendingStatus } from './Components/staffUtils';
 import ReloadButton from '@/Components/shared/ReloadButton';
+import { phoneMatches } from '@/Helpers/phone';
 
 const SORTS = [
     { key: 'newest', label: 'Newest first' },
@@ -224,7 +225,7 @@ export default function CompanyDetails({
         let list = enriched.filter((s) => {
             if (q) {
                 const hay = [s.code, s.name, s.email, s.contact, s.role].filter(Boolean).join(' ').toLowerCase();
-                if (!hay.includes(q)) return false;
+                if (!hay.includes(q) && !phoneMatches(s.contact, q)) return false;
             }
             if (info === 'complete' && !s._info.isComplete) return false;
             if (info === 'incomplete' && s._info.isComplete) return false;

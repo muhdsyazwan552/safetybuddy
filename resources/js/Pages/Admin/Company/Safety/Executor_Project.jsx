@@ -4,6 +4,7 @@ import { Head, useForm, usePage, Link, router } from '@inertiajs/react';
 import AppLayout from '@/Pages/Admin/Company/Safety/Layout';
 import { showAlert } from '@/Helpers/alert';
 import ShareSubconLink from '@/Components/shared/ShareSubconLink';
+import { phoneMatches } from '@/Helpers/phone';
 
 const ExecutorManagement = ({ title }) => {
   const { companies = [], flash, executorSeats, auth } = usePage().props;
@@ -64,7 +65,8 @@ const ExecutorManagement = ({ title }) => {
       company.name?.toLowerCase().includes(search) ||
       company.code?.toLowerCase().includes(search) ||
       company.email?.toLowerCase().includes(search) ||
-      company.contact?.toLowerCase().includes(search)
+      company.contact?.toLowerCase().includes(search) ||
+      phoneMatches(company.contact, search)
     );
   });
 

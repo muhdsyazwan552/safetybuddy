@@ -7,6 +7,7 @@ import React, { useState } from 'react';
 import dayjs from 'dayjs';
 import { storageUrl, cardTone, subconStatus } from '@/Components/inspector/kit';
 import TableViewIcon, { tableViewActionClass } from '@/Components/shared/TableViewIcon';
+import { phoneMatches } from '@/Helpers/phone';
 
 const fmtDate = (d) => (d ? dayjs(d).format('DD MMM YYYY') : '-');
 
@@ -306,7 +307,7 @@ export const MachineryTab = ({ machinery }) => {
 /** Read-only staff cards with contact and certifications; the card is highlighted by the staff status. */
 export const StaffTab = ({ staff = [] }) => {
   const [q, setQ] = useState('');
-  const rows = staff.filter(s => [s.code, s.name, s.role, s.email, s.contact].some(v => v?.toLowerCase().includes(q.toLowerCase())));
+  const rows = staff.filter(s => [s.code, s.name, s.role, s.email, s.contact].some(v => v?.toLowerCase().includes(q.toLowerCase())) || phoneMatches(s.contact, q));
 
   if (!staff.length) return <EmptyState>No staff registered by this subcontractor.</EmptyState>;
 

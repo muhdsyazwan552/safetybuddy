@@ -4,6 +4,7 @@ import { Head, usePage } from '@inertiajs/react';
 import AppLayout from '@/Pages/Admin/Company/Safety/Layout';
 import axios from 'axios';
 import { showAlert } from '@/Helpers/alert';
+import { phoneMatches, phonePassword } from '@/Helpers/phone';
 
 // The three working tiers from the system document (Section 2).
 // Role ids come from the `roles` table: 3 = Manager, 4 = Supervisor, 7 = Inspector.
@@ -95,7 +96,8 @@ const StaffManagement = ({ title }) => {
     staff.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     staff.code?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     staff.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    staff.contact?.toLowerCase().includes(searchTerm.toLowerCase())  // Added contact search
+    staff.contact?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    phoneMatches(staff.contact, searchTerm)  // Added contact search
   );
 
   // Pagination logic
@@ -564,7 +566,7 @@ const StaffManagement = ({ title }) => {
                       aria-describedby="staff-password-note"
                       className="w-full cursor-not-allowed px-3 py-2 border border-gray-200 rounded-md bg-gray-100 text-gray-600"
                       placeholder="Same as the contact number"
-                      value={newStaff.contact}
+                      value={phonePassword(newStaff.contact)}
                     />
                     <p id="staff-password-note" className="mt-1 text-xs text-gray-500">The password is the contact number and cannot be changed here. Login details are emailed to the staff after registration.</p>
                   </div>

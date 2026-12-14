@@ -9,6 +9,7 @@ import { showAlert } from '@/Helpers/alert';
 import ShareSubconLink from '@/Components/shared/ShareSubconLink';
 import BackLink from '@/Components/shared/BackLink';
 import { SubconSummary, SubconTabs, SubconPanels, ExpiryBadge, subconCounts } from '@/Components/shared/SubconDetail';
+import { phoneMatches } from '@/Helpers/phone';
 
 const ExecutorStaff = ({ title, company, staff, machinery = [], cases = [], attendance = [], induction = { topics: [], total: 0, done: 0, complete: false } }) => {
   const [tab, setTab] = useState('staff');
@@ -87,7 +88,8 @@ const ExecutorStaff = ({ title, company, staff, machinery = [], cases = [], atte
     member.code?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     member.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     member.role?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    member.contact?.toLowerCase().includes(searchTerm.toLowerCase())
+    member.contact?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    phoneMatches(member.contact, searchTerm)
   ) || [];
 
   // Pagination logic
