@@ -39,14 +39,17 @@ public function store(Request $request)
     // ✅ Step 2: Get the current authenticated user (admin)
     $admin = Auth::user();
 
-    $staff = DB::transaction(function () use ($admin, $validated) {
+    // the password is the phone number as local digits (falls back to what was typed)
+    $password = \App\Support\Phone::localDigits($validated['contact']) ?? $validated['contact'];
+
+    $staff = DB::transaction(function () use ($admin, $validated, $password) {
         Company::whereKey($admin->company_id)->lockForUpdate()->firstOrFail();
         CompanySeatLimits::assertAvailable((int) $admin->company_id, (int) $validated['role_id']);
 
         $user = User::create([
             'name' => $validated['name'],
             'email' => $validated['email'],
-            'password' => Hash::make($validated['contact']), // the password is always the phone number
+            'password' => Hash::make($password), // the password is always the phone number
             'phone' => $validated['contact'],
             'company_id' => $admin->company_id,
             'role_id' => $validated['role_id'],
@@ -71,7 +74,7 @@ public function store(Request $request)
     $emailSent = \App\Support\SystemEmails::staffWelcome(
         name: $validated['name'],
         email: $validated['email'],
-        password: $validated['contact'],
+        password: $password,
         roleId: (int) $validated['role_id'],
         roleName: optional($staff->role)->display_name ?: optional($staff->role)->name ?: 'Staff',
         companyName: optional(Company::find($admin->company_id))->name,

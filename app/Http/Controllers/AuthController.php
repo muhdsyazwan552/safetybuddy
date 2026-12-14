@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
+use App\Support\Phone;
 use App\Support\TemporaryPassword;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -71,6 +72,17 @@ class AuthController extends Controller
             'password' => $credentials['password'],
             'deactivated_at' => null, // deactivated employees can never sign in again
         ], $remember);
+
+        // a phone-number password works in any spelling: 0123456789, 012-345 6789, +60 12-345 6789
+        if (! $signedIn && $account && $account->deactivated_at === null) {
+            foreach (Phone::passwordCandidates($credentials['password']) as $candidate) {
+                if (Hash::check($candidate, $account->password)) {
+                    Auth::login($account, $remember);
+                    $signedIn = true;
+                    break;
+                }
+            }
+        }
 
         if ($signedIn && Auth::user()->temp_password) {
             // the user remembered the password: a temporary one still waiting is cancelled
