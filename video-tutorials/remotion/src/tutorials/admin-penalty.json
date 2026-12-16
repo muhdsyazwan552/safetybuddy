@@ -1,0 +1,79 @@
+{
+  "format": "web",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "scale": 1.5,
+  "slug": "admin-penalty",
+  "steps": [
+    {
+      "image": "01.png",
+      "caption": "Click Compliance & Penalty",
+      "box": {
+        "x": 12,
+        "y": 208.5,
+        "w": 231,
+        "h": 40
+      },
+      "sub": "In the menu on the left."
+    },
+    {
+      "image": "02.png",
+      "caption": "Turn parts on or off",
+      "box": {
+        "x": 301,
+        "y": 243,
+        "w": 1094,
+        "h": 42
+      },
+      "sub": "Scoring, BSPR ranking and Penalties.",
+      "noTap": true
+    },
+    {
+      "image": "03.png",
+      "caption": "Targets and penalties",
+      "box": {
+        "x": 816.515625,
+        "y": 363.5,
+        "w": 261.65625,
+        "h": 38
+      },
+      "sub": "Below the target %, the contractor is charged the RM amount."
+    },
+    {
+      "image": "04.png",
+      "caption": "Gold, Silver and Bronze",
+      "box": {
+        "x": 856,
+        "y": 689,
+        "w": 539,
+        "h": 38
+      },
+      "sub": "The SPGPNC score needed for each rank."
+    },
+    {
+      "image": "05.png",
+      "caption": "Click Save settings",
+      "box": {
+        "x": 301,
+        "y": 747,
+        "w": 150.859375,
+        "h": 44
+      }
+    },
+    {
+      "image": "06.png",
+      "caption": "Done! Saved",
+      "box": {
+        "x": 301,
+        "y": 747,
+        "w": 150.859375,
+        "h": 44
+      },
+      "sub": "New daily reports use these settings.",
+      "final": true,
+      "noTap": true
+    }
+  ]
+}

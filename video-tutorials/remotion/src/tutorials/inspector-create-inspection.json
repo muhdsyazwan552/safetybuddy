@@ -1,0 +1,195 @@
+{
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "scale": 3,
+  "project": "Kuching Logistics Annex",
+  "steps": [
+    {
+      "image": "01.png",
+      "caption": "Tap + to start",
+      "sub": "From Home, tap the yellow + button.",
+      "box": {
+        "x": 167,
+        "y": 760,
+        "w": 56,
+        "h": 56
+      },
+      "circle": true
+    },
+    {
+      "image": "02.png",
+      "caption": "Choose your project",
+      "box": {
+        "x": 37,
+        "y": 230,
+        "w": 316,
+        "h": 50
+      },
+      "sub": "Pick the project you are visiting."
+    },
+    {
+      "image": "03.png",
+      "caption": "Check the date",
+      "box": {
+        "x": 37,
+        "y": 362.5,
+        "w": 316,
+        "h": 50
+      },
+      "sub": "Today is filled in for you."
+    },
+    {
+      "image": "04.png",
+      "caption": "Toolbox talk today?",
+      "box": {
+        "x": 201,
+        "y": 510.5,
+        "w": 152,
+        "h": 131.75
+      },
+      "sub": "No toolbox talk? Tap No to go to Safety Passport sampling."
+    },
+    {
+      "image": "05.png",
+      "caption": "Tap Next",
+      "box": {
+        "x": 202,
+        "y": 798,
+        "w": 172,
+        "h": 34
+      }
+    },
+    {
+      "image": "06.png",
+      "caption": "Tick the sampled workers",
+      "box": {
+        "x": 38,
+        "y": 374,
+        "w": 314,
+        "h": 67.5
+      },
+      "sub": "Tick each worker you checked for their Safety Passport."
+    },
+    {
+      "image": "07.png",
+      "caption": "Tap Save & continue",
+      "box": {
+        "x": 194,
+        "y": 788,
+        "w": 180,
+        "h": 44
+      }
+    },
+    {
+      "image": "08.png",
+      "caption": "Continue to inspection",
+      "box": {
+        "x": 16,
+        "y": 288.5,
+        "w": 358,
+        "h": 92
+      },
+      "sub": "Now record what you found on site."
+    },
+    {
+      "image": "09.png",
+      "caption": "Choose the contractor",
+      "box": {
+        "x": 37,
+        "y": 390,
+        "w": 316,
+        "h": 50
+      },
+      "sub": "Who does this finding belong to?"
+    },
+    {
+      "image": "10.png",
+      "caption": "Choose the category",
+      "box": {
+        "x": 37,
+        "y": 396.5,
+        "w": 316,
+        "h": 50
+      }
+    },
+    {
+      "image": "11.png",
+      "caption": "Choose the sub topic",
+      "box": {
+        "x": 37,
+        "y": 397,
+        "w": 316,
+        "h": 50
+      }
+    },
+    {
+      "image": "12.png",
+      "caption": "Choose the evaluation",
+      "box": {
+        "x": 37,
+        "y": 403.5,
+        "w": 153,
+        "h": 36
+      },
+      "sub": "Good · Poor · Non-Conformance · Client Complaint"
+    },
+    {
+      "image": "13.png",
+      "caption": "Type the location",
+      "box": {
+        "x": 37,
+        "y": 396.5,
+        "w": 316,
+        "h": 50
+      },
+      "sub": "Where exactly on site?"
+    },
+    {
+      "image": "14.png",
+      "caption": "Write what you saw",
+      "box": {
+        "x": 37,
+        "y": 400,
+        "w": 316,
+        "h": 122
+      },
+      "sub": "Notes and photos are required for Poor, NC and CC."
+    },
+    {
+      "image": "15.png",
+      "caption": "Add an evidence photo",
+      "box": {
+        "x": 37,
+        "y": 571.5,
+        "w": 98.65625,
+        "h": 98.65625
+      },
+      "sub": "Take a photo or choose one from your gallery."
+    },
+    {
+      "image": "16.png",
+      "caption": "Check, then tap Submit",
+      "box": {
+        "x": 153.234375,
+        "y": 788,
+        "w": 220.765625,
+        "h": 44
+      },
+      "sub": "Use \"Add another\" first if you have more findings."
+    },
+    {
+      "image": "17.png",
+      "caption": "Done! Sent for review",
+      "sub": "Find it under Insp. Status: Pending verification until your Supervisor checks it.",
+      "box": {
+        "x": 209.796875,
+        "y": 327,
+        "w": 143.203125,
+        "h": 25
+      },
+      "final": true
+    }
+  ]
+}

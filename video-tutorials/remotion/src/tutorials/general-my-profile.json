@@ -1,0 +1,68 @@
+{
+  "format": "phone",
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "scale": 3,
+  "slug": "general-my-profile",
+  "steps": [
+    {
+      "image": "01.png",
+      "caption": "Tap your initial",
+      "box": {
+        "x": 346,
+        "y": 10,
+        "w": 36,
+        "h": 36
+      },
+      "sub": "Top right. It opens My profile."
+    },
+    {
+      "image": "02.png",
+      "caption": "Your details",
+      "box": {
+        "x": 12,
+        "y": 183.5,
+        "w": 366,
+        "h": 476.5
+      },
+      "sub": "Change your name or phone, then Save changes. The e-mail is your login.",
+      "noTap": true
+    },
+    {
+      "image": "03.png",
+      "caption": "Change your password",
+      "box": {
+        "x": 33,
+        "y": 396.5,
+        "w": 324,
+        "h": 50
+      },
+      "sub": "Type your current password first."
+    },
+    {
+      "image": "04.png",
+      "caption": "Then the new one, twice",
+      "box": {
+        "x": 33,
+        "y": 397,
+        "w": 324,
+        "h": 50
+      },
+      "sub": "New password, then Confirm new password."
+    },
+    {
+      "image": "05.png",
+      "caption": "Tap Update password",
+      "box": {
+        "x": 206.046875,
+        "y": 405.5,
+        "w": 150.953125,
+        "h": 32
+      },
+      "sub": "Use it the next time you sign in.",
+      "final": true
+    }
+  ]
+}

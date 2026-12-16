@@ -1,0 +1,82 @@
+{
+  "format": "web",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "scale": 1.5,
+  "slug": "general-what-is",
+  "steps": [
+    {
+      "image": "01.png",
+      "caption": "What is Safety Buddy?",
+      "box": {
+        "x": 672.921875,
+        "y": 321,
+        "w": 715.078125,
+        "h": 144
+      },
+      "sub": "Safety control, performance and reporting for companies and their contractors.",
+      "noTap": true
+    },
+    {
+      "image": "02.png",
+      "caption": "One system, every module",
+      "box": {
+        "x": 52,
+        "y": 391.80615234375,
+        "w": 583.921875,
+        "h": 96
+      },
+      "sub": "Site visits, toolbox talks, inspections, NC / CC, incidents, manhours and reports.",
+      "noTap": true
+    },
+    {
+      "image": "03.png",
+      "caption": "A role for everyone",
+      "box": {
+        "x": 52,
+        "y": 411.08636474609375,
+        "w": 1336,
+        "h": 48
+      },
+      "sub": "Company Admin, Inspector, Supervisor, Manager, and contractors by link.",
+      "noTap": true
+    },
+    {
+      "image": "04.png",
+      "caption": "Clear pricing",
+      "box": {
+        "x": 52,
+        "y": 400.1247863769531,
+        "w": 1336,
+        "h": 48
+      },
+      "sub": "Choose a package when you are ready. Start with a free trial.",
+      "noTap": true
+    },
+    {
+      "image": "05.png",
+      "caption": "Questions?",
+      "box": {
+        "x": 52,
+        "y": 417.689208984375,
+        "w": 229.515625,
+        "h": 20
+      },
+      "sub": "The FAQ has answers and videos for every role."
+    },
+    {
+      "image": "06.png",
+      "caption": "Click Get started",
+      "box": {
+        "x": 1246.015625,
+        "y": 60,
+        "w": 141.984375,
+        "h": 48
+      },
+      "sub": "Register your company in a minute.",
+      "final": true
+    }
+  ]
+}

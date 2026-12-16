@@ -1,0 +1,98 @@
+{
+  "format": "web",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "scale": 1.5,
+  "slug": "admin-create-project",
+  "steps": [
+    {
+      "image": "01.png",
+      "caption": "Click Project",
+      "box": {
+        "x": 12,
+        "y": 381,
+        "w": 231,
+        "h": 40
+      },
+      "sub": "In the menu on the left."
+    },
+    {
+      "image": "02.png",
+      "caption": "Click Create Project",
+      "box": {
+        "x": 1256.953125,
+        "y": 112,
+        "w": 135.046875,
+        "h": 40
+      }
+    },
+    {
+      "image": "03.png",
+      "caption": "Project name and location",
+      "box": {
+        "x": 520,
+        "y": 183,
+        "w": 400,
+        "h": 42
+      }
+    },
+    {
+      "image": "04.png",
+      "caption": "Start and end dates",
+      "box": {
+        "x": 520,
+        "y": 347,
+        "w": 192,
+        "h": 42
+      },
+      "sub": "The project timeline is counted from these dates."
+    },
+    {
+      "image": "05.png",
+      "caption": "Status and type",
+      "box": {
+        "x": 520,
+        "y": 429,
+        "w": 400,
+        "h": 42
+      },
+      "sub": "In Progress for a project that has started."
+    },
+    {
+      "image": "06.png",
+      "caption": "Pick the inspector and contractor",
+      "box": {
+        "x": 520,
+        "y": 536.5,
+        "w": 400,
+        "h": 42
+      },
+      "sub": "They can see the project right away. Add more later with + Assign."
+    },
+    {
+      "image": "07.png",
+      "caption": "Click Create Project",
+      "box": {
+        "x": 785.390625,
+        "y": 797.5,
+        "w": 134.609375,
+        "h": 44
+      }
+    },
+    {
+      "image": "08.png",
+      "caption": "Done! Project created",
+      "box": {
+        "x": 305,
+        "y": 471.5,
+        "w": 1086,
+        "h": 64.5
+      },
+      "sub": "Click Manage to edit it or assign more people.",
+      "final": true,
+      "noTap": true
+    }
+  ]
+}

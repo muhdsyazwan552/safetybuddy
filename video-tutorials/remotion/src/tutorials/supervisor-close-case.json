@@ -1,0 +1,97 @@
+{
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "scale": 3,
+  "slug": "supervisor-close-case",
+  "steps": [
+    {
+      "image": "01.png",
+      "caption": "Tap NC / CC",
+      "box": {
+        "x": 156,
+        "y": 780,
+        "w": 78,
+        "h": 64
+      }
+    },
+    {
+      "image": "02.png",
+      "caption": "Tap For review",
+      "box": {
+        "x": 91.5,
+        "y": 136,
+        "w": 112.6875,
+        "h": 36
+      },
+      "sub": "Cases the contractor has replied to."
+    },
+    {
+      "image": "03.png",
+      "caption": "Tap the case",
+      "box": {
+        "x": 17,
+        "y": 233,
+        "w": 356,
+        "h": 233.5
+      }
+    },
+    {
+      "image": "04.png",
+      "caption": "Tap View full details",
+      "box": {
+        "x": 33,
+        "y": 406,
+        "w": 324,
+        "h": 32
+      }
+    },
+    {
+      "image": "05.png",
+      "caption": "Check the contractor's reply",
+      "box": {
+        "x": 37,
+        "y": 449.75,
+        "w": 96,
+        "h": 96
+      },
+      "sub": "Read what they did and open the photo of the fix.",
+      "noTap": true
+    },
+    {
+      "image": "06.png",
+      "caption": "Add a comment",
+      "box": {
+        "x": 37,
+        "y": 566.75,
+        "w": 316,
+        "h": 38
+      },
+      "sub": "Optional when you close. Needed if you return it."
+    },
+    {
+      "image": "07.png",
+      "caption": "Tap Close case",
+      "box": {
+        "x": 37,
+        "y": 612.75,
+        "w": 109.03125,
+        "h": 34
+      },
+      "sub": "Not fixed? Tap Return to subcon instead."
+    },
+    {
+      "image": "08.png",
+      "caption": "Done! Case closed",
+      "box": {
+        "x": 16,
+        "y": 248.5,
+        "w": 358,
+        "h": 159.75
+      },
+      "sub": "The contractor sees it as Closed.",
+      "final": true
+    }
+  ]
+}

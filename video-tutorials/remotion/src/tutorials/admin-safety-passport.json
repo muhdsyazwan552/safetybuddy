@@ -1,0 +1,79 @@
+{
+  "format": "web",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "scale": 1.5,
+  "slug": "admin-safety-passport",
+  "steps": [
+    {
+      "image": "01.png",
+      "caption": "Click Safety Passport",
+      "box": {
+        "x": 12,
+        "y": 164.5,
+        "w": 231,
+        "h": 40
+      },
+      "sub": "In the menu on the left."
+    },
+    {
+      "image": "02.png",
+      "caption": "Your rules, in order",
+      "box": {
+        "x": 301,
+        "y": 451,
+        "w": 998.578125,
+        "h": 61.5
+      },
+      "sub": "Contractors and workers must agree to every topic. Topic 1 is locked.",
+      "noTap": true
+    },
+    {
+      "image": "03.png",
+      "caption": "Click the pencil",
+      "box": {
+        "x": 1329.140625,
+        "y": 464.25,
+        "w": 65.859375,
+        "h": 36
+      },
+      "sub": "Change the words of a topic."
+    },
+    {
+      "image": "04.png",
+      "caption": "Edit the rule",
+      "box": {
+        "x": 337,
+        "y": 441,
+        "w": 1010,
+        "h": 82
+      },
+      "sub": "Keep it short and clear."
+    },
+    {
+      "image": "05.png",
+      "caption": "Click Save changes",
+      "box": {
+        "x": 302,
+        "y": 460,
+        "w": 152.0625,
+        "h": 44
+      },
+      "sub": "Contractors read the new words from now on. Cancel keeps the old ones."
+    },
+    {
+      "image": "06.png",
+      "caption": "Need a new rule?",
+      "box": {
+        "x": 1287.984375,
+        "y": 392,
+        "w": 128.015625,
+        "h": 44
+      },
+      "sub": "Click Add topic. Contractor preview shows what they will read.",
+      "final": true
+    }
+  ]
+}

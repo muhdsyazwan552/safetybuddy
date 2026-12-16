@@ -1,0 +1,93 @@
+{
+  "format": "web",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "scale": 1.5,
+  "slug": "admin-manhours",
+  "steps": [
+    {
+      "image": "01.png",
+      "caption": "Click Company Manhours",
+      "box": {
+        "x": 12,
+        "y": 486,
+        "w": 231,
+        "h": 40
+      },
+      "sub": "Under Man-Hour, on the left."
+    },
+    {
+      "image": "02.png",
+      "caption": "+ Add daily manhour",
+      "box": {
+        "x": 1211.03125,
+        "y": 128,
+        "w": 180.96875,
+        "h": 44
+      },
+      "sub": "Date, project, contractor, workers and hours per worker.",
+      "noTap": true
+    },
+    {
+      "image": "03.png",
+      "caption": "Daily records",
+      "box": {
+        "x": 304,
+        "y": 168,
+        "w": 1088,
+        "h": 627
+      },
+      "sub": "One row per day, project and contractor.",
+      "noTap": true
+    },
+    {
+      "image": "04.png",
+      "caption": "Day by day",
+      "box": {
+        "x": 325,
+        "y": 470,
+        "w": 1046,
+        "h": 24
+      },
+      "sub": "Workers and manhours of every day this month, then the charts.",
+      "noTap": true
+    },
+    {
+      "image": "05.png",
+      "caption": "Overall view",
+      "box": {
+        "x": 646,
+        "y": 212,
+        "w": 330,
+        "h": 68
+      },
+      "sub": "All contractor companies combined."
+    },
+    {
+      "image": "06.png",
+      "caption": "Pick dates and filters",
+      "box": {
+        "x": 304,
+        "y": 304,
+        "w": 1088,
+        "h": 148
+      },
+      "sub": "From, To, project and contractor.",
+      "noTap": true
+    },
+    {
+      "image": "07.png",
+      "caption": "Click Generate Report",
+      "box": {
+        "x": 1173.796875,
+        "y": 397,
+        "w": 138.9375,
+        "h": 38
+      },
+      "sub": "A PDF of the records that match your filters.",
+      "final": true
+    }
+  ]
+}

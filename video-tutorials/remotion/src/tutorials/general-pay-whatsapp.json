@@ -1,0 +1,195 @@
+{
+  "format": "web",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "scale": 1.5,
+  "slug": "general-pay-whatsapp",
+  "steps": [
+    {
+      "image": "01.png",
+      "caption": "Click Get started",
+      "box": {
+        "x": 1246.015625,
+        "y": 60,
+        "w": 141.984375,
+        "h": 48
+      },
+      "sub": "Top right of the Safety Buddy home page."
+    },
+    {
+      "image": "02.png",
+      "caption": "Fill in your company details",
+      "box": {
+        "x": 720,
+        "y": 262,
+        "w": 576,
+        "h": 494
+      },
+      "sub": "Company name, phone, work e-mail, address and a password. Tick the terms.",
+      "noTap": true
+    },
+    {
+      "image": "03.png",
+      "caption": "Click Create account",
+      "box": {
+        "x": 720,
+        "y": 712,
+        "w": 164.46875,
+        "h": 44
+      }
+    },
+    {
+      "image": "04.png",
+      "caption": "Check your inbox",
+      "box": {
+        "x": 752,
+        "y": 408,
+        "w": 512,
+        "h": 48
+      },
+      "sub": "We send a link to your e-mail. It works for 60 minutes.",
+      "noTap": true
+    },
+    {
+      "image": "05.png",
+      "caption": "Click the link in the e-mail",
+      "box": {
+        "x": 856,
+        "y": 288,
+        "w": 448,
+        "h": 44
+      },
+      "sub": "Your e-mail is verified. Now sign in.",
+      "noTap": true
+    },
+    {
+      "image": "06.png",
+      "caption": "Sign in",
+      "box": {
+        "x": 856,
+        "y": 564,
+        "w": 448,
+        "h": 44
+      },
+      "sub": "With the e-mail and password you just chose."
+    },
+    {
+      "image": "07.png",
+      "caption": "Choose Buy a plan",
+      "box": {
+        "x": 522.65625,
+        "y": 445,
+        "w": 394.671875,
+        "h": 174
+      },
+      "sub": "Or try Safety Buddy first with the 3-day free trial."
+    },
+    {
+      "image": "08.png",
+      "caption": "Click Buy Now on a package",
+      "box": {
+        "x": 172,
+        "y": 424,
+        "w": 314.65625,
+        "h": 52
+      },
+      "sub": "Compare the users and features of each package first."
+    },
+    {
+      "image": "09.png",
+      "caption": "Check, then click Place Order",
+      "box": {
+        "x": 1009.078125,
+        "y": 807,
+        "w": 138.921875,
+        "h": 44
+      },
+      "sub": "The package and the total to pay are shown above. Nothing is sent before this."
+    },
+    {
+      "image": "10.png",
+      "caption": "Your order number",
+      "box": {
+        "x": 133,
+        "y": 414,
+        "w": 493.453125,
+        "h": 72
+      },
+      "sub": "The order is waiting for payment. Quote this number when you pay.",
+      "noTap": true
+    },
+    {
+      "image": "11.png",
+      "caption": "Click 016-8865619 to pay by WhatsApp",
+      "box": {
+        "x": 202.765625,
+        "y": 636,
+        "w": 83.484375,
+        "h": 17
+      },
+      "sub": "Under What to do next. WhatsApp opens with your order filled in."
+    },
+    {
+      "image": "12.png",
+      "caption": "Your order is filled in",
+      "box": {
+        "x": 497,
+        "y": 715.609375,
+        "w": 446,
+        "h": 152.390625
+      },
+      "sub": "Check the chat is with Safety Buddy, 016-886 5619, then press Send."
+    },
+    {
+      "image": "13.png",
+      "caption": "Safety Buddy replies with how to pay",
+      "box": {
+        "x": 511,
+        "y": 603.703125,
+        "w": 351.109375,
+        "h": 188.296875
+      },
+      "sub": "Pay the exact amount, with your order number as the reference.",
+      "noTap": true
+    },
+    {
+      "image": "14.png",
+      "caption": "Keep the receipt from your bank",
+      "box": {
+        "x": 440,
+        "y": 152.5,
+        "w": 560,
+        "h": 595
+      },
+      "sub": "Example only. It shows the amount, the date and your order number.",
+      "noTap": true
+    },
+    {
+      "image": "15.png",
+      "caption": "Send the receipt in the same chat",
+      "box": {
+        "x": 577.890625,
+        "y": 500.703125,
+        "w": 351.109375,
+        "h": 213.140625
+      },
+      "sub": "A screenshot or a PDF is fine.",
+      "noTap": true
+    },
+    {
+      "image": "16.png",
+      "caption": "We confirm, then your package starts",
+      "box": {
+        "x": 113,
+        "y": 518,
+        "w": 1214,
+        "h": 277
+      },
+      "sub": "Once we confirm your payment, your package is activated and you can start.",
+      "final": true,
+      "noTap": true
+    }
+  ]
+}

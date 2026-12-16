@@ -1,0 +1,115 @@
+{
+  "format": "web",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "scale": 1.5,
+  "slug": "general-check-provider",
+  "steps": [
+    {
+      "image": "01.png",
+      "caption": "Click Training Provider",
+      "box": {
+        "x": 543.296875,
+        "y": 72.75,
+        "w": 112.1875,
+        "h": 22.5
+      },
+      "sub": "In the menu at the top of the Safety Buddy home page."
+    },
+    {
+      "image": "02.png",
+      "caption": "Only verified providers are listed",
+      "box": {
+        "x": 152,
+        "y": 340.5,
+        "w": 182.65625,
+        "h": 36
+      },
+      "sub": "Safety Buddy checks each company and its registration certificate before it appears here.",
+      "noTap": true
+    },
+    {
+      "image": "03.png",
+      "caption": "Search for the provider",
+      "box": {
+        "x": 172,
+        "y": 488.5,
+        "w": 437.53125,
+        "h": 42
+      },
+      "sub": "Type the company name they gave you, or pick your state."
+    },
+    {
+      "image": "04.png",
+      "caption": "Look for the Verified provider badge",
+      "box": {
+        "x": 237,
+        "y": 437.5,
+        "w": 134.703125,
+        "h": 24
+      },
+      "sub": "The name, address and badge must all be there."
+    },
+    {
+      "image": "05.png",
+      "caption": "Click View Profile",
+      "box": {
+        "x": 995.703125,
+        "y": 435.5,
+        "w": 110.3125,
+        "h": 28
+      }
+    },
+    {
+      "image": "06.png",
+      "caption": "Compare the contact details",
+      "box": {
+        "x": 169,
+        "y": 418.5,
+        "w": 1102,
+        "h": 63.875
+      },
+      "sub": "The phone, WhatsApp or e-mail that contacted you must match these exactly.",
+      "noTap": true
+    },
+    {
+      "image": "07.png",
+      "caption": "Not on the list? Do not pay",
+      "box": {
+        "x": 152,
+        "y": 368.5,
+        "w": 1136,
+        "h": 162
+      },
+      "sub": "A company that is not listed is not registered with Safety Buddy.",
+      "noTap": true
+    },
+    {
+      "image": "08.png",
+      "caption": "Before you pay, check",
+      "box": {
+        "x": 732,
+        "y": 164,
+        "w": 538,
+        "h": 328.9375
+      },
+      "sub": "A different number, a personal account or a request for your password are red flags.",
+      "noTap": true
+    },
+    {
+      "image": "09.png",
+      "caption": "Not sure? Ask Safety Buddy",
+      "box": {
+        "x": 170,
+        "y": 516.9375,
+        "w": 1100,
+        "h": 98
+      },
+      "sub": "Our only number is 016-886 5619, and our e-mail is hello@sbcmeri.com.",
+      "final": true,
+      "noTap": true
+    }
+  ]
+}

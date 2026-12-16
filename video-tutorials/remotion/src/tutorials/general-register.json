@@ -1,0 +1,100 @@
+{
+  "format": "web",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "scale": 1.5,
+  "slug": "general-register",
+  "steps": [
+    {
+      "image": "01.png",
+      "caption": "Click Get started",
+      "box": {
+        "x": 1246.015625,
+        "y": 60,
+        "w": 141.984375,
+        "h": 48
+      },
+      "sub": "Top right of the home page."
+    },
+    {
+      "image": "02.png",
+      "caption": "Your company name",
+      "box": {
+        "x": 720,
+        "y": 346,
+        "w": 280,
+        "h": 42
+      },
+      "sub": "As it should appear on reports."
+    },
+    {
+      "image": "03.png",
+      "caption": "Contact number",
+      "box": {
+        "x": 1016,
+        "y": 346,
+        "w": 280,
+        "h": 42
+      },
+      "sub": "One free trial per phone number."
+    },
+    {
+      "image": "04.png",
+      "caption": "Your work e-mail",
+      "box": {
+        "x": 720,
+        "y": 426,
+        "w": 280,
+        "h": 42
+      },
+      "sub": "You sign in with it. We send a link to verify it."
+    },
+    {
+      "image": "05.png",
+      "caption": "Company address",
+      "box": {
+        "x": 720,
+        "y": 444,
+        "w": 576,
+        "h": 112
+      },
+      "sub": "Where your company is based."
+    },
+    {
+      "image": "06.png",
+      "caption": "Choose a password",
+      "box": {
+        "x": 720,
+        "y": 594,
+        "w": 280,
+        "h": 42
+      },
+      "sub": "At least 8 characters, typed twice."
+    },
+    {
+      "image": "07.png",
+      "caption": "Agree to the terms",
+      "box": {
+        "x": 720,
+        "y": 660,
+        "w": 576,
+        "h": 24
+      },
+      "sub": "Read the Terms of Service and Privacy Policy."
+    },
+    {
+      "image": "08.png",
+      "caption": "Click Create account",
+      "box": {
+        "x": 720,
+        "y": 712,
+        "w": 164.46875,
+        "h": 44
+      },
+      "sub": "Verify your e-mail, sign in, then start your free trial.",
+      "final": true
+    }
+  ]
+}

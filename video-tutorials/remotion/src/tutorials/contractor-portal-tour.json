@@ -1,0 +1,89 @@
+{
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "scale": 3,
+  "slug": "contractor-portal-tour",
+  "steps": [
+    {
+      "image": "01.png",
+      "caption": "Open the leader link",
+      "box": {
+        "x": 16,
+        "y": 80,
+        "w": 358,
+        "h": 325
+      },
+      "sub": "Your client sends you this private link. Keep it to yourself: it is your company page.",
+      "noTap": true
+    },
+    {
+      "image": "02.png",
+      "caption": "Your daily safety rank",
+      "box": {
+        "x": 16,
+        "y": 302,
+        "w": 358,
+        "h": 239
+      },
+      "sub": "BSPR shows how your company did. Tap the arrows to see other days.",
+      "noTap": true
+    },
+    {
+      "image": "03.png",
+      "caption": "Attendance",
+      "box": {
+        "x": 0,
+        "y": 779.5,
+        "w": 78,
+        "h": 64.5
+      },
+      "sub": "Tick who worked today. Hours are counted for you."
+    },
+    {
+      "image": "04.png",
+      "caption": "Cases",
+      "box": {
+        "x": 78,
+        "y": 779.5,
+        "w": 78,
+        "h": 64.5
+      },
+      "sub": "Findings from inspectors. Reply with what you fixed."
+    },
+    {
+      "image": "05.png",
+      "caption": "Staff",
+      "box": {
+        "x": 156,
+        "y": 779.5,
+        "w": 78,
+        "h": 64.5
+      },
+      "sub": "Register, edit and check your workers."
+    },
+    {
+      "image": "06.png",
+      "caption": "Safety Passport",
+      "box": {
+        "x": 234,
+        "y": 779.5,
+        "w": 78,
+        "h": 64.5
+      },
+      "sub": "The rules your team was briefed on, and the PDF."
+    },
+    {
+      "image": "07.png",
+      "caption": "Machinery",
+      "box": {
+        "x": 312,
+        "y": 779.5,
+        "w": 78,
+        "h": 64.5
+      },
+      "sub": "Machines on site with their certificate."
+    }
+  ]
+}

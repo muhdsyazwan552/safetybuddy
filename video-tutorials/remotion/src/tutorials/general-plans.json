@@ -1,0 +1,94 @@
+{
+  "format": "web",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "scale": 1.5,
+  "slug": "general-plans",
+  "steps": [
+    {
+      "image": "01.png",
+      "caption": "Click Pricing",
+      "box": {
+        "x": 776.21875,
+        "y": 72.75,
+        "w": 46.015625,
+        "h": 22.5
+      },
+      "sub": "In the menu at the top of the home page."
+    },
+    {
+      "image": "02.png",
+      "caption": "The packages",
+      "box": {
+        "x": 52,
+        "y": 423.2035217285156,
+        "w": 1336,
+        "h": 48
+      },
+      "sub": "Each package lists its price and what it includes.",
+      "noTap": true
+    },
+    {
+      "image": "03.png",
+      "caption": "Starter",
+      "box": {
+        "x": 144,
+        "y": 61.203125,
+        "w": 370.65625,
+        "h": 777
+      },
+      "sub": "Compare the users and features of each package.",
+      "noTap": true
+    },
+    {
+      "image": "04.png",
+      "caption": "Professional",
+      "box": {
+        "x": 534.65625,
+        "y": 61.203125,
+        "w": 370.671875,
+        "h": 777
+      },
+      "sub": "",
+      "noTap": true
+    },
+    {
+      "image": "05.png",
+      "caption": "Enterprise",
+      "box": {
+        "x": 925.328125,
+        "y": 61.203125,
+        "w": 370.65625,
+        "h": 777
+      },
+      "sub": "",
+      "noTap": true
+    },
+    {
+      "image": "06.png",
+      "caption": "Start with a free trial",
+      "box": {
+        "x": 513.203125,
+        "y": 10,
+        "w": 413.578125,
+        "h": 20
+      },
+      "sub": "Create an account, verify your e-mail, sign in, then choose Start free trial. 3 days, once."
+    },
+    {
+      "image": "07.png",
+      "caption": "How quickly can we start?",
+      "box": {
+        "x": 610.390625,
+        "y": 417.203125,
+        "w": 777.609375,
+        "h": 66
+      },
+      "sub": "Quick answers sit below the packages.",
+      "final": true,
+      "noTap": true
+    }
+  ]
+}

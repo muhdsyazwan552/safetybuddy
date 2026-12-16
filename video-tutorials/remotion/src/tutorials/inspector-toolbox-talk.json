@@ -1,0 +1,132 @@
+{
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "scale": 3,
+  "slug": "inspector-toolbox-talk",
+  "project": "Kuching Logistics Annex",
+  "steps": [
+    {
+      "image": "01.png",
+      "caption": "Tap + to start",
+      "box": {
+        "x": 167,
+        "y": 760,
+        "w": 56,
+        "h": 56
+      },
+      "sub": "From Home, tap the yellow + button.",
+      "circle": true
+    },
+    {
+      "image": "02.png",
+      "caption": "Choose your project",
+      "box": {
+        "x": 37,
+        "y": 230,
+        "w": 316,
+        "h": 50
+      },
+      "sub": "Pick the project where the talk was held."
+    },
+    {
+      "image": "03.png",
+      "caption": "Check the date",
+      "box": {
+        "x": 37,
+        "y": 362.5,
+        "w": 316,
+        "h": 50
+      },
+      "sub": "Today is filled in for you."
+    },
+    {
+      "image": "04.png",
+      "caption": "Toolbox talk today? Tap Yes",
+      "box": {
+        "x": 37,
+        "y": 510.5,
+        "w": 152,
+        "h": 131.75
+      },
+      "sub": "Yes, a toolbox talk was held."
+    },
+    {
+      "image": "05.png",
+      "caption": "Tap Next",
+      "box": {
+        "x": 202,
+        "y": 798,
+        "w": 172,
+        "h": 34
+      }
+    },
+    {
+      "image": "06.png",
+      "caption": "Tick who attended",
+      "box": {
+        "x": 286.734375,
+        "y": 333.75,
+        "w": 49.265625,
+        "h": 16
+      },
+      "sub": "Tap Select all, or tick each person who was there."
+    },
+    {
+      "image": "07.png",
+      "caption": "Choose the topics",
+      "box": {
+        "x": 37,
+        "y": 405.5,
+        "w": 316,
+        "h": 36
+      },
+      "sub": "Tick every topic covered in the talk."
+    },
+    {
+      "image": "08.png",
+      "caption": "Add a group photo",
+      "box": {
+        "x": 37,
+        "y": 335,
+        "w": 316,
+        "h": 177.75
+      },
+      "sub": "Optional. You can add the attendance sheet too."
+    },
+    {
+      "image": "09.png",
+      "caption": "Tap Save & continue",
+      "box": {
+        "x": 194,
+        "y": 788,
+        "w": 180,
+        "h": 44
+      }
+    },
+    {
+      "image": "10.png",
+      "caption": "Tap Toolbox talk only",
+      "box": {
+        "x": 16,
+        "y": 380.5,
+        "w": 358,
+        "h": 92
+      },
+      "sub": "Saves the talk. Choose Continue to inspection if you also inspected."
+    },
+    {
+      "image": "11.png",
+      "caption": "Done! Talk sent for review",
+      "box": {
+        "x": 209.796875,
+        "y": 327,
+        "w": 143.203125,
+        "h": 25
+      },
+      "sub": "Find it under Insp. It stays Pending verification until your Supervisor checks it.",
+      "final": true
+    }
+  ]
+}

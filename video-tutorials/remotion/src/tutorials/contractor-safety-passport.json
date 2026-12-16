@@ -1,0 +1,67 @@
+{
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "scale": 3,
+  "slug": "contractor-safety-passport",
+  "steps": [
+    {
+      "image": "01.png",
+      "caption": "Tap Passport",
+      "box": {
+        "x": 234,
+        "y": 779.5,
+        "w": 78,
+        "h": 64.5
+      },
+      "sub": "The Safety Passport rules for your company."
+    },
+    {
+      "image": "02.png",
+      "caption": "Check the status",
+      "box": {
+        "x": 16,
+        "y": 90,
+        "w": 358,
+        "h": 186
+      },
+      "sub": "Amber means a rule is not ticked yet. The company stays inactive until all are ticked.",
+      "noTap": true
+    },
+    {
+      "image": "03.png",
+      "caption": "Open the rule and read it",
+      "box": {
+        "x": 77,
+        "y": 678,
+        "w": 280,
+        "h": 28
+      },
+      "sub": "Brief your team on it. The tick unlocks after you open the rule."
+    },
+    {
+      "image": "04.png",
+      "caption": "Tick it",
+      "box": {
+        "x": 33,
+        "y": 584,
+        "w": 32,
+        "h": 32
+      },
+      "sub": "Do this for every rule that is not ticked yet."
+    },
+    {
+      "image": "05.png",
+      "caption": "Done! Company is Active",
+      "box": {
+        "x": 16,
+        "y": 90,
+        "w": 358,
+        "h": 186
+      },
+      "sub": "All rules ticked. Download the Safety Passport PDF from here.",
+      "final": true
+    }
+  ]
+}

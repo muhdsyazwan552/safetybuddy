@@ -1,0 +1,84 @@
+{
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "scale": 3,
+  "slug": "manager-close-incident",
+  "steps": [
+    {
+      "image": "01.png",
+      "caption": "Tap Incidents",
+      "box": {
+        "x": 234,
+        "y": 780,
+        "w": 78,
+        "h": 64
+      }
+    },
+    {
+      "image": "02.png",
+      "caption": "Tap Reviewed",
+      "box": {
+        "x": 214.390625,
+        "y": 200,
+        "w": 108.359375,
+        "h": 36
+      },
+      "sub": "Incidents the Supervisor has checked."
+    },
+    {
+      "image": "03.png",
+      "caption": "Tap the incident",
+      "box": {
+        "x": 17,
+        "y": 318,
+        "w": 356,
+        "h": 209.5
+      }
+    },
+    {
+      "image": "04.png",
+      "caption": "Tap View full details",
+      "box": {
+        "x": 33,
+        "y": 640.5,
+        "w": 324,
+        "h": 32
+      }
+    },
+    {
+      "image": "05.png",
+      "caption": "Write your reply",
+      "box": {
+        "x": 37,
+        "y": 379.25,
+        "w": 316,
+        "h": 86
+      },
+      "sub": "Read the report first. Say what was done and what happens next."
+    },
+    {
+      "image": "06.png",
+      "caption": "Tap Approve and close incident",
+      "box": {
+        "x": 37,
+        "y": 406.25,
+        "w": 206.53125,
+        "h": 32
+      }
+    },
+    {
+      "image": "07.png",
+      "caption": "Done! Incident closed",
+      "box": {
+        "x": 16,
+        "y": 342.5,
+        "w": 358,
+        "h": 159.75
+      },
+      "sub": "Need more work later? Open it again and tap Reopen.",
+      "final": true
+    }
+  ]
+}

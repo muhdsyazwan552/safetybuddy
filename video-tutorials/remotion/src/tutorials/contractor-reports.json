@@ -1,0 +1,76 @@
+{
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "scale": 3,
+  "slug": "contractor-reports",
+  "steps": [
+    {
+      "image": "01.png",
+      "caption": "Tap Staff",
+      "box": {
+        "x": 156,
+        "y": 779.5,
+        "w": 78,
+        "h": 64.5
+      },
+      "sub": "Reports are made from your staff list."
+    },
+    {
+      "image": "02.png",
+      "caption": "Tap Generate Report",
+      "box": {
+        "x": 125.546875,
+        "y": 942,
+        "w": 143,
+        "h": 46
+      },
+      "sub": "Choose All staff, or Active staff only."
+    },
+    {
+      "image": "03.png",
+      "caption": "Your report opens",
+      "box": {
+        "x": 0,
+        "y": 56,
+        "w": 390,
+        "h": 788
+      },
+      "sub": "Every worker with their status and Safety Passport. Zoom with + and −, scroll sideways.",
+      "noTap": true
+    },
+    {
+      "image": "04.png",
+      "caption": "Tap Save PDF",
+      "box": {
+        "x": 243.203125,
+        "y": 8,
+        "w": 88.796875,
+        "h": 40
+      },
+      "sub": "Save it, print it or send it to your client."
+    },
+    {
+      "image": "05.png",
+      "caption": "For the Safety Passport, tap Passport",
+      "box": {
+        "x": 234,
+        "y": 779.5,
+        "w": 78,
+        "h": 64.5
+      }
+    },
+    {
+      "image": "06.png",
+      "caption": "Tap Download Safety Passport",
+      "box": {
+        "x": 135.0625,
+        "y": 473,
+        "w": 238.9375,
+        "h": 32
+      },
+      "sub": "The PDF lists every rule your team was briefed on, signed off by you."
+    }
+  ]
+}

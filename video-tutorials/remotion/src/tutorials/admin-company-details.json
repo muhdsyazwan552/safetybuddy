@@ -1,0 +1,90 @@
+{
+  "format": "web",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "scale": 1.5,
+  "slug": "admin-company-details",
+  "steps": [
+    {
+      "image": "01.png",
+      "caption": "Click your logo",
+      "box": {
+        "x": 1338,
+        "y": 5,
+        "w": 78,
+        "h": 52
+      },
+      "sub": "At the top right of every page."
+    },
+    {
+      "image": "02.png",
+      "caption": "Click Settings",
+      "box": {
+        "x": 1160,
+        "y": 126,
+        "w": 256,
+        "h": 40
+      },
+      "sub": "Membership, Personal, Company and Security."
+    },
+    {
+      "image": "03.png",
+      "caption": "Personal is about you",
+      "box": {
+        "x": 40,
+        "y": 153,
+        "w": 250,
+        "h": 44
+      },
+      "sub": "Your own name and phone. Security changes your password.",
+      "noTap": true
+    },
+    {
+      "image": "04.png",
+      "caption": "Open Company",
+      "box": {
+        "x": 40,
+        "y": 201,
+        "w": 250,
+        "h": 44
+      }
+    },
+    {
+      "image": "05.png",
+      "caption": "Your company logo",
+      "box": {
+        "x": 1053.984375,
+        "y": 341,
+        "w": 138.015625,
+        "h": 40
+      },
+      "sub": "Click Replace logo to change it. It shows on your reports and PDFs.",
+      "noTap": true
+    },
+    {
+      "image": "06.png",
+      "caption": "Check the details",
+      "box": {
+        "x": 363,
+        "y": 424.5,
+        "w": 846,
+        "h": 50
+      },
+      "sub": "Company name, SSM number, phone, e-mail and address. The name can be changed only a few times."
+    },
+    {
+      "image": "07.png",
+      "caption": "Click Save company",
+      "box": {
+        "x": 1050.953125,
+        "y": 791,
+        "w": 158.046875,
+        "h": 44
+      },
+      "sub": "It works once you change something. Reports and PDFs then use the new details.",
+      "final": true
+    }
+  ]
+}

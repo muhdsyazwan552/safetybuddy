@@ -1,0 +1,105 @@
+{
+  "format": "web",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "scale": 1.5,
+  "slug": "admin-incidents",
+  "steps": [
+    {
+      "image": "01.png",
+      "caption": "Click Incident Statistic",
+      "box": {
+        "x": 12,
+        "y": 433.5,
+        "w": 231,
+        "h": 40
+      },
+      "sub": "Under Incident Statistics, on the left."
+    },
+    {
+      "image": "02.png",
+      "caption": "Filter",
+      "box": {
+        "x": 321,
+        "y": 231,
+        "w": 1054,
+        "h": 34
+      },
+      "sub": "Project, year and month.",
+      "noTap": true
+    },
+    {
+      "image": "03.png",
+      "caption": "Every incident",
+      "box": {
+        "x": 305,
+        "y": 696.5,
+        "w": 1086,
+        "h": 55
+      },
+      "sub": "Code, type, project and status.",
+      "noTap": true
+    },
+    {
+      "image": "04.png",
+      "caption": "Click Summary & Charts",
+      "box": {
+        "x": 646,
+        "y": 302,
+        "w": 330,
+        "h": 68
+      },
+      "sub": "Monthly totals and graphs."
+    },
+    {
+      "image": "05.png",
+      "caption": "Your incident figures",
+      "box": {
+        "x": 321,
+        "y": 295,
+        "w": 1054,
+        "h": 374.75
+      },
+      "sub": "By type and by month.",
+      "noTap": true
+    },
+    {
+      "image": "06.png",
+      "caption": "Report Incident",
+      "box": {
+        "x": 1240.765625,
+        "y": 121,
+        "w": 151.234375,
+        "h": 36
+      },
+      "sub": "Type, date, place, people and photos.",
+      "noTap": true
+    },
+    {
+      "image": "07.png",
+      "caption": "Track the review",
+      "box": {
+        "x": 312,
+        "y": 217,
+        "w": 1072,
+        "h": 159.75
+      },
+      "sub": "Submitted, verified by the Supervisor, approved by the Manager.",
+      "noTap": true
+    },
+    {
+      "image": "08.png",
+      "caption": "Approved? Generate Report",
+      "box": {
+        "x": 1245.0625,
+        "y": 142,
+        "w": 138.9375,
+        "h": 34
+      },
+      "sub": "The PDF button appears once the Manager approves it.",
+      "final": true
+    }
+  ]
+}

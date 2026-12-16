@@ -1,0 +1,108 @@
+{
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "scale": 3,
+  "slug": "contractor-add-machinery",
+  "steps": [
+    {
+      "image": "01.png",
+      "caption": "Tap Machinery",
+      "box": {
+        "x": 312,
+        "y": 779.5,
+        "w": 78,
+        "h": 64.5
+      },
+      "sub": "Excavators, cranes, lorries and other machines on site."
+    },
+    {
+      "image": "02.png",
+      "caption": "Tap Add Machinery",
+      "box": {
+        "x": 16,
+        "y": 657,
+        "w": 358,
+        "h": 44
+      }
+    },
+    {
+      "image": "03.png",
+      "caption": "Type the machine name",
+      "box": {
+        "x": 20,
+        "y": 285,
+        "w": 350,
+        "h": 50
+      },
+      "sub": "Name and model, for example Excavator EX200."
+    },
+    {
+      "image": "04.png",
+      "caption": "Plate or serial number",
+      "box": {
+        "x": 20,
+        "y": 373.5,
+        "w": 350,
+        "h": 50
+      },
+      "sub": "Optional, but it helps the inspector find it."
+    },
+    {
+      "image": "05.png",
+      "caption": "Attach the CF",
+      "box": {
+        "x": 20,
+        "y": 462,
+        "w": 350,
+        "h": 48
+      },
+      "sub": "Certificate of Fitness: a PDF or a photo."
+    },
+    {
+      "image": "06.png",
+      "caption": "Set the CF expiry date",
+      "box": {
+        "x": 20,
+        "y": 548.5,
+        "w": 350,
+        "h": 50
+      },
+      "sub": "You will see a warning 30 days before it expires."
+    },
+    {
+      "image": "07.png",
+      "caption": "Choose the operator",
+      "box": {
+        "x": 20,
+        "y": 637,
+        "w": 350,
+        "h": 50
+      },
+      "sub": "The worker who drives it."
+    },
+    {
+      "image": "08.png",
+      "caption": "Tap Add machinery",
+      "box": {
+        "x": 182,
+        "y": 782,
+        "w": 192,
+        "h": 46
+      }
+    },
+    {
+      "image": "09.png",
+      "caption": "Done! Machine added",
+      "box": {
+        "x": 16,
+        "y": 459,
+        "w": 358,
+        "h": 135.75
+      },
+      "sub": "Edit it or update the CF when it is renewed. Adding it does not mean it is approved.",
+      "final": true
+    }
+  ]
+}

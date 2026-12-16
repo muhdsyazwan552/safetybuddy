@@ -1,0 +1,113 @@
+{
+  "format": "web",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "scale": 1.5,
+  "slug": "admin-pdf-reports",
+  "steps": [
+    {
+      "image": "01.png",
+      "caption": "Toolbox talk & inspection",
+      "box": {
+        "x": 1277.0625,
+        "y": 158,
+        "w": 138.9375,
+        "h": 34
+      },
+      "sub": "The button appears once the Manager approves it.",
+      "noTap": true
+    },
+    {
+      "image": "02.png",
+      "caption": "NC and CC cases",
+      "box": {
+        "x": 1245.0625,
+        "y": 142,
+        "w": 138.9375,
+        "h": 34
+      },
+      "sub": "Once the case is Closed.",
+      "noTap": true
+    },
+    {
+      "image": "03.png",
+      "caption": "Incidents",
+      "box": {
+        "x": 1245.0625,
+        "y": 142,
+        "w": 138.9375,
+        "h": 34
+      },
+      "sub": "Once the Manager approves it.",
+      "noTap": true
+    },
+    {
+      "image": "04.png",
+      "caption": "Daily report",
+      "box": {
+        "x": 1269.0625,
+        "y": 88,
+        "w": 138.9375,
+        "h": 34
+      },
+      "sub": "Once it is Complete: every toolbox talk and inspection of the day approved.",
+      "noTap": true
+    },
+    {
+      "image": "05.png",
+      "caption": "Monthly report",
+      "box": {
+        "x": 300,
+        "y": 246.5,
+        "w": 1096,
+        "h": 25
+      },
+      "sub": "Once every daily report of the month is complete. Not yet? No button.",
+      "noTap": true
+    },
+    {
+      "image": "06.png",
+      "caption": "Manhours",
+      "box": {
+        "x": 1173.796875,
+        "y": 397,
+        "w": 138.9375,
+        "h": 38
+      },
+      "sub": "Any time there are records. It follows your filters.",
+      "noTap": true
+    },
+    {
+      "image": "07.png",
+      "caption": "Contractor report",
+      "box": {
+        "x": 885.078125,
+        "y": 149,
+        "w": 150.5625,
+        "h": 40
+      },
+      "sub": "Any time, on the contractor's page.",
+      "noTap": true
+    },
+    {
+      "image": "08.png",
+      "caption": "Click Generate Report",
+      "box": {
+        "x": 1269.0625,
+        "y": 88,
+        "w": 138.9375,
+        "h": 34
+      },
+      "sub": "The report opens in a new tab."
+    },
+    {
+      "image": "09.png",
+      "caption": "Your PDF report",
+      "box": null,
+      "sub": "Download it, print it or share it. Signatures show who verified and approved.",
+      "final": true
+    }
+  ]
+}

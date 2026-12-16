@@ -1,0 +1,99 @@
+{
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "scale": 3,
+  "slug": "manager-reports",
+  "steps": [
+    {
+      "image": "01.png",
+      "caption": "Tap More",
+      "box": {
+        "x": 312,
+        "y": 780,
+        "w": 78,
+        "h": 64
+      },
+      "sub": "Reports and Subcontractors are in More."
+    },
+    {
+      "image": "02.png",
+      "caption": "Tap Reports",
+      "box": {
+        "x": 107.5,
+        "y": 595,
+        "w": 83.5,
+        "h": 82
+      }
+    },
+    {
+      "image": "03.png",
+      "caption": "Daily reports",
+      "box": {
+        "x": 16,
+        "y": 331,
+        "w": 358,
+        "h": 186.5
+      },
+      "sub": "One report per contractor per inspection day, with its score. Tap one to open it."
+    },
+    {
+      "image": "04.png",
+      "caption": "The report",
+      "box": {
+        "x": 36,
+        "y": 296.5,
+        "w": 318,
+        "h": 25
+      },
+      "sub": "Score, findings and any penalty are worked out for you.",
+      "noTap": true
+    },
+    {
+      "image": "05.png",
+      "caption": "Tap Monthly reports",
+      "box": {
+        "x": 16,
+        "y": 276,
+        "w": 358,
+        "h": 56
+      },
+      "sub": "The whole month for each contractor, with its BSPR rank."
+    },
+    {
+      "image": "06.png",
+      "caption": "Tap More",
+      "box": {
+        "x": 312,
+        "y": 780,
+        "w": 78,
+        "h": 64
+      },
+      "sub": "To see one contractor's full record."
+    },
+    {
+      "image": "07.png",
+      "caption": "Tap Subcontractors",
+      "box": {
+        "x": 199,
+        "y": 595,
+        "w": 83.5,
+        "h": 82
+      }
+    },
+    {
+      "image": "08.png",
+      "caption": "Each contractor at a glance",
+      "box": {
+        "x": 16,
+        "y": 212,
+        "w": 358,
+        "h": 190.25
+      },
+      "sub": "Staff, who is on site today, open NC / CC and machines. Tap to see more.",
+      "final": true,
+      "noTap": true
+    }
+  ]
+}

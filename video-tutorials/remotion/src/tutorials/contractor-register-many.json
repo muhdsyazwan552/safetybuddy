@@ -1,0 +1,121 @@
+{
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "scale": 3,
+  "slug": "contractor-register-many",
+  "steps": [
+    {
+      "image": "01.png",
+      "caption": "Tap Staff",
+      "box": {
+        "x": 156,
+        "y": 779.5,
+        "w": 78,
+        "h": 64.5
+      },
+      "sub": "For a whole team at once."
+    },
+    {
+      "image": "02.png",
+      "caption": "Tap Many",
+      "box": {
+        "x": 276.546875,
+        "y": 458,
+        "w": 80.453125,
+        "h": 34
+      },
+      "sub": "Brief the whole group on the Safety Passport first."
+    },
+    {
+      "image": "03.png",
+      "caption": "Open each topic you briefed",
+      "box": {
+        "x": 22,
+        "y": 354.53125,
+        "w": 346,
+        "h": 48
+      },
+      "sub": "You confirm the whole group was briefed on it."
+    },
+    {
+      "image": "04.png",
+      "caption": "Tick it",
+      "box": {
+        "x": 36,
+        "y": 452.03125,
+        "w": 20,
+        "h": 20
+      },
+      "sub": "Do this for all 14 topics."
+    },
+    {
+      "image": "05.png",
+      "caption": "Tap Next",
+      "box": {
+        "x": 182,
+        "y": 782,
+        "w": 192,
+        "h": 46
+      },
+      "sub": "Now add the workers."
+    },
+    {
+      "image": "06.png",
+      "caption": "Tap Paste list",
+      "box": {
+        "x": 144.953125,
+        "y": 246.53125,
+        "w": 101.203125,
+        "h": 34
+      },
+      "sub": "Or tap Add person and type each one."
+    },
+    {
+      "image": "07.png",
+      "caption": "Paste one worker per line",
+      "box": {
+        "x": 35,
+        "y": 403.03125,
+        "w": 320,
+        "h": 118
+      },
+      "sub": "Name, Phone, Role. Copy it from WhatsApp, Excel or Notes."
+    },
+    {
+      "image": "08.png",
+      "caption": "Tap Add to list",
+      "box": {
+        "x": 270.53125,
+        "y": 445.03125,
+        "w": 84.46875,
+        "h": 34
+      },
+      "sub": "Check each row. Fix anything marked in red."
+    },
+    {
+      "image": "09.png",
+      "caption": "Tap Register",
+      "box": {
+        "x": 182,
+        "y": 782,
+        "w": 192,
+        "h": 46
+      },
+      "sub": "Up to 50 workers at a time."
+    },
+    {
+      "image": "10.png",
+      "caption": "Done! All registered",
+      "box": {
+        "x": 16,
+        "y": 294,
+        "w": 358,
+        "h": 321.5
+      },
+      "sub": "Each one is Pending until the Supervisor and Manager approve.",
+      "final": true
+    }
+  ]
+}

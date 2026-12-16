@@ -1,0 +1,104 @@
+{
+  "format": "web",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "scale": 1.5,
+  "slug": "admin-daily-monthly",
+  "steps": [
+    {
+      "image": "01.png",
+      "caption": "Click Daily Reports",
+      "box": {
+        "x": 12,
+        "y": 570.5,
+        "w": 231,
+        "h": 40
+      },
+      "sub": "Under Reports, on the left."
+    },
+    {
+      "image": "02.png",
+      "caption": "Made for you",
+      "box": {
+        "x": 281,
+        "y": 437.5,
+        "w": 1134.15625,
+        "h": 89
+      },
+      "sub": "One report per day, project and contractor: SPGPNC, BSPR rank and penalty.",
+      "noTap": true
+    },
+    {
+      "image": "03.png",
+      "caption": "Complete or not",
+      "box": {
+        "x": 264,
+        "y": 294,
+        "w": 1168,
+        "h": 36
+      },
+      "sub": "Complete once every toolbox talk and inspection of the day is approved.",
+      "noTap": true
+    },
+    {
+      "image": "04.png",
+      "caption": "How the score works",
+      "box": {
+        "x": 1286.0625,
+        "y": 91,
+        "w": 129.9375,
+        "h": 42
+      },
+      "sub": "Learn more explains SPGPNC, BSPR and penalties.",
+      "noTap": true
+    },
+    {
+      "image": "05.png",
+      "caption": "Click View",
+      "box": {
+        "x": 1341.25,
+        "y": 468,
+        "w": 53.90625,
+        "h": 28
+      }
+    },
+    {
+      "image": "06.png",
+      "caption": "The score and the rank",
+      "box": {
+        "x": 280,
+        "y": 398.5,
+        "w": 1136,
+        "h": 166
+      },
+      "sub": "SPGPNC score, BSPR rank and the penalty.",
+      "noTap": true
+    },
+    {
+      "image": "07.png",
+      "caption": "Click Monthly Reports",
+      "box": {
+        "x": 12,
+        "y": 614.5,
+        "w": 231,
+        "h": 40
+      },
+      "sub": "Just below Daily Reports."
+    },
+    {
+      "image": "08.png",
+      "caption": "Monthly reports",
+      "box": {
+        "x": 281,
+        "y": 387,
+        "w": 1136.3125,
+        "h": 88.5
+      },
+      "sub": "Complete once every daily report of the month is complete.",
+      "final": true,
+      "noTap": true
+    }
+  ]
+}

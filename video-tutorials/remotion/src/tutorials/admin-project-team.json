@@ -1,0 +1,91 @@
+{
+  "format": "web",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "scale": 1.5,
+  "slug": "admin-project-team",
+  "steps": [
+    {
+      "image": "01.png",
+      "caption": "Click Project",
+      "box": {
+        "x": 12,
+        "y": 381,
+        "w": 231,
+        "h": 40
+      },
+      "sub": "Under Project Setting, on the left."
+    },
+    {
+      "image": "02.png",
+      "caption": "Click Manage",
+      "box": {
+        "x": 1265.890625,
+        "y": 293,
+        "w": 101.109375,
+        "h": 32
+      },
+      "sub": "Open the project you want to change."
+    },
+    {
+      "image": "03.png",
+      "caption": "Who works on it",
+      "box": {
+        "x": 312,
+        "y": 381,
+        "w": 1072,
+        "h": 306
+      },
+      "sub": "The inspector and the contractor of this project.",
+      "noTap": true
+    },
+    {
+      "image": "04.png",
+      "caption": "Click + Assign",
+      "box": {
+        "x": 1264.421875,
+        "y": 407,
+        "w": 95.578125,
+        "h": 44
+      },
+      "sub": "Add another inspector or contractor."
+    },
+    {
+      "image": "05.png",
+      "caption": "Edit or Remove",
+      "box": {
+        "x": 1196.921875,
+        "y": 517.5,
+        "w": 163.078125,
+        "h": 73
+      },
+      "sub": "Change the notes, or take someone off the project.",
+      "noTap": true
+    },
+    {
+      "image": "06.png",
+      "caption": "Click Edit project",
+      "box": {
+        "x": 1173.609375,
+        "y": 168.5,
+        "w": 89.5625,
+        "h": 30
+      },
+      "sub": "Name, location, dates and status."
+    },
+    {
+      "image": "07.png",
+      "caption": "Work finished?",
+      "box": {
+        "x": 1275.171875,
+        "y": 169.5,
+        "w": 87.828125,
+        "h": 28
+      },
+      "sub": "A project with records is set inactive, not deleted. Its records stay.",
+      "final": true
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "format": "web",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "scale": 1.5,
+  "slug": "admin-membership",
+  "steps": [
+    {
+      "image": "01.png",
+      "caption": "Click your logo",
+      "box": {
+        "x": 1338,
+        "y": 5,
+        "w": 78,
+        "h": 52
+      },
+      "sub": "At the top right of every page."
+    },
+    {
+      "image": "02.png",
+      "caption": "Click Settings",
+      "box": {
+        "x": 1160,
+        "y": 126,
+        "w": 256,
+        "h": 40
+      },
+      "sub": "It opens on Membership."
+    },
+    {
+      "image": "03.png",
+      "caption": "Your package",
+      "box": {
+        "x": 338,
+        "y": 189,
+        "w": 1024,
+        "h": 426
+      },
+      "sub": "Status, start and end dates, amount and time left.",
+      "noTap": true
+    },
+    {
+      "image": "04.png",
+      "caption": "Click Manage Slot",
+      "box": {
+        "x": 339,
+        "y": 509,
+        "w": 1022,
+        "h": 52
+      }
+    },
+    {
+      "image": "05.png",
+      "caption": "Need more people?",
+      "box": {
+        "x": 144,
+        "y": 171,
+        "w": 566,
+        "h": 440.5
+      },
+      "sub": "Buy extra Inspector or Contractor slots: choose how many, then Buy Now.",
+      "noTap": true
+    },
+    {
+      "image": "06.png",
+      "caption": "Your slot purchases",
+      "box": {
+        "x": 165,
+        "y": 464.5,
+        "w": 1110,
+        "h": 24
+      },
+      "sub": "Every order and its status.",
+      "noTap": true
+    },
+    {
+      "image": "07.png",
+      "caption": "Payment history",
+      "box": {
+        "x": 144,
+        "y": 128,
+        "w": 219.734375,
+        "h": 36
+      },
+      "sub": "Every payment, with its receipt.",
+      "final": true,
+      "noTap": true
+    }
+  ]
+}

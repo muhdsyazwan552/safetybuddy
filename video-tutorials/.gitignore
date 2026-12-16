@@ -1,0 +1,8 @@
+node_modules/
+out/
+# sign-in details of the test accounts used for recording
+capture/creds.json
+# generated while exploring / recording
+capture/explore*/
+capture/dry/
+capture/frames/

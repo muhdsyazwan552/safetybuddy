@@ -1,0 +1,101 @@
+{
+  "format": "web",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "scale": 1.5,
+  "slug": "admin-employees",
+  "steps": [
+    {
+      "image": "01.png",
+      "caption": "Click Employee",
+      "box": {
+        "x": 12,
+        "y": 293,
+        "w": 231,
+        "h": 40
+      },
+      "sub": "In the menu on the left."
+    },
+    {
+      "image": "02.png",
+      "caption": "One card per role",
+      "box": {
+        "x": 297,
+        "y": 209,
+        "w": 355.328125,
+        "h": 247
+      },
+      "sub": "Manager approves, Supervisor verifies, Inspector creates. Each shows its seats.",
+      "noTap": true
+    },
+    {
+      "image": "03.png",
+      "caption": "Add New Staff",
+      "box": {
+        "x": 1264.34375,
+        "y": 104,
+        "w": 135.65625,
+        "h": 44
+      },
+      "sub": "Name, e-mail, role and phone. The first password is the phone number."
+    },
+    {
+      "image": "04.png",
+      "caption": "No seats left?",
+      "box": {
+        "x": 1063.65625,
+        "y": 404,
+        "w": 133.546875,
+        "h": 32
+      },
+      "sub": "Add New Staff turns grey when every seat is used. Add a slot first."
+    },
+    {
+      "image": "05.png",
+      "caption": "Click the pencil to edit",
+      "box": {
+        "x": 1307,
+        "y": 579,
+        "w": 28,
+        "h": 28
+      },
+      "sub": "Change a name, role or phone number."
+    },
+    {
+      "image": "06.png",
+      "caption": "Change the details",
+      "box": {
+        "x": 379.3125,
+        "y": 588,
+        "w": 177.375,
+        "h": 30
+      },
+      "sub": "Edit right in the row."
+    },
+    {
+      "image": "07.png",
+      "caption": "Click Save",
+      "box": {
+        "x": 1289.578125,
+        "y": 593,
+        "w": 30.265625,
+        "h": 20
+      }
+    },
+    {
+      "image": "08.png",
+      "caption": "Done! Saved",
+      "box": {
+        "x": 297,
+        "y": 553.5,
+        "w": 1102,
+        "h": 81
+      },
+      "sub": "Remove someone who left with the red bin.",
+      "final": true,
+      "noTap": true
+    }
+  ]
+}

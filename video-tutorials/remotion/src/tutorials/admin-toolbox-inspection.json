@@ -1,0 +1,103 @@
+{
+  "format": "web",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "scale": 1.5,
+  "slug": "admin-toolbox-inspection",
+  "steps": [
+    {
+      "image": "01.png",
+      "caption": "Click Toolbox & Inspection",
+      "box": {
+        "x": 12,
+        "y": 433.5,
+        "w": 231,
+        "h": 40
+      },
+      "sub": "Under Inspection, on the left."
+    },
+    {
+      "image": "02.png",
+      "caption": "Every site visit",
+      "box": {
+        "x": 305,
+        "y": 288.5,
+        "w": 1086,
+        "h": 65
+      },
+      "sub": "Project, inspector, toolbox talk, inspections and status.",
+      "noTap": true
+    },
+    {
+      "image": "03.png",
+      "caption": "Filter by status",
+      "box": {
+        "x": 321,
+        "y": 201,
+        "w": 150,
+        "h": 30
+      },
+      "sub": "Pending verification, Verified, Approved or Returned."
+    },
+    {
+      "image": "04.png",
+      "caption": "Click the eye",
+      "box": {
+        "x": 1347,
+        "y": 436,
+        "w": 28,
+        "h": 28
+      },
+      "sub": "Open a toolbox talk and its inspections."
+    },
+    {
+      "image": "05.png",
+      "caption": "Who has checked it",
+      "box": {
+        "x": 1085.90625,
+        "y": 392,
+        "w": 330.09375,
+        "h": 167.75
+      },
+      "sub": "Inspector, then Supervisor, then Manager.",
+      "noTap": true
+    },
+    {
+      "image": "06.png",
+      "caption": "The toolbox talk",
+      "box": {
+        "x": 280,
+        "y": 161,
+        "w": 785.90625,
+        "h": 642.96875
+      },
+      "sub": "Topic, group photo, attendance and Safety Passport sampling.",
+      "noTap": true
+    },
+    {
+      "image": "07.png",
+      "caption": "Each inspection",
+      "box": {
+        "x": 322,
+        "y": 767.96875,
+        "w": 187.5,
+        "h": 38
+      },
+      "sub": "The finding, its photo and its evaluation."
+    },
+    {
+      "image": "08.png",
+      "caption": "Approved? Generate Report",
+      "box": {
+        "x": 1277.0625,
+        "y": 158,
+        "w": 138.9375,
+        "h": 34
+      },
+      "sub": "The PDF button appears once the Manager approves it.",
+      "final": true
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "scale": 3,
+  "slug": "supervisor-review-incident",
+  "steps": [
+    {
+      "image": "01.png",
+      "caption": "Tap Incidents",
+      "box": {
+        "x": 234,
+        "y": 780,
+        "w": 78,
+        "h": 64
+      }
+    },
+    {
+      "image": "02.png",
+      "caption": "Tap Submitted",
+      "box": {
+        "x": 91.765625,
+        "y": 200,
+        "w": 114.625,
+        "h": 36
+      },
+      "sub": "New incidents waiting for your review."
+    },
+    {
+      "image": "03.png",
+      "caption": "Tap the incident",
+      "box": {
+        "x": 17,
+        "y": 297,
+        "w": 356,
+        "h": 233.5
+      }
+    },
+    {
+      "image": "04.png",
+      "caption": "Tap View full details",
+      "box": {
+        "x": 33,
+        "y": 405.5,
+        "w": 324,
+        "h": 32
+      }
+    },
+    {
+      "image": "05.png",
+      "caption": "Write your reply",
+      "box": {
+        "x": 37,
+        "y": 379.25,
+        "w": 316,
+        "h": 86
+      },
+      "sub": "Read the report first. Say what was done and what happens next."
+    },
+    {
+      "image": "06.png",
+      "caption": "Tap Verify and send reply",
+      "box": {
+        "x": 37,
+        "y": 406.25,
+        "w": 171.65625,
+        "h": 32
+      },
+      "sub": "It goes to the Manager to approve and close."
+    },
+    {
+      "image": "07.png",
+      "caption": "Done! Sent to the Manager",
+      "box": {
+        "x": 16,
+        "y": 339.5,
+        "w": 358,
+        "h": 159.75
+      },
+      "sub": "It shows as Reviewed until the Manager approves it.",
+      "final": true
+    }
+  ]
+}

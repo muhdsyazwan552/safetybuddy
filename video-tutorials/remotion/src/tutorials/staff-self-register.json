@@ -1,0 +1,120 @@
+{
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "scale": 3,
+  "slug": "staff-self-register",
+  "steps": [
+    {
+      "image": "01.png",
+      "caption": "Open the staff link",
+      "box": {
+        "x": 16,
+        "y": 231,
+        "w": 358,
+        "h": 382.75
+      },
+      "sub": "Your leader sends this link. It is the same for everyone in your company.",
+      "noTap": true
+    },
+    {
+      "image": "02.png",
+      "caption": "Tap Register staff",
+      "box": {
+        "x": 37,
+        "y": 399.75,
+        "w": 316,
+        "h": 44
+      }
+    },
+    {
+      "image": "03.png",
+      "caption": "Open each Safety Passport topic",
+      "box": {
+        "x": 22,
+        "y": 216.53125,
+        "w": 346,
+        "h": 48
+      },
+      "sub": "Read every rule. Ask your leader if something is not clear."
+    },
+    {
+      "image": "04.png",
+      "caption": "Tick \"I have read and agree\"",
+      "box": {
+        "x": 36,
+        "y": 452.03125,
+        "w": 20,
+        "h": 20
+      },
+      "sub": "Do this for all 14 topics. The tick unlocks after you open the topic."
+    },
+    {
+      "image": "05.png",
+      "caption": "Tap Next: staff details",
+      "box": {
+        "x": 182,
+        "y": 782,
+        "w": 192,
+        "h": 46
+      }
+    },
+    {
+      "image": "06.png",
+      "caption": "Type your full name",
+      "box": {
+        "x": 20,
+        "y": 201.03125,
+        "w": 350,
+        "h": 50
+      },
+      "sub": "As in your IC or passport."
+    },
+    {
+      "image": "07.png",
+      "caption": "Type your phone number",
+      "box": {
+        "x": 20,
+        "y": 378.03125,
+        "w": 350,
+        "h": 50
+      },
+      "sub": "Your own mobile number."
+    },
+    {
+      "image": "08.png",
+      "caption": "Type your job",
+      "box": {
+        "x": 20,
+        "y": 447.53125,
+        "w": 350,
+        "h": 50
+      },
+      "sub": "For example General Worker, Welder or Driver."
+    },
+    {
+      "image": "09.png",
+      "caption": "Tap Register staff",
+      "box": {
+        "x": 182,
+        "y": 782,
+        "w": 192,
+        "h": 46
+      },
+      "sub": "Email and certificate are optional."
+    },
+    {
+      "image": "10.png",
+      "caption": "Done! Registration sent",
+      "box": {
+        "x": 16,
+        "y": 231,
+        "w": 358,
+        "h": 382.75
+      },
+      "sub": "You are Pending until the Supervisor and Manager approve you. Your leader can see you now.",
+      "final": true
+    }
+  ]
+}

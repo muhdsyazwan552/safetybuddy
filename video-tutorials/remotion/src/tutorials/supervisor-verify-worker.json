@@ -1,0 +1,76 @@
+{
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "scale": 3,
+  "slug": "supervisor-verify-worker",
+  "steps": [
+    {
+      "image": "01.png",
+      "caption": "Tap More",
+      "box": {
+        "x": 312,
+        "y": 780,
+        "w": 78,
+        "h": 64
+      },
+      "sub": "New contractor workers wait in Staff approval."
+    },
+    {
+      "image": "02.png",
+      "caption": "Tap Staff approval",
+      "box": {
+        "x": 290.5,
+        "y": 595,
+        "w": 83.5,
+        "h": 82
+      }
+    },
+    {
+      "image": "03.png",
+      "caption": "Tap the worker's name",
+      "box": {
+        "x": 78.78125,
+        "y": 413.25,
+        "w": 123.859375,
+        "h": 18
+      },
+      "sub": "To verify shows the workers waiting for you."
+    },
+    {
+      "image": "04.png",
+      "caption": "Check the details and Safety Passport",
+      "box": {
+        "x": 33,
+        "y": 402,
+        "w": 324,
+        "h": 40
+      },
+      "sub": "Scroll down and open a topic to see what the worker agreed to.",
+      "noTap": true
+    },
+    {
+      "image": "05.png",
+      "caption": "Tap Verify as supervisor",
+      "box": {
+        "x": 33,
+        "y": 405.5,
+        "w": 163.15625,
+        "h": 32
+      }
+    },
+    {
+      "image": "06.png",
+      "caption": "Done! Verified by you",
+      "box": {
+        "x": 16,
+        "y": 278,
+        "w": 358,
+        "h": 176.5
+      },
+      "sub": "The Manager has approved too, so the worker is now Active.",
+      "final": true
+    }
+  ]
+}

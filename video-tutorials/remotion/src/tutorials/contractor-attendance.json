@@ -1,0 +1,88 @@
+{
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "scale": 3,
+  "slug": "contractor-attendance",
+  "steps": [
+    {
+      "image": "01.png",
+      "caption": "Tap Attendance",
+      "box": {
+        "x": 0,
+        "y": 779.5,
+        "w": 78,
+        "h": 64.5
+      },
+      "sub": "Do this at the end of each work day."
+    },
+    {
+      "image": "02.png",
+      "caption": "Choose the project",
+      "box": {
+        "x": 29,
+        "y": 453.5,
+        "w": 332,
+        "h": 38
+      },
+      "sub": "The site where your team worked."
+    },
+    {
+      "image": "03.png",
+      "caption": "Check the date",
+      "box": {
+        "x": 29,
+        "y": 403,
+        "w": 332,
+        "h": 38
+      },
+      "sub": "Today is filled in. Pick another day if you are catching up."
+    },
+    {
+      "image": "04.png",
+      "caption": "Tick who worked",
+      "box": {
+        "x": 295.046875,
+        "y": 405,
+        "w": 65.953125,
+        "h": 34
+      },
+      "sub": "Tap Tick all, or tick each person. Search helps in a big team."
+    },
+    {
+      "image": "05.png",
+      "caption": "Check the total, then Submit",
+      "box": {
+        "x": 32,
+        "y": 530,
+        "w": 326,
+        "h": 44
+      },
+      "sub": "Workers × 8 hours = manhours, counted for you."
+    },
+    {
+      "image": "06.png",
+      "caption": "Tap Submit attendance",
+      "box": {
+        "x": 201,
+        "y": 569.703125,
+        "w": 155.40625,
+        "h": 68.8125
+      },
+      "sub": "Confirm the day."
+    },
+    {
+      "image": "07.png",
+      "caption": "Done! Attendance saved",
+      "box": {
+        "x": 16,
+        "y": 602,
+        "w": 358,
+        "h": 113.5
+      },
+      "sub": "It shows under Saved attendance. Tap Edit there to correct a day.",
+      "final": true
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "scale": 3,
+  "slug": "contractor-staff-certificate",
+  "steps": [
+    {
+      "image": "01.png",
+      "caption": "Tap Staff",
+      "box": {
+        "x": 156,
+        "y": 779.5,
+        "w": 78,
+        "h": 64.5
+      }
+    },
+    {
+      "image": "02.png",
+      "caption": "Tap the worker",
+      "box": {
+        "x": 17,
+        "y": 1411.5,
+        "w": 356,
+        "h": 292.5
+      },
+      "sub": "Their details open."
+    },
+    {
+      "image": "03.png",
+      "caption": "Type the certificate name",
+      "box": {
+        "x": 35,
+        "y": 501.03125,
+        "w": 320,
+        "h": 42
+      },
+      "sub": "For example Working at Height, Welding or CIDB Green Card."
+    },
+    {
+      "image": "04.png",
+      "caption": "Set the expiry date",
+      "box": {
+        "x": 35,
+        "y": 553.03125,
+        "w": 155,
+        "h": 42
+      },
+      "sub": "Optional. You will see when it is about to expire."
+    },
+    {
+      "image": "05.png",
+      "caption": "Choose the file",
+      "box": {
+        "x": 200,
+        "y": 553.03125,
+        "w": 155,
+        "h": 42
+      },
+      "sub": "A PDF or a photo of the certificate, up to 10 MB."
+    },
+    {
+      "image": "06.png",
+      "caption": "Tap Upload",
+      "box": {
+        "x": 35,
+        "y": 605.03125,
+        "w": 320,
+        "h": 36
+      }
+    },
+    {
+      "image": "07.png",
+      "caption": "Done! Certificate saved",
+      "box": {
+        "x": 20,
+        "y": 452.03125,
+        "w": 350,
+        "h": 66
+      },
+      "sub": "Tap it to open the file. Your client can see it too.",
+      "final": true
+    }
+  ]
+}

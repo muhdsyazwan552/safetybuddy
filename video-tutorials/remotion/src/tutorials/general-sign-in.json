@@ -1,0 +1,63 @@
+{
+  "format": "phone",
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "scale": 3,
+  "slug": "general-sign-in",
+  "steps": [
+    {
+      "image": "01.png",
+      "caption": "Enter your e-mail",
+      "box": {
+        "x": 32,
+        "y": 393.5,
+        "w": 326,
+        "h": 42
+      },
+      "sub": "The one your Company Admin registered."
+    },
+    {
+      "image": "02.png",
+      "caption": "Enter your password",
+      "box": {
+        "x": 32,
+        "y": 483.5,
+        "w": 326,
+        "h": 42
+      },
+      "sub": "First time? It is your phone number, e.g. 012-345 6789."
+    },
+    {
+      "image": "03.png",
+      "caption": "Forgot it?",
+      "box": {
+        "x": 245.640625,
+        "y": 550.5,
+        "w": 112.359375,
+        "h": 17
+      },
+      "sub": "Get a temporary password by e-mail.",
+      "noTap": true
+    },
+    {
+      "image": "04.png",
+      "caption": "Tap Sign in",
+      "box": {
+        "x": 32,
+        "y": 593.5,
+        "w": 326,
+        "h": 44
+      }
+    },
+    {
+      "image": "05.png",
+      "caption": "You're in",
+      "box": null,
+      "sub": "You see the screens for your role.",
+      "final": true,
+      "noTap": true
+    }
+  ]
+}

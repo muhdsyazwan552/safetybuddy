@@ -1,0 +1,121 @@
+{
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "scale": 3,
+  "slug": "contractor-register-staff",
+  "steps": [
+    {
+      "image": "01.png",
+      "caption": "Tap Staff",
+      "box": {
+        "x": 156,
+        "y": 779.5,
+        "w": 78,
+        "h": 64.5
+      },
+      "sub": "Your registered workers."
+    },
+    {
+      "image": "02.png",
+      "caption": "Tap Register",
+      "box": {
+        "x": 255.515625,
+        "y": 692,
+        "w": 118.484375,
+        "h": 56
+      },
+      "sub": "One worker at a time. For a group, use Many."
+    },
+    {
+      "image": "03.png",
+      "caption": "Open each Safety Passport topic",
+      "box": {
+        "x": 22,
+        "y": 216.53125,
+        "w": 346,
+        "h": 48
+      },
+      "sub": "Read it together with the worker."
+    },
+    {
+      "image": "04.png",
+      "caption": "Tick \"I have read and agree\"",
+      "box": {
+        "x": 36,
+        "y": 452.03125,
+        "w": 20,
+        "h": 20
+      },
+      "sub": "Do this for all 14 topics."
+    },
+    {
+      "image": "05.png",
+      "caption": "Tap Next: staff details",
+      "box": {
+        "x": 182,
+        "y": 782,
+        "w": 192,
+        "h": 46
+      },
+      "sub": "All 14 topics are agreed."
+    },
+    {
+      "image": "06.png",
+      "caption": "Type the full name",
+      "box": {
+        "x": 20,
+        "y": 201.03125,
+        "w": 350,
+        "h": 50
+      },
+      "sub": "As in the IC or passport."
+    },
+    {
+      "image": "07.png",
+      "caption": "Type the phone number",
+      "box": {
+        "x": 20,
+        "y": 378.03125,
+        "w": 350,
+        "h": 50
+      },
+      "sub": "Malaysian mobile number. It is also the first password."
+    },
+    {
+      "image": "08.png",
+      "caption": "Type the role",
+      "box": {
+        "x": 20,
+        "y": 447.53125,
+        "w": 350,
+        "h": 50
+      },
+      "sub": "For example General Worker, Welder or Driver."
+    },
+    {
+      "image": "09.png",
+      "caption": "Tap Register staff",
+      "box": {
+        "x": 182,
+        "y": 782,
+        "w": 192,
+        "h": 46
+      },
+      "sub": "Email and certificate are optional."
+    },
+    {
+      "image": "10.png",
+      "caption": "Done! Waiting for approval",
+      "box": {
+        "x": 16,
+        "y": 380,
+        "w": 358,
+        "h": 321.5
+      },
+      "sub": "New staff show as Pending until your client's Supervisor and Manager approve them.",
+      "final": true
+    }
+  ]
+}

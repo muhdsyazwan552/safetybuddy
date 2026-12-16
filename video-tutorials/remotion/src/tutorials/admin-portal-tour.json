@@ -1,0 +1,82 @@
+{
+  "format": "web",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "scale": 1.5,
+  "slug": "admin-portal-tour",
+  "steps": [
+    {
+      "image": "01.png",
+      "caption": "Your dashboard",
+      "box": {
+        "x": 304,
+        "y": 112,
+        "w": 1088,
+        "h": 296
+      },
+      "sub": "Inspections, NC / CC cases and incidents at a glance.",
+      "noTap": true
+    },
+    {
+      "image": "02.png",
+      "caption": "What is still open",
+      "box": {
+        "x": 580,
+        "y": 112,
+        "w": 260,
+        "h": 296
+      },
+      "sub": "Records waiting for the Supervisor or the Manager, or returned.",
+      "noTap": true
+    },
+    {
+      "image": "03.png",
+      "caption": "Everything is in the menu",
+      "box": {
+        "x": 0,
+        "y": 64,
+        "w": 255,
+        "h": 779
+      },
+      "sub": "Set up: Safety Passport, Employee, Contractor, Project. Then records and reports.",
+      "noTap": true
+    },
+    {
+      "image": "04.png",
+      "caption": "Pick a project and period",
+      "box": {
+        "x": 964,
+        "y": 451,
+        "w": 240,
+        "h": 42
+      },
+      "sub": "The charts below follow your choice."
+    },
+    {
+      "image": "05.png",
+      "caption": "Click your logo",
+      "box": {
+        "x": 1338,
+        "y": 5,
+        "w": 78,
+        "h": 52
+      },
+      "sub": "Company settings and Logout."
+    },
+    {
+      "image": "06.png",
+      "caption": "Settings and Logout",
+      "box": {
+        "x": 1160,
+        "y": 65,
+        "w": 256,
+        "h": 146
+      },
+      "sub": "Settings has your company profile.",
+      "final": true,
+      "noTap": true
+    }
+  ]
+}

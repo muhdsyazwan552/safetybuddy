@@ -1,0 +1,105 @@
+{
+  "format": "web",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "scale": 1.5,
+  "slug": "admin-nc-cc",
+  "steps": [
+    {
+      "image": "01.png",
+      "caption": "Click Non-Conformance",
+      "box": {
+        "x": 12,
+        "y": 433,
+        "w": 231,
+        "h": 40
+      },
+      "sub": "Under NC & CC, on the left."
+    },
+    {
+      "image": "02.png",
+      "caption": "Filter by status",
+      "box": {
+        "x": 528.5,
+        "y": 181,
+        "w": 115,
+        "h": 30
+      },
+      "sub": "Awaiting reply, Replied, Returned or Closed."
+    },
+    {
+      "image": "03.png",
+      "caption": "One row per case",
+      "box": {
+        "x": 305,
+        "y": 268.5,
+        "w": 1086,
+        "h": 68.5
+      },
+      "sub": "Code, project, contractor, date and status.",
+      "noTap": true
+    },
+    {
+      "image": "04.png",
+      "caption": "Click the eye",
+      "box": {
+        "x": 1351,
+        "y": 288,
+        "w": 28,
+        "h": 28
+      },
+      "sub": "Open the case."
+    },
+    {
+      "image": "05.png",
+      "caption": "What was found",
+      "box": {
+        "x": 312,
+        "y": 303.75,
+        "w": 706.65625,
+        "h": 357
+      },
+      "sub": "The finding, the project and the photos.",
+      "noTap": true
+    },
+    {
+      "image": "06.png",
+      "caption": "The contractor's reply",
+      "box": {
+        "x": 312,
+        "y": 550.75,
+        "w": 706.65625,
+        "h": 285
+      },
+      "sub": "What they did, with photos.",
+      "noTap": true
+    },
+    {
+      "image": "07.png",
+      "caption": "Reopen if needed",
+      "box": {
+        "x": 1063.65625,
+        "y": 461.75,
+        "w": 112.890625,
+        "h": 40
+      },
+      "sub": "Add a comment, then Reopen case. The contractor replies again.",
+      "noTap": true
+    },
+    {
+      "image": "08.png",
+      "caption": "Client Complaint works the same",
+      "box": {
+        "x": 12,
+        "y": 594,
+        "w": 231,
+        "h": 40
+      },
+      "sub": "Complaints from your client, in the same steps.",
+      "final": true,
+      "noTap": true
+    }
+  ]
+}

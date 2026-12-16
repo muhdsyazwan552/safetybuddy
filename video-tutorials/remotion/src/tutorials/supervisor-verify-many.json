@@ -1,0 +1,65 @@
+{
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "scale": 3,
+  "slug": "supervisor-verify-many",
+  "steps": [
+    {
+      "image": "01.png",
+      "caption": "Tap More",
+      "box": {
+        "x": 312,
+        "y": 780,
+        "w": 78,
+        "h": 64
+      },
+      "sub": "New contractor workers wait in Staff approval."
+    },
+    {
+      "image": "02.png",
+      "caption": "Tap Staff approval",
+      "box": {
+        "x": 290.5,
+        "y": 595,
+        "w": 83.5,
+        "h": 82
+      }
+    },
+    {
+      "image": "03.png",
+      "caption": "Tick the workers",
+      "box": {
+        "x": 31,
+        "y": 412.25,
+        "w": 20,
+        "h": 20
+      },
+      "sub": "Or tap Select all to tick everyone on the list."
+    },
+    {
+      "image": "04.png",
+      "caption": "Tap Verify selected",
+      "box": {
+        "x": 33,
+        "y": 406,
+        "w": 155.65625,
+        "h": 32
+      },
+      "sub": "Then tap OK to confirm."
+    },
+    {
+      "image": "05.png",
+      "caption": "Done! All verified",
+      "box": {
+        "x": 16,
+        "y": 443.5,
+        "w": 358,
+        "h": 214
+      },
+      "sub": "The Manager had approved them too, so they are Active now.",
+      "final": true
+    }
+  ]
+}

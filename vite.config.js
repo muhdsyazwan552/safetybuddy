@@ -17,5 +17,10 @@ export default defineConfig({
         hmr: {
             host: 'localhost',
         },
+        // the video tooling (its own node_modules and thousands of recorded frames) and the rendered
+        // videos are not part of the app: watching them makes the dev server use a lot of memory
+        watch: {
+            ignored: ['**/video-tutorials/**', '**/docs/videos/**', '**/storage/**', '**/vendor/**'],
+        },
     },
 });

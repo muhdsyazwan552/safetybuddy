@@ -1,0 +1,93 @@
+{
+  "format": "web",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "scale": 1.5,
+  "slug": "admin-contractors",
+  "steps": [
+    {
+      "image": "01.png",
+      "caption": "Click Contractor",
+      "box": {
+        "x": 12,
+        "y": 337,
+        "w": 231,
+        "h": 40
+      },
+      "sub": "Under Project Setting, on the left."
+    },
+    {
+      "image": "02.png",
+      "caption": "Your contractor companies",
+      "box": {
+        "x": 305,
+        "y": 510.5,
+        "w": 1086,
+        "h": 76.5
+      },
+      "sub": "Active once its leader agrees to every Safety Passport rule.",
+      "noTap": true
+    },
+    {
+      "image": "03.png",
+      "caption": "Your contractor slots",
+      "box": {
+        "x": 304,
+        "y": 176,
+        "w": 576,
+        "h": 210
+      },
+      "sub": "Full? Add Contractor Slot buys more.",
+      "noTap": true
+    },
+    {
+      "image": "04.png",
+      "caption": "Click the eye",
+      "box": {
+        "x": 1267,
+        "y": 535,
+        "w": 28,
+        "h": 28
+      },
+      "sub": "Open the contractor's details."
+    },
+    {
+      "image": "05.png",
+      "caption": "Everything at a glance",
+      "box": {
+        "x": 304,
+        "y": 428,
+        "w": 1088,
+        "h": 108.5
+      },
+      "sub": "Staff, attendance, open NC / CC, Safety Passport and machinery.",
+      "noTap": true
+    },
+    {
+      "image": "06.png",
+      "caption": "Their workers",
+      "box": {
+        "x": 305,
+        "y": 163.5,
+        "w": 1135,
+        "h": 636.0
+      },
+      "sub": "Status, Safety Passport, approval and certificates.",
+      "noTap": true
+    },
+    {
+      "image": "07.png",
+      "caption": "Click Share link",
+      "box": {
+        "x": 1200.828125,
+        "y": 232,
+        "w": 98.15625,
+        "h": 28
+      },
+      "sub": "Send the staff link and the leader link to the contractor.",
+      "final": true
+    }
+  ]
+}

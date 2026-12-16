@@ -1,0 +1,195 @@
+{
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "scale": 3,
+  "slug": "inspector-report-incident",
+  "project": "Kuching Logistics Annex",
+  "steps": [
+    {
+      "image": "01.png",
+      "caption": "Open Incidents",
+      "box": {
+        "x": 234,
+        "y": 780,
+        "w": 78,
+        "h": 64
+      },
+      "sub": "From Home, tap Incidents at the bottom."
+    },
+    {
+      "image": "02.png",
+      "caption": "Tap Report",
+      "box": {
+        "x": 264.6875,
+        "y": 79,
+        "w": 109.3125,
+        "h": 44
+      },
+      "sub": "Start a new incident report."
+    },
+    {
+      "image": "03.png",
+      "caption": "When did it happen?",
+      "box": {
+        "x": 41,
+        "y": 402.5,
+        "w": 308,
+        "h": 38
+      },
+      "sub": "Set the date and time of the incident."
+    },
+    {
+      "image": "04.png",
+      "caption": "Choose the project",
+      "box": {
+        "x": 41,
+        "y": 402.5,
+        "w": 308,
+        "h": 38
+      }
+    },
+    {
+      "image": "05.png",
+      "caption": "Choose the contractor",
+      "box": {
+        "x": 41,
+        "y": 403,
+        "w": 308,
+        "h": 38
+      },
+      "sub": "If a contractor was involved."
+    },
+    {
+      "image": "06.png",
+      "caption": "Type the location",
+      "box": {
+        "x": 41,
+        "y": 437.5,
+        "w": 308,
+        "h": 38
+      },
+      "sub": "Where on site did it happen?"
+    },
+    {
+      "image": "07.png",
+      "caption": "Responsible person is you",
+      "box": {
+        "x": 41,
+        "y": 522,
+        "w": 308,
+        "h": 38
+      },
+      "sub": "Filled in for you as the reporting inspector.",
+      "noTap": true
+    },
+    {
+      "image": "08.png",
+      "caption": "Tap Continue",
+      "box": {
+        "x": 16,
+        "y": 700,
+        "w": 358,
+        "h": 32
+      },
+      "sub": "Part 1 of 5 done."
+    },
+    {
+      "image": "09.png",
+      "caption": "Choose the incident type",
+      "box": {
+        "x": 41,
+        "y": 402.5,
+        "w": 308,
+        "h": 38
+      },
+      "sub": "Add the injury and body part if someone was hurt."
+    },
+    {
+      "image": "10.png",
+      "caption": "Tap Continue",
+      "box": {
+        "x": 16,
+        "y": 699.5,
+        "w": 358,
+        "h": 32
+      }
+    },
+    {
+      "image": "11.png",
+      "caption": "Describe what happened",
+      "box": {
+        "x": 41,
+        "y": 383,
+        "w": 308,
+        "h": 78
+      },
+      "sub": "Short and factual: what, who, how."
+    },
+    {
+      "image": "12.png",
+      "caption": "Choose the immediate cause",
+      "box": {
+        "x": 41,
+        "y": 402.5,
+        "w": 308,
+        "h": 38
+      }
+    },
+    {
+      "image": "13.png",
+      "caption": "Tap Continue",
+      "box": {
+        "x": 16,
+        "y": 699.5,
+        "w": 358,
+        "h": 32
+      }
+    },
+    {
+      "image": "14.png",
+      "caption": "What did you do straight away?",
+      "box": {
+        "x": 41,
+        "y": 408.5,
+        "w": 308,
+        "h": 38
+      },
+      "sub": "Choose the immediate action taken."
+    },
+    {
+      "image": "15.png",
+      "caption": "Tap Continue",
+      "box": {
+        "x": 16,
+        "y": 671,
+        "w": 358,
+        "h": 32
+      }
+    },
+    {
+      "image": "16.png",
+      "caption": "Check, then Submit Report",
+      "box": {
+        "x": 16,
+        "y": 746,
+        "w": 358,
+        "h": 44
+      },
+      "sub": "Tap Edit on any part to change it."
+    },
+    {
+      "image": "17.png",
+      "caption": "Done! Incident reported",
+      "box": {
+        "x": 17,
+        "y": 199,
+        "w": 356,
+        "h": 233.5
+      },
+      "sub": "Status: Submitted. It is now on top of your Incidents list.",
+      "final": true
+    }
+  ]
+}

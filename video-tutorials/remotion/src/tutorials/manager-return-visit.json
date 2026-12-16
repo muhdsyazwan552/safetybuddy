@@ -1,0 +1,84 @@
+{
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "scale": 3,
+  "slug": "manager-return-visit",
+  "steps": [
+    {
+      "image": "01.png",
+      "caption": "Tap Insp",
+      "box": {
+        "x": 78,
+        "y": 780,
+        "w": 78,
+        "h": 64
+      }
+    },
+    {
+      "image": "02.png",
+      "caption": "Pick a status",
+      "box": {
+        "x": 96.0625,
+        "y": 136,
+        "w": 171.109375,
+        "h": 36
+      },
+      "sub": "You can return anything that is not approved yet."
+    },
+    {
+      "image": "03.png",
+      "caption": "Tap the visit",
+      "box": {
+        "x": 17,
+        "y": 233,
+        "w": 356,
+        "h": 181
+      }
+    },
+    {
+      "image": "04.png",
+      "caption": "Tap View full details",
+      "box": {
+        "x": 37,
+        "y": 405.5,
+        "w": 316,
+        "h": 32
+      }
+    },
+    {
+      "image": "05.png",
+      "caption": "Write what must be fixed",
+      "box": {
+        "x": 29,
+        "y": 403.25,
+        "w": 332,
+        "h": 38
+      },
+      "sub": "The inspector sees this reason."
+    },
+    {
+      "image": "06.png",
+      "caption": "Tap Return to inspector",
+      "box": {
+        "x": 29,
+        "y": 405.25,
+        "w": 140.390625,
+        "h": 34
+      }
+    },
+    {
+      "image": "07.png",
+      "caption": "Done! Sent back",
+      "box": {
+        "x": 16,
+        "y": 317.5,
+        "w": 358,
+        "h": 159.75
+      },
+      "sub": "It shows as Returned. The inspector fixes it and sends it again.",
+      "final": true
+    }
+  ]
+}

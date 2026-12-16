@@ -1,0 +1,98 @@
+{
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "scale": 3,
+  "slug": "contractor-edit-remove-staff",
+  "steps": [
+    {
+      "image": "01.png",
+      "caption": "Tap Staff",
+      "box": {
+        "x": 156,
+        "y": 780,
+        "w": 78,
+        "h": 65
+      },
+      "sub": "Find the worker in your list."
+    },
+    {
+      "image": "02.png",
+      "caption": "Search by name",
+      "box": {
+        "x": 33,
+        "y": 300,
+        "w": 324,
+        "h": 50
+      },
+      "sub": "Or scroll the list. Name, phone, email or role all work."
+    },
+    {
+      "image": "03.png",
+      "caption": "Tap Edit",
+      "box": {
+        "x": 193,
+        "y": 406,
+        "w": 70,
+        "h": 32
+      },
+      "sub": "Tap the card itself to see all their details."
+    },
+    {
+      "image": "04.png",
+      "caption": "Change what is wrong",
+      "box": {
+        "x": 20,
+        "y": 586,
+        "w": 350,
+        "h": 50
+      },
+      "sub": "Name, phone, email and role can be changed."
+    },
+    {
+      "image": "05.png",
+      "caption": "Tap Save changes",
+      "box": {
+        "x": 182,
+        "y": 782,
+        "w": 192,
+        "h": 46
+      }
+    },
+    {
+      "image": "06.png",
+      "caption": "To remove someone, tap Delete",
+      "box": {
+        "x": 270,
+        "y": 405,
+        "w": 87,
+        "h": 34
+      },
+      "sub": "For a worker who left the company or was added by mistake."
+    },
+    {
+      "image": "07.png",
+      "caption": "Tap Yes, remove",
+      "box": {
+        "x": 201,
+        "y": 525,
+        "w": 155,
+        "h": 47
+      },
+      "sub": "This cannot be undone."
+    },
+    {
+      "image": "08.png",
+      "caption": "Done! Worker removed",
+      "box": {
+        "x": 16,
+        "y": 416,
+        "w": 358,
+        "h": 28
+      },
+      "sub": "They no longer appear in your staff list or attendance.",
+      "final": true
+    }
+  ]
+}

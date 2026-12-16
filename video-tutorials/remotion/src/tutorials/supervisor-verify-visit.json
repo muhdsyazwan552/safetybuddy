@@ -1,0 +1,77 @@
+{
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "scale": 3,
+  "slug": "supervisor-verify-visit",
+  "steps": [
+    {
+      "image": "01.png",
+      "caption": "Tap \"to verify\"",
+      "box": {
+        "x": 12,
+        "y": 366.5,
+        "w": 177,
+        "h": 110.5
+      },
+      "sub": "On Home, under Needs your verification."
+    },
+    {
+      "image": "02.png",
+      "caption": "Tap the visit",
+      "box": {
+        "x": 17,
+        "y": 233,
+        "w": 356,
+        "h": 181
+      },
+      "sub": "Pending verification means it is waiting for you."
+    },
+    {
+      "image": "03.png",
+      "caption": "Tap View full details",
+      "box": {
+        "x": 37,
+        "y": 406,
+        "w": 316,
+        "h": 32
+      }
+    },
+    {
+      "image": "04.png",
+      "caption": "Check the record",
+      "box": {
+        "x": 16,
+        "y": 317.5,
+        "w": 358,
+        "h": 159.75
+      },
+      "sub": "Scroll down to check the toolbox talk, inspections and photos.",
+      "noTap": true
+    },
+    {
+      "image": "05.png",
+      "caption": "Tap Verify",
+      "box": {
+        "x": 29,
+        "y": 400.25,
+        "w": 360.296875,
+        "h": 44
+      },
+      "sub": "One tap verifies the toolbox talk and its inspections."
+    },
+    {
+      "image": "06.png",
+      "caption": "Done! Verified",
+      "box": {
+        "x": 16,
+        "y": 317.5,
+        "w": 358,
+        "h": 159.75
+      },
+      "sub": "It now waits for the Manager to approve.",
+      "final": true
+    }
+  ]
+}

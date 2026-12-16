@@ -1,0 +1,90 @@
+{
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "scale": 3,
+  "slug": "contractor-reply-nc",
+  "case": "SBT/NC/003",
+  "steps": [
+    {
+      "image": "01.png",
+      "caption": "Tap Cases",
+      "box": {
+        "x": 78,
+        "y": 779.5,
+        "w": 78,
+        "h": 64.5
+      },
+      "sub": "The number shows how many are waiting for your reply."
+    },
+    {
+      "image": "02.png",
+      "caption": "Open the non-conformance",
+      "box": {
+        "x": 17,
+        "y": 649,
+        "w": 356,
+        "h": 99
+      },
+      "sub": "NC codes are non-conformances. Awaiting reply means it is your turn."
+    },
+    {
+      "image": "03.png",
+      "caption": "Read what the inspector found",
+      "box": {
+        "x": 16,
+        "y": 116.75,
+        "w": 358,
+        "h": 611.25
+      },
+      "sub": "Check the finding, location and photos. Open the inspection for more.",
+      "noTap": true
+    },
+    {
+      "image": "04.png",
+      "caption": "Write the action you took",
+      "box": {
+        "x": 33,
+        "y": 481,
+        "w": 324,
+        "h": 102
+      },
+      "sub": "What happened, and what you did so it does not happen again."
+    },
+    {
+      "image": "05.png",
+      "caption": "Add evidence photos",
+      "box": {
+        "x": 33,
+        "y": 625,
+        "w": 324,
+        "h": 54
+      },
+      "sub": "A photo of the fix, for example the area after it was corrected."
+    },
+    {
+      "image": "06.png",
+      "caption": "Tap Submit reply",
+      "box": {
+        "x": 33,
+        "y": 715,
+        "w": 324,
+        "h": 32
+      },
+      "sub": "The inspector then checks your reply."
+    },
+    {
+      "image": "07.png",
+      "caption": "Done! Reply sent",
+      "box": {
+        "x": 33,
+        "y": 113,
+        "w": 324,
+        "h": 20
+      },
+      "sub": "If it comes back as Returned, read the comment, fix it and resubmit.",
+      "final": true
+    }
+  ]
+}

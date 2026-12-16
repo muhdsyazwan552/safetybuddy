@@ -1,0 +1,26 @@
+{
+  "baseUrl": "http://safetybuddy.test",
+  "accounts": {
+    "inspector": {
+      "email": "inspector@example.test",
+      "password": ""
+    },
+    "manager": {
+      "email": "manager@example.test",
+      "password": "change-me"
+    },
+    "supervisor": {
+      "email": "supervisor@example.test",
+      "password": "change-me"
+    },
+    "admin": {
+      "email": "admin@example.test",
+      "password": "change-me"
+    }
+  },
+  "contractor": {
+    "company": "Demo contractor",
+    "leader": "/subcon/<token>/leader/<key>",
+    "staff": "/subcon/<token>/staff"
+  }
+}

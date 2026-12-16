@@ -1,0 +1,90 @@
+{
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "scale": 3,
+  "slug": "manager-portal-tour",
+  "steps": [
+    {
+      "image": "01.png",
+      "caption": "Your Home page",
+      "box": {
+        "x": 12,
+        "y": 236.5,
+        "w": 366,
+        "h": 371.25
+      },
+      "sub": "Everything waiting for you, with how many. Tap a line to open it.",
+      "noTap": true
+    },
+    {
+      "image": "02.png",
+      "caption": "This month at a glance",
+      "box": {
+        "x": 12,
+        "y": 246.75,
+        "w": 366,
+        "h": 350
+      },
+      "sub": "Scores for your projects. Open reports for the details.",
+      "noTap": true
+    },
+    {
+      "image": "03.png",
+      "caption": "Tap Insp",
+      "box": {
+        "x": 78,
+        "y": 780,
+        "w": 78,
+        "h": 64
+      },
+      "sub": "Toolbox talks and inspections from your inspectors."
+    },
+    {
+      "image": "04.png",
+      "caption": "Tap NC / CC",
+      "box": {
+        "x": 156,
+        "y": 780,
+        "w": 78,
+        "h": 64
+      },
+      "sub": "Cases raised on site, and the contractors' replies."
+    },
+    {
+      "image": "05.png",
+      "caption": "Tap Incidents",
+      "box": {
+        "x": 234,
+        "y": 780,
+        "w": 78,
+        "h": 64
+      },
+      "sub": "Accidents and incidents reported on site."
+    },
+    {
+      "image": "06.png",
+      "caption": "Tap More",
+      "box": {
+        "x": 312,
+        "y": 780,
+        "w": 78,
+        "h": 64
+      },
+      "sub": "Projects, Reports, Subcontractors and Staff approval."
+    },
+    {
+      "image": "07.png",
+      "caption": "Everything else is here",
+      "box": {
+        "x": 0,
+        "y": 575,
+        "w": 390,
+        "h": 192
+      },
+      "sub": "The red numbers show what is waiting for you.",
+      "final": true
+    }
+  ]
+}
