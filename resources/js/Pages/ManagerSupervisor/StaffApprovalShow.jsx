@@ -98,7 +98,11 @@ export default function StaffApprovalShow({ staff: s, topics = [], myRole = 'sup
 
                 <Section title="Safety Passport">
                     <p className={`mb-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-extrabold ${s.is_safetypassport ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}`}>
-                        <ShieldCheck className="h-4 w-4" /> {s.is_safetypassport ? 'Worker read and agreed to every topic at registration' : 'Safety Passport not confirmed'}
+                        <ShieldCheck className="h-4 w-4" /> {!s.is_safetypassport
+                            ? 'Safety Passport not confirmed'
+                            : s.passport_method === 'leader_briefing'
+                                ? 'Leader briefed this worker and confirmed every topic (group registration)'
+                                : 'Worker read and agreed to every topic at registration'}
                     </p>
                     <p className="mb-2 text-xs font-semibold text-gray-500">Company rules acknowledged by the leader: {acked}/{topics.length}</p>
                     <ul className="space-y-2">

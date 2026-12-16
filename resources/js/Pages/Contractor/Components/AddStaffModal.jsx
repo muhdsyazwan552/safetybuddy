@@ -47,9 +47,64 @@ export function TopicContent({ items = [] }) {
     return <>{out}</>;
 }
 
+/**
+ * Safety Passport step: open each topic to read it, then tick it. A topic can be ticked only once opened.
+ * `read` lives with the caller so it survives going back from the next step.
+ */
+export function PassportChecklist({ topics = [], ticked = [], onToggle, read = [], onRead, error }) {
+    const [openId, setOpenId] = useState(null);
+
+    const toggleOpen = (id) => {
+        setOpenId(openId === id ? null : id);
+        if (!read.includes(id)) onRead(id);
+    };
+
+    return (
+        <>
+            <p className="text-sm font-extrabold text-gray-900">
+                Agreed {ticked.length}/{topics.length}
+                <span className="ml-2 text-xs font-semibold text-gray-400">Safety Passport topics / Topik Safety Passport</span>
+            </p>
+            <ul className="space-y-2">
+                {topics.map((t, n) => {
+                    const open = openId === t.id;
+                    const done = ticked.includes(t.id);
+                    return (
+                        <li key={t.id} className={`overflow-hidden rounded-2xl border-2 ${done ? 'border-emerald-300 bg-emerald-50/40' : 'border-gray-200'}`}>
+                            <button type="button" onClick={() => toggleOpen(t.id)} className="flex w-full items-center gap-3 px-3.5 py-3 text-left">
+                                <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-extrabold ${done ? 'bg-emerald-500 text-white' : 'bg-gray-100 text-gray-600'}`}>
+                                    {done ? <Check className="h-4 w-4" strokeWidth={3} /> : n + 1}
+                                </span>
+                                <span className="flex-1 text-sm font-bold text-gray-900">{t.title}</span>
+                                <ChevronDown className={`h-4 w-4 shrink-0 text-gray-400 transition ${open ? 'rotate-180' : ''}`} />
+                            </button>
+                            {open && (
+                                <div className="border-t border-gray-100 bg-white px-3.5 py-3">
+                                    <TopicContent items={t.items} />
+                                </div>
+                            )}
+                            <label className={`flex items-center gap-3 border-t border-gray-100 px-3.5 py-2.5 text-sm font-semibold ${read.includes(t.id) ? 'text-gray-800' : 'text-gray-400'}`}>
+                                <input
+                                    type="checkbox"
+                                    className="h-5 w-5 shrink-0 rounded border-gray-300"
+                                    disabled={!read.includes(t.id)}
+                                    checked={done}
+                                    onChange={() => onToggle(t.id)}
+                                />
+                                {read.includes(t.id) ? 'I have read, understood and agree' : 'Open the topic to read it first'}
+                            </label>
+                        </li>
+                    );
+                })}
+                {topics.length === 0 && <li className="rounded-2xl border border-dashed border-gray-200 p-4 text-center text-sm text-gray-400">No Safety Passport topics set up.</li>}
+            </ul>
+            {error && <p className="text-xs font-medium text-red-500">{error}</p>}
+        </>
+    );
+}
+
 export default function AddStaffModal({ isOpen, onClose, onSubmit, data, setData, errors, processing, isEditing, isLeader = false, passportTopics = [] }) {
     const [step, setStep] = useState(1);
-    const [openId, setOpenId] = useState(null);
     const [read, setRead] = useState([]); // topics the worker has opened - only those can be ticked
 
     const ticked = data.passport_topics || [];
@@ -58,7 +113,7 @@ export default function AddStaffModal({ isOpen, onClose, onSubmit, data, setData
     const onStepOne = !isEditing && step === 1;
 
     useEffect(() => {
-        if (isOpen) { setStep(1); setOpenId(null); setRead([]); }
+        if (isOpen) { setStep(1); setRead([]); }
     }, [isOpen]);
 
     // the server rejected the passport ticks: send the worker back to step 1
@@ -80,10 +135,6 @@ export default function AddStaffModal({ isOpen, onClose, onSubmit, data, setData
 
     if (!isOpen) return null;
 
-    const toggleOpen = (id) => {
-        setOpenId(openId === id ? null : id);
-        setRead((r) => (r.includes(id) ? r : [...r, id]));
-    };
     const toggleTick = (id) => setData('passport_topics', ticked.includes(id) ? ticked.filter((x) => x !== id) : [...ticked, id]);
 
     const submit = (e) => {
@@ -124,46 +175,14 @@ export default function AddStaffModal({ isOpen, onClose, onSubmit, data, setData
 
                 <div className="flex-1 space-y-4 overflow-y-auto p-5">
                     {onStepOne && (
-                        <>
-                            <p className="text-sm font-extrabold text-gray-900">
-                                Agreed {ticked.length}/{passportTopics.length}
-                                <span className="ml-2 text-xs font-semibold text-gray-400">Safety Passport topics / Topik Safety Passport</span>
-                            </p>
-                            <ul className="space-y-2">
-                                {passportTopics.map((t, n) => {
-                                    const open = openId === t.id;
-                                    const done = ticked.includes(t.id);
-                                    return (
-                                        <li key={t.id} className={`overflow-hidden rounded-2xl border-2 ${done ? 'border-emerald-300 bg-emerald-50/40' : 'border-gray-200'}`}>
-                                            <button type="button" onClick={() => toggleOpen(t.id)} className="flex w-full items-center gap-3 px-3.5 py-3 text-left">
-                                                <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-extrabold ${done ? 'bg-emerald-500 text-white' : 'bg-gray-100 text-gray-600'}`}>
-                                                    {done ? <Check className="h-4 w-4" strokeWidth={3} /> : n + 1}
-                                                </span>
-                                                <span className="flex-1 text-sm font-bold text-gray-900">{t.title}</span>
-                                                <ChevronDown className={`h-4 w-4 shrink-0 text-gray-400 transition ${open ? 'rotate-180' : ''}`} />
-                                            </button>
-                                            {open && (
-                                                <div className="border-t border-gray-100 bg-white px-3.5 py-3">
-                                                    <TopicContent items={t.items} />
-                                                </div>
-                                            )}
-                                            <label className={`flex items-center gap-3 border-t border-gray-100 px-3.5 py-2.5 text-sm font-semibold ${read.includes(t.id) ? 'text-gray-800' : 'text-gray-400'}`}>
-                                                <input
-                                                    type="checkbox"
-                                                    className="h-5 w-5 shrink-0 rounded border-gray-300"
-                                                    disabled={!read.includes(t.id)}
-                                                    checked={done}
-                                                    onChange={() => toggleTick(t.id)}
-                                                />
-                                                {read.includes(t.id) ? 'I have read, understood and agree' : 'Open the topic to read it first'}
-                                            </label>
-                                        </li>
-                                    );
-                                })}
-                                {passportTopics.length === 0 && <li className="rounded-2xl border border-dashed border-gray-200 p-4 text-center text-sm text-gray-400">No Safety Passport topics set up.</li>}
-                            </ul>
-                            {errors.passport_topics && <p className="text-xs font-medium text-red-500">{errors.passport_topics}</p>}
-                        </>
+                        <PassportChecklist
+                            topics={passportTopics}
+                            ticked={ticked}
+                            onToggle={toggleTick}
+                            read={read}
+                            onRead={(id) => setRead((r) => (r.includes(id) ? r : [...r, id]))}
+                            error={errors.passport_topics}
+                        />
                     )}
 
                     {!onStepOne && (

@@ -131,6 +131,8 @@ Route::prefix('subcon')->group(function () {
 
     // Common routes (both roles)
     Route::post('/{token}/staff', [SubconPublicController::class, 'storeStaff'])->middleware('throttle:30,1')->name('subcon.public.staff.store');
+    // leader only: register a group of workers after briefing them on the Safety Passport
+    Route::post('/{token}/staff/bulk', [SubconPublicController::class, 'storeStaffBulk'])->middleware('throttle:10,1')->name('subcon.public.staff.bulk');
 
     // Leader-only routes
     Route::put('/{token}/staff/{staffId}', [SubconPublicController::class, 'updateStaff'])->name('subcon.public.staff.update');

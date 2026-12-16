@@ -190,13 +190,7 @@ class SubconPublicController extends Controller
             'contact.required' => 'Phone number is required.',
         ]);
 
-        // every active Safety Passport item must be ticked
-        $required = \App\Support\SubconCompliance::topicsFor($company)->pluck('id')->map(fn ($id) => (int) $id);
-        if ($required->diff(array_map('intval', $validated['passport_topics']))->isNotEmpty()) {
-            throw \Illuminate\Validation\ValidationException::withMessages([
-                'passport_topics' => 'Tick every Safety Passport item before registering.',
-            ]);
-        }
+        $this->ensureAllTopicsTicked($company, $validated['passport_topics']);
 
         // Generate a temporary password
         $tempPassword = Str::random(10);
@@ -226,6 +220,110 @@ class SubconPublicController extends Controller
         // Mail::to($staff->email)->send(new StaffInvitation($staff, $tempPassword));
 
         return redirect()->back()->with('success', 'Staff registered. Status is Pending until the Supervisor and the Manager both approve.');
+    }
+
+    /** Most workers one group registration may add. */
+    public const BULK_LIMIT = 50;
+
+    /**
+     * Register a group of workers at once (leader only). The leader briefs the workers and ticks the
+     * Safety Passport once for all of them; every row is saved, or none is.
+     */
+    public function storeStaffBulk(Request $request, $token)
+    {
+        $company = $this->leaderCompany($request, $token);
+
+        // phones to +60… before validation, the same way the single form does it
+        $rows = $request->input('staff');
+        if (is_array($rows)) {
+            foreach ($rows as $i => $row) {
+                if (! is_array($row)) {
+                    continue;
+                }
+                $contact = $row['contact'] ?? null;
+                if (is_string($contact) || $contact === null) {
+                    $rows[$i]['contact'] = ! preg_match('/\d/', (string) $contact)
+                        ? null
+                        : (\App\Support\Phone::normalize($contact) ?? $contact);
+                }
+                foreach (['name', 'email', 'role'] as $field) {
+                    if (isset($row[$field]) && is_string($row[$field])) {
+                        $rows[$i][$field] = trim($row[$field]);
+                    }
+                }
+            }
+            $request->merge(['staff' => $rows]);
+        }
+
+        $validated = $request->validate([
+            'leader_key' => 'required|string',
+            'passport_topics' => 'required|array',
+            'passport_topics.*' => 'integer',
+            'staff' => 'required|array|min:1|max:'.self::BULK_LIMIT,
+            'staff.*.name' => 'required|string|max:255',
+            'staff.*.contact' => ['required', 'distinct', new \App\Rules\MalaysianPhone],
+            'staff.*.email' => 'nullable|email|max:50|distinct:ignore_case|unique:subcon_staff,email',
+            'staff.*.role' => 'nullable|string|max:100',
+        ], [
+            'passport_topics.required' => 'Tick every Safety Passport item before registering.',
+            'staff.required' => 'Add at least one worker.',
+            'staff.min' => 'Add at least one worker.',
+            'staff.max' => 'Register at most '.self::BULK_LIMIT.' workers at a time.',
+            'staff.*.name.required' => 'Name is required.',
+            'staff.*.contact.required' => 'Phone number is required.',
+            'staff.*.contact.distinct' => 'This phone number is in the list twice.',
+            'staff.*.email.email' => 'Enter a valid email address.',
+            'staff.*.email.distinct' => 'This email is in the list twice.',
+            'staff.*.email.unique' => 'This email is already registered.',
+        ]);
+
+        $this->ensureAllTopicsTicked($company, $validated['passport_topics']);
+
+        // the same phone already registered in this company is most likely the same person
+        $taken = SubconStaff::where('company_id', $company->id)
+            ->whereIn('contact', array_column($validated['staff'], 'contact'))
+            ->toBase()
+            ->pluck('contact')
+            ->all();
+        $dupes = [];
+        foreach ($validated['staff'] as $i => $row) {
+            if (in_array($row['contact'], $taken, true)) {
+                $dupes["staff.{$i}.contact"] = 'This phone number is already registered in your company.';
+            }
+        }
+        if ($dupes) {
+            throw \Illuminate\Validation\ValidationException::withMessages($dupes);
+        }
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($company, $validated) {
+            foreach ($validated['staff'] as $row) {
+                \App\Support\SeriesCodes::createSubconStaff((int) $company->id, [
+                    'company_id' => $company->id,
+                    'name' => $row['name'],
+                    'email' => ($row['email'] ?? null) ?: null,
+                    'contact' => $row['contact'],
+                    'role' => ($row['role'] ?? null) ?: 'Staff',
+                    'is_safetypassport' => true,
+                    'passport_method' => 'leader_briefing',
+                    'temp_password' => Hash::make(Str::random(10)),
+                ]);
+            }
+        });
+
+        $count = count($validated['staff']);
+
+        return redirect()->back()->with('success', "{$count} staff registered. Status is Pending until the Supervisor and the Manager both approve.");
+    }
+
+    /** Every active Safety Passport topic must be in the ticked list. */
+    private function ensureAllTopicsTicked(SubconCompany $company, array $ticked): void
+    {
+        $required = SubconCompliance::topicsFor($company)->pluck('id')->map(fn ($id) => (int) $id);
+        if ($required->diff(array_map('intval', $ticked))->isNotEmpty()) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'passport_topics' => 'Tick every Safety Passport item before registering.',
+            ]);
+        }
     }
 
     /**

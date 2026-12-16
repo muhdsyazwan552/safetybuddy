@@ -29,6 +29,7 @@ class SubconStaff extends Model
         'contact',
         'status',
         'is_safetypassport',
+        'passport_method',
         'supervisor_approved_by',
         'supervisor_approved_at',
         'manager_approved_by',

@@ -10,6 +10,7 @@ import Toast from '@/Components/Toast';
 import StaffList from './Components/StaffList';
 import StaffDrawer from './Components/StaffDrawer';
 import AddStaffModal from './Components/AddStaffModal';
+import BulkStaffModal from './Components/BulkStaffModal';
 import InductionPanel from './Components/InductionPanel';
 import MachineryPanel from './Components/MachineryPanel';
 import CasesPanel from './Components/CasesPanel';
@@ -71,6 +72,7 @@ export default function CompanyDetails({
     // the leader's daily jobs come first: reply to open cases, otherwise tick attendance
     const [tab, setTab] = useState(() => (isLeader ? (cases.some((c) => c.state === 'open' || c.state === 'returned') ? 'cases' : 'attendance') : 'staff'));
     const [showModal, setShowModal] = useState(false);
+    const [showBulk, setShowBulk] = useState(false);
     const [editingStaff, setEditingStaff] = useState(null);
     const [selected, setSelected] = useState(null);
     const [filtersOpen, setFiltersOpen] = useState(false);
@@ -117,7 +119,9 @@ export default function CompanyDetails({
     };
 
     const submitEdit = () => {
-        editForm.transform((d) => ({ ...d, leader_key })).put(`/subcon/${public_token}/staff/${editingStaff.id}`, {
+        // transform() returns nothing in Inertia 2, so it cannot be chained with put()
+        editForm.transform((d) => ({ ...d, leader_key }));
+        editForm.put(`/subcon/${public_token}/staff/${editingStaff.id}`, {
             preserveScroll: true,
             onSuccess: () => {
                 closeModal();
@@ -472,6 +476,9 @@ export default function CompanyDetails({
                                         {stats.active > 0 && <option value="active">Active staff only</option>}
                                     </select>
                                 )}
+                                <button onClick={() => setShowBulk(true)} className="inline-flex shrink-0 items-center gap-2 rounded-2xl border border-gray-200 bg-white px-4 py-3 text-sm font-bold text-gray-700 hover:border-gray-300" title="Register a group of workers at once">
+                                    <Users className="h-4 w-4" /> <span className="hidden sm:inline">Register many</span><span className="sm:hidden">Many</span>
+                                </button>
                                 <button onClick={openAdd} className="sb-create !hidden sm:!inline-flex">
                                     <UserPlus className="h-4 w-4" /> Register staff
                                 </button>
@@ -539,9 +546,14 @@ export default function CompanyDetails({
                             <Users className="mx-auto h-12 w-12 text-gray-300" />
                             <p className="mt-3 text-base font-extrabold text-gray-700">No staff registered yet</p>
                             <p className="mt-1 text-sm text-gray-400">Be the first — register your team so they can be assigned to projects.</p>
-                            <button onClick={openAdd} className="sb-create mt-5">
-                                <UserPlus className="h-4 w-4" /> Register staff
-                            </button>
+                            <div className="mt-5 flex flex-wrap justify-center gap-2">
+                                <button onClick={openAdd} className="sb-create">
+                                    <UserPlus className="h-4 w-4" /> Register staff
+                                </button>
+                                <button onClick={() => setShowBulk(true)} className="inline-flex items-center gap-2 rounded-2xl border border-gray-200 bg-white px-4 py-3 text-sm font-bold text-gray-700 hover:border-gray-300">
+                                    <Users className="h-4 w-4" /> Register many at once
+                                </button>
+                            </div>
                         </div>
                     ) : results.length === 0 ? (
                         <div className="rounded-3xl border border-gray-100 bg-white py-14 text-center shadow-sm">
@@ -621,6 +633,16 @@ export default function CompanyDetails({
                 isLeader={isLeader}
                 passportTopics={induction.topics || []}
             />
+
+            {isLeader && (
+                <BulkStaffModal
+                    isOpen={showBulk}
+                    onClose={() => setShowBulk(false)}
+                    passportTopics={induction.topics || []}
+                    publicToken={public_token}
+                    leaderKey={leader_key}
+                />
+            )}
         </>
     );
 }
