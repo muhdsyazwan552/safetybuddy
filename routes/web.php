@@ -50,6 +50,10 @@ Route::get('/', function () {
 
 Route::get('/terms', fn () => Inertia::render('PublicWeb/Terms'))->name('terms');
 Route::get('/privacy', fn () => Inertia::render('PublicWeb/Privacy'))->name('privacy');
+Route::get('/faq', fn () => Inertia::render('PublicWeb/Faq', [
+    // video tutorials per role tab, with signed S3 links (see config/tutorials.php)
+    'videos' => \App\Support\TutorialVideos::forFaq(),
+]))->name('faq');
 
 Route::get('/training-providers', [\App\Http\Controllers\PublicTrainingProviderController::class, 'index'])->name('public.training-providers');
 

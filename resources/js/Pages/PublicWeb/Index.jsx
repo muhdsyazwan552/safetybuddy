@@ -647,6 +647,11 @@ export default function Landing({ subscriptionPlans = [], trialOffer = null }) {
                                     </div>
                                 </div>
                             </Reveal>
+                            <Reveal delay={0.15}>
+                                <a href="/faq" className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-ink-900 underline decoration-brand-500 decoration-2 underline-offset-4 hover:text-brand-700">
+                                    See the full FAQ &amp; user guide by role
+                                </a>
+                            </Reveal>
                         </div>
                         <div className="space-y-3">
                             {FAQ.map((f, i) => {
@@ -849,6 +854,7 @@ export default function Landing({ subscriptionPlans = [], trialOffer = null }) {
                 <div className="mt-6 flex flex-col items-center justify-between gap-3 border-t border-gray-200 pt-6 text-xs text-gray-500 sm:flex-row">
                     <p>© {new Date().getFullYear()} Safety Buddy. All rights reserved.</p>
                     <div className="flex gap-5">
+                        <a href="/faq" className="font-semibold text-ink-900 hover:text-brand-700">FAQ</a>
                         <a href="/privacy" target="_blank" rel="noopener noreferrer" className="hover:text-ink-950">Privacy Policy</a>
                         <a href="/terms" target="_blank" rel="noopener noreferrer" className="hover:text-ink-950">Terms of Service</a>
                     </div>
