@@ -19,7 +19,7 @@ export default function TableToolbar({ search = '', onSearch, placeholder = 'Sea
 /** Filter select used inside TableToolbar. */
 export function ToolbarSelect({ label, value, onChange, children }) {
   return <label className="text-xs font-bold uppercase tracking-wider text-gray-500">{label}
-    <select value={value} onChange={event => onChange(event.target.value)} className="mt-1 block min-w-[150px] rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm font-semibold normal-case tracking-normal text-gray-900">{children}</select>
+    <select value={value} onChange={event => onChange(event.target.value)} className="select-3d mt-1 block min-w-[150px] rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm font-semibold normal-case tracking-normal text-gray-900 pr-9">{children}</select>
   </label>;
 }
 

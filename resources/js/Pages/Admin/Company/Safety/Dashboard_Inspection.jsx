@@ -19,29 +19,32 @@ import {
   ResponsiveContainer,
 } from "recharts";
 
+// raised 3D gradient cards (shape and depth from .card-3d in app.css); `dark` = dark text on a light gradient
 const inspectionCards = [
-  { key: "inspections", label: "Total Inspections", Icon: ClipboardList, tone: "bg-brand-100 text-brand-900", accent: "bg-brand-400", surface: "border-brand-200/70 to-brand-100/70" },
-  { key: "incomplete", label: "Incomplete Inspections", caption: "to be completed", Icon: Clock, tone: "bg-sky-100 text-sky-900", accent: "bg-sky-400", surface: "border-sky-200/70 to-sky-100" },
-  { key: "cases", label: "Open NC / CC Cases", Icon: Flag, tone: "bg-purple-100 text-purple-900", accent: "bg-purple-400", surface: "border-purple-200/70 to-purple-100" },
-  { key: "incidents", label: "Incomplete Incidents", caption: "to be completed", Icon: TriangleAlert, tone: "bg-rose-100 text-rose-900", accent: "bg-rose-400", surface: "border-rose-200/70 to-rose-100" },
+  { key: "inspections", label: "Total Inspections", Icon: ClipboardList, gradient: "from-yellow-300 via-amber-400 to-orange-400", edge: "#B45309", dark: true },
+  { key: "incomplete", label: "Incomplete Inspections", caption: "to be completed", Icon: Clock, gradient: "from-sky-400 via-sky-500 to-cyan-600", edge: "#075985" },
+  { key: "cases", label: "Open NC / CC Cases", Icon: Flag, gradient: "from-violet-500 via-purple-500 to-fuchsia-600", edge: "#6B21A8" },
+  { key: "incidents", label: "Incomplete Incidents", caption: "to be completed", Icon: TriangleAlert, gradient: "from-rose-500 via-red-500 to-orange-500", edge: "#9F1239" },
 ];
 
 function StatusBreakdown({ stages, total }) {
   return (
     <div className="mt-3">
-      <div aria-hidden="true" className="flex h-2 gap-0.5 overflow-hidden rounded-full bg-gray-100">
+      <div aria-hidden="true" className="flex h-3 gap-0.5 overflow-hidden rounded-full bg-white/90 p-0.5 shadow-[inset_0_1px_2px_rgba(0,0,0,.25)]">
         {stages.filter(({ count }) => count > 0).map(({ label, count, color }) => (
-          <span key={label} className={color} style={{ width: `${(count / total) * 100}%` }} />
+          <span key={label} className={`rounded-full ${color}`} style={{ width: `${(count / total) * 100}%` }} />
         ))}
       </div>
-      <dl className="mt-3 divide-y divide-gray-100 text-xs">
+      <dl className="mt-3 divide-y divide-white/20 text-xs">
         {stages.map(({ label, count, color }) => (
           <div key={label} className="flex items-center justify-between gap-2 py-1.5">
-            <dt className={`flex items-center gap-2 ${count > 0 ? "text-ink-900" : "text-gray-500"}`}>
-              <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${color}`} />
+            <dt className={`flex items-center gap-2 font-medium text-white ${count > 0 ? "" : "opacity-70"}`}>
+              <span aria-hidden="true" className="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-white shadow-sm">
+                <span className={`h-2.5 w-2.5 rounded-full ${color}`} />
+              </span>
               {label}
             </dt>
-            <dd className={`min-w-7 rounded-full px-2 py-0.5 text-center font-bold tabular-nums ${count > 0 ? "bg-gray-100 text-ink-900" : "text-gray-400"}`}>{count}</dd>
+            <dd className={`min-w-7 rounded-full px-2 py-0.5 text-center font-bold tabular-nums ${count > 0 ? "bg-white text-ink-900 shadow-sm" : "bg-white/15 text-white/80"}`}>{count}</dd>
           </div>
         ))}
       </dl>
@@ -109,17 +112,17 @@ const Dashboard_Inspection = ({
   const cardStages = {
     incomplete: [
       { label: "Pending Supervisor verification", count: incomplete - inspectionVerified - inspectionReturned, color: "bg-amber-400" },
-      { label: "Pending Manager approval", count: inspectionVerified, color: "bg-sky-500" },
+      { label: "Pending Manager approval", count: inspectionVerified, color: "bg-sky-700" },
       { label: "Returned", count: inspectionReturned, color: "bg-rose-500" },
     ],
     cases: [
       { label: "Awaiting reply", count: cardTotals.cases - casesReplied - casesReturned, color: "bg-amber-400" },
-      { label: "Reply received", count: casesReplied, color: "bg-sky-500" },
+      { label: "Reply received", count: casesReplied, color: "bg-sky-700" },
       { label: "Returned", count: casesReturned, color: "bg-rose-500" },
     ],
     incidents: [
       { label: "Awaiting review", count: incidents - incidentsInProgress, color: "bg-amber-400" },
-      { label: "In progress", count: incidentsInProgress, color: "bg-sky-500" },
+      { label: "In progress", count: incidentsInProgress, color: "bg-sky-700" },
     ],
   };
 
@@ -330,47 +333,55 @@ const Dashboard_Inspection = ({
         <section
           aria-label="Inspection and incident summary"
           aria-live="polite"
-          className="grid auto-rows-fr grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
+          className="grid auto-rows-fr grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4"
         >
-          {inspectionCards.map(({ key, label, caption, Icon, tone, accent, surface }) => (
-            <div key={key} className={`relative flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-gradient-to-br from-white p-4 pt-5 shadow-sm transition-shadow hover:shadow-md ${surface}`}>
-              <span aria-hidden="true" className={`absolute inset-x-0 top-0 h-1 ${accent}`} />
-              <h2 className="flex min-h-9 items-center gap-2.5 text-sm font-bold leading-tight text-ink-900">
-                <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${tone}`}>
-                  <Icon className="h-4 w-4" aria-hidden="true" />
+          {inspectionCards.map(({ key, label, caption, Icon, gradient, edge, dark }) => (
+            <div
+              key={key}
+              style={{ "--card-edge": edge }}
+              className={`card-3d group relative flex min-w-0 flex-col overflow-hidden rounded-2xl bg-gradient-to-br p-4 pt-5 pb-6 ${gradient} ${dark ? "text-ink-950" : "text-white"}`}
+            >
+              {/* depth: gloss on the top half and two soft discs */}
+              <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/30 to-transparent" />
+              <span aria-hidden="true" className="pointer-events-none absolute -right-10 -top-12 h-36 w-36 rounded-full bg-white/15 transition-transform duration-300 group-hover:scale-110" />
+              <span aria-hidden="true" className="pointer-events-none absolute -bottom-14 -left-10 h-32 w-32 rounded-full bg-black/10" />
+
+              <h2 className="relative flex min-h-9 items-center gap-2.5 text-sm font-extrabold leading-tight drop-shadow-sm">
+                <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl shadow-[inset_0_1px_0_rgba(255,255,255,.45),0_4px_10px_-4px_rgba(0,0,0,.45)] ${dark ? "bg-ink-900 text-brand-400" : "bg-white/20 backdrop-blur-sm"}`}>
+                  <Icon className="h-5 w-5" aria-hidden="true" />
                 </span>
                 {label}
               </h2>
               {key === "inspections" ? (
-                <dl className="mt-4 grid flex-1 grid-rows-2 gap-2">
+                <dl className="relative mt-4 grid flex-1 grid-rows-2 gap-2.5">
                   {[
-                    ["This week", week, "border-amber-200/80 from-amber-50 via-brand-100 to-amber-200/80 text-brand-950", dashboard_cards.week_label],
-                    ["This month", month, "border-sky-200/80 from-sky-50 via-sky-100 to-cyan-200/80 text-sky-950", dashboard_cards.month_label],
-                  ].map(([period, count, tone, dateLabel]) => (
-                    <div key={period} className={`grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-2 rounded-xl border bg-gradient-to-br px-3 py-3 ${tone}`}>
-                      <dt className="text-[13px] font-bold leading-tight tracking-tight">
+                    ["This week", week, dashboard_cards.week_label],
+                    ["This month", month, dashboard_cards.month_label],
+                  ].map(([period, count, dateLabel]) => (
+                    <div key={period} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 rounded-xl border border-white/50 bg-white/35 px-4 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,.6),0_6px_12px_-8px_rgba(0,0,0,.45)] backdrop-blur-sm">
+                      <dt className="text-[13px] font-extrabold leading-tight tracking-tight">
                         {period}
-                        {dateLabel && <span className="mt-1 block text-[11px] font-semibold leading-snug tracking-normal tabular-nums opacity-80">{dateLabel}</span>}
+                        {dateLabel && <span className="mt-1 block text-[11px] font-semibold leading-snug tracking-normal tabular-nums opacity-75">{dateLabel}</span>}
                       </dt>
-                      <dd className="text-3xl font-black leading-none tracking-tight tabular-nums">{count}</dd>
+                      <dd className="text-4xl font-black leading-none tracking-tight tabular-nums [text-shadow:0_2px_0_rgba(255,255,255,.5)]">{count}</dd>
                     </div>
                   ))}
                 </dl>
               ) : (
-                <>
+                <div className="relative">
                   <div className="mt-3 flex h-20 flex-col items-center justify-center gap-1.5">
-                    <p className="text-4xl font-extrabold leading-none tabular-nums text-ink-900">{cardTotals[key]}</p>
+                    <p className="text-5xl font-black leading-none tabular-nums [text-shadow:0_2px_0_rgba(0,0,0,.18),0_6px_14px_rgba(0,0,0,.25)]">{cardTotals[key]}</p>
                     {key === "cases" ? (
                       <p className="flex gap-1.5 text-xs font-bold">
-                        <span className="rounded-full bg-purple-50 px-2.5 py-0.5 text-purple-900">{nc} NC</span>
-                        <span className="rounded-full bg-purple-50 px-2.5 py-0.5 text-purple-900">{cc} CC</span>
+                        <span className="rounded-full bg-white/25 px-2.5 py-0.5">{nc} NC</span>
+                        <span className="rounded-full bg-white/25 px-2.5 py-0.5">{cc} CC</span>
                       </p>
                     ) : (
-                      <p className="text-xs text-gray-500">{caption}</p>
+                      <p className="text-xs font-medium opacity-85">{caption}</p>
                     )}
                   </div>
                   <StatusBreakdown stages={cardStages[key]} total={cardTotals[key]} />
-                </>
+                </div>
               )}
             </div>
           ))}
@@ -392,7 +403,7 @@ const Dashboard_Inspection = ({
                 setProjectFilter(val);
               }}
               aria-label="Project"
-              className="w-full sm:w-60 px-4 py-2 rounded-xl border border-gray-300 bg-white text-gray-700 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition ease-in-out duration-200 hover:border-gray-400"
+              className="select-3d w-full sm:w-60 cursor-pointer rounded-xl py-2 pl-4 pr-10 font-medium text-gray-700 focus:outline-none"
             >
               <option value="all" className="text-gray-500">
                 All Projects
@@ -407,7 +418,7 @@ const Dashboard_Inspection = ({
               value={dateRange}
               onChange={(e) => setDateRange(e.target.value)}
               aria-label="Period for charts and findings"
-              className="w-full sm:w-44 px-4 py-2 rounded-xl border border-gray-300 bg-white text-gray-700 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition ease-in-out duration-200 hover:border-gray-400"
+              className="select-3d w-full sm:w-44 cursor-pointer rounded-xl py-2 pl-4 pr-10 font-medium text-gray-700 focus:outline-none"
             >
               {periods.map((period) => (
                 <option key={period.value} value={period.value}>{period.label}</option>

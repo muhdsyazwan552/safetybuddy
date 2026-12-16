@@ -67,7 +67,7 @@ export default function Trainees({ trainees = [], emailDefaults }) {
           <input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Participant name, code or email" className={`${fieldClass} w-full`}/>
         </label>
         <label className="text-xs font-bold uppercase tracking-wider text-gray-500">Status
-          <select value={state} onChange={event => setState(event.target.value)} className={`${fieldClass} w-48`}>
+          <select value={state} onChange={event => setState(event.target.value)} className={`select-3d ${fieldClass} w-48 pr-9`}>
             <option value="">All statuses</option>
             {Object.entries(STATES).filter(([key]) => trainees.some(trainee => trainee.state === key)).map(([key, item]) => <option key={key} value={key}>{item.label} ({trainees.filter(trainee => trainee.state === key).length})</option>)}
           </select>

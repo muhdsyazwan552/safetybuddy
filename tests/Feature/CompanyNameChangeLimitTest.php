@@ -86,6 +86,62 @@ class CompanyNameChangeLimitTest extends TestCase
         $this->assertSame('Miri', $company->city);
     }
 
+    #[\PHPUnit\Framework\Attributes\DataProvider('refusedNames')]
+    public function test_a_new_name_that_breaks_a_rule_is_refused_with_the_reason(string $name, string $reason): void
+    {
+        DB::table('company')->insert(['id' => 2, 'name' => 'Kenyalang Builders Sdn Bhd', 'code' => 'KB']);
+
+        $this->save($name)->assertSessionHasErrors(['name' => $reason]);
+
+        $company = Company::find(1);
+        $this->assertSame('Mega  Build', $company->name);
+        $this->assertSame(0, $company->name_changes); // a refused name uses no change
+    }
+
+    public static function refusedNames(): array
+    {
+        return [
+            'empty' => ['   ', 'Enter the company name.'],
+            'too short' => ['AB', 'The company name is too short: it needs at least 3 letters or numbers, with at least one letter.'],
+            'numbers only' => ['12345', 'The company name is too short: it needs at least 3 letters or numbers, with at least one letter.'],
+            'odd characters' => ['Mega Build #1 *', 'The company name may use letters, numbers, spaces and & . , \' ( ) - / @ + only.'],
+            'too long' => [str_repeat('A', 151), 'The company name is too long: use up to 150 characters.'],
+            'another company has it' => ['  kenyalang builders SDN BHD ', 'Another company on Safety Buddy already uses this name. Use your full registered name (as in SSM), for example with "Sdn Bhd".'],
+        ];
+    }
+
+    public function test_names_with_common_company_characters_are_accepted(): void
+    {
+        $this->save("Mega Build (M) Sdn. Bhd. & Co - Engineering/Works")->assertSessionHasNoErrors();
+
+        $this->assertSame("Mega Build (M) Sdn. Bhd. & Co - Engineering/Works", Company::find(1)->name);
+    }
+
+    public function test_an_old_invalid_phone_left_untouched_does_not_block_a_new_name(): void
+    {
+        // saved before phone numbers were checked
+        DB::table('company')->where('id', 1)->update(['contact' => '0000000000', 'whatsapp' => '0812345678']);
+
+        $this->save('Mega Build Sdn Bhd', ['contact' => '0000000000', 'whatsapp' => '081-234 5678'])->assertSessionHasNoErrors();
+
+        $company = Company::find(1);
+        $this->assertSame('Mega Build Sdn Bhd', $company->name);
+        $this->assertSame(1, $company->name_changes);
+        $this->assertSame('0000000000', $company->contact); // kept as it was
+        $this->assertSame('0812345678', $company->whatsapp);
+    }
+
+    public function test_a_newly_typed_invalid_phone_is_still_refused(): void
+    {
+        DB::table('company')->where('id', 1)->update(['contact' => '0000000000']);
+
+        $this->save('Mega Build Sdn Bhd', ['contact' => '0111'])->assertSessionHasErrors('contact');
+
+        $company = Company::find(1);
+        $this->assertSame('Mega  Build', $company->name); // nothing saved
+        $this->assertSame('0000000000', $company->contact);
+    }
+
     public function test_settings_shows_how_many_changes_are_left(): void
     {
         DB::table('company')->where('id', 1)->update(['name_changes' => 1]);

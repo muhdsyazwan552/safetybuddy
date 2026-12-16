@@ -149,20 +149,20 @@ export default function ListControls({ path, filters, tabs = [], tabKey = 'statu
 
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                         <label className="block text-xs font-semibold text-gray-500">Project
-                            <select className={`${base} mt-1 w-full`} value={filters.project_id || ''} onChange={(e) => change({ project_id: e.target.value })}>
+                            <select className={`select-3d ${base} mt-1 w-full pr-9`} value={filters.project_id || ''} onChange={(e) => change({ project_id: e.target.value })}>
                                 <option value="">All projects</option>
                                 {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                             </select>
                         </label>
                         {extras.map((e) => (
                             <label key={e.key} className="block text-xs font-semibold text-gray-500">{e.label}
-                                <select className={`${base} mt-1 w-full`} value={filters[e.key] || 'all'} onChange={(ev) => change({ [e.key]: ev.target.value })}>
+                                <select className={`select-3d ${base} mt-1 w-full pr-9`} value={filters[e.key] || 'all'} onChange={(ev) => change({ [e.key]: ev.target.value })}>
                                     {e.options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                                 </select>
                             </label>
                         ))}
                         <label className="block text-xs font-semibold text-gray-500">Order
-                            <select className={`${base} mt-1 w-full`} value={filters.sort || 'newest'} onChange={(e) => change({ sort: e.target.value })}>
+                            <select className={`select-3d ${base} mt-1 w-full pr-9`} value={filters.sort || 'newest'} onChange={(e) => change({ sort: e.target.value })}>
                                 <option value="newest">Newest first</option>
                                 <option value="oldest">Oldest first</option>
                             </select>

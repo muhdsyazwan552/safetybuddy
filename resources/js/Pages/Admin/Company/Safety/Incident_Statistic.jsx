@@ -6,7 +6,8 @@ import SeriesCode from '@/Components/shared/SeriesCode';
 import Bar3D from '@/Components/shared/Bar3D';
 import Pie3D from '@/Components/shared/Pie3D';
 import TabCards from '@/Components/shared/TabCards';
-import { BarChart3, ClipboardList } from 'lucide-react';
+import { AlertTriangle, BarChart3, CheckCircle2, ClipboardList, Layers } from 'lucide-react';
+import StatusCards from '@/Components/shared/StatusCards';
 
 // ─── Category colours ──────────────────────────────────────────────────────
 const CAT_COLORS = {
@@ -55,6 +56,22 @@ const statusBadge = (status) => {
       {s.label}
     </span>
   );
+};
+
+// stored status -> the words the admin sees (Submitted / Reviewed / Approved)
+const STATUS_KEY = { open: 'submitted', 'in progress': 'reviewed', inprogress: 'reviewed', closed: 'approved' };
+const statusKey = (status) => STATUS_KEY[(status ?? '').toLowerCase()] ?? (status ?? '').toLowerCase();
+const STATUS_FILTERS = [
+  { value: '', label: 'All statuses' },
+  { value: 'pending', label: 'Not approved yet' },
+  { value: 'submitted', label: 'Submitted' },
+  { value: 'reviewed', label: 'Reviewed' },
+  { value: 'approved', label: 'Approved' },
+];
+const matchesStatus = (incident, filter) => {
+  if (!filter) return true;
+  const key = statusKey(incident.status);
+  return filter === 'pending' ? key !== 'approved' : key === filter;
 };
 
 // ─── SVG Stacked Column Chart (all 12 months + overall, with number labels on top) ──
@@ -369,6 +386,7 @@ const IncidentStatistic = ({ title, incidents = [], incidentTypes = [] }) => {
   const [selectedMonth, setSelectedMonth] = useState('');
   const [selectedYear, setSelectedYear] = useState('');
   const [selectedProject, setSelectedProject] = useState('');
+  const [selectedStatus, setSelectedStatus] = useState('');
   const [activeTab, setActiveTab] = useState('table');
   const reportMonth = activeTab === 'table' ? selectedMonth : '';
 
@@ -384,7 +402,8 @@ const IncidentStatistic = ({ title, incidents = [], incidentTypes = [] }) => {
   }, [incidents]);
 
   // ── Filtered incidents ─────────────────────────────────────────────────
-  const filtered = useMemo(() => {
+  // every filter except status: the status cards count from this list
+  const baseFiltered = useMemo(() => {
     return incidents.filter(inc => {
       const haystack = [
         inc.incident_year, inc.incident_month, inc.incident_type, inc.injury_type,
@@ -400,6 +419,17 @@ const IncidentStatistic = ({ title, incidents = [], incidentTypes = [] }) => {
       );
     });
   }, [incidents, searchTerm, reportMonth, selectedYear, selectedProject]);
+
+  const filtered = useMemo(() => baseFiltered.filter(inc => matchesStatus(inc, selectedStatus)), [baseFiltered, selectedStatus]);
+
+  const statusCounts = useMemo(() => {
+    const counts = { submitted: 0, reviewed: 0, approved: 0 };
+    for (const inc of baseFiltered) {
+      const key = statusKey(inc.status);
+      if (key in counts) counts[key] += 1;
+    }
+    return { ...counts, pending: baseFiltered.length - counts.approved, all: baseFiltered.length };
+  }, [baseFiltered]);
 
   const { totals, monthlyData } = useMemo(() => {
     const totals = { total: filtered.length };
@@ -431,6 +461,7 @@ const IncidentStatistic = ({ title, incidents = [], incidentTypes = [] }) => {
   const clearFilters = () => {
     setSelectedProject('');
     setSelectedYear('');
+    setSelectedStatus('');
     setSearchTerm('');
     if (activeTab === 'table') setSelectedMonth('');
     resetPage();
@@ -467,12 +498,33 @@ const IncidentStatistic = ({ title, incidents = [], incidentTypes = [] }) => {
           </div>
         </div>
 
-        {/* ── Filters ─────────────────────────────────────────────────────── */}
+        {/* ── Tab Toggle ────────────────────────────────────────────────── */}
+        <TabCards
+          active={activeTab}
+          onChange={setActiveTab}
+          tabs={[
+            { id: 'table', label: 'Incident Reports', hint: 'List of every report. View each one.', Icon: ClipboardList },
+            { id: 'charts', label: 'Summary & Charts', hint: 'Monthly totals and graphs.', Icon: BarChart3 },
+          ]}
+        />
+
+        {/* ── Status cards (3D, gradient): click one to show only those incidents ── */}
+        <StatusCards
+          value={selectedStatus}
+          onChange={(value) => { setSelectedStatus(value); resetPage(); }}
+          cards={[
+            { value: 'pending', label: 'Not approved yet', count: statusCounts.pending, hint: `${statusCounts.submitted} submitted · ${statusCounts.reviewed} reviewed`, Icon: AlertTriangle, tone: 'red' },
+            { value: 'approved', label: 'Approved', count: statusCounts.approved, hint: 'Closed and approved', Icon: CheckCircle2, tone: 'green' },
+            { value: '', label: 'All incidents', count: statusCounts.all, hint: 'Every status', Icon: Layers, tone: 'dark' },
+          ]}
+        />
+
+        {/* ── Filters (under the tabs: they apply to both) ─────────────────────────────────────────────────────── */}
         <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-4">
           <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-3">Filters</p>
           <div className="flex flex-wrap gap-3">
             <select
-              className="border border-gray-300 rounded-lg pl-3 pr-9 py-1.5 text-sm bg-white min-w-[160px]"
+              className="select-3d border border-gray-300 rounded-lg pl-3 pr-9 py-1.5 text-sm bg-white min-w-[160px]"
               value={selectedProject}
               onChange={e => { setSelectedProject(e.target.value); resetPage(); }}
             >
@@ -482,7 +534,7 @@ const IncidentStatistic = ({ title, incidents = [], incidentTypes = [] }) => {
 
             <select
               aria-label="Year"
-              className="border border-gray-300 rounded-lg pl-3 pr-9 py-1.5 text-sm bg-white"
+              className="select-3d border border-gray-300 rounded-lg pl-3 pr-9 py-1.5 text-sm bg-white"
               value={selectedYear}
               onChange={e => { setSelectedYear(e.target.value); resetPage(); }}
             >
@@ -493,7 +545,7 @@ const IncidentStatistic = ({ title, incidents = [], incidentTypes = [] }) => {
             {activeTab === 'table' && (
               <select
                 aria-label="Month"
-                className="border border-gray-300 rounded-lg pl-3 pr-9 py-1.5 text-sm bg-white"
+                className="select-3d border border-gray-300 rounded-lg pl-3 pr-9 py-1.5 text-sm bg-white"
                 value={selectedMonth}
                 onChange={e => { setSelectedMonth(e.target.value); resetPage(); }}
               >
@@ -501,6 +553,15 @@ const IncidentStatistic = ({ title, incidents = [], incidentTypes = [] }) => {
                 {MONTHS.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
               </select>
             )}
+
+            <select
+              aria-label="Status"
+              className="select-3d border border-gray-300 rounded-lg pl-3 pr-9 py-1.5 text-sm bg-white"
+              value={selectedStatus}
+              onChange={e => { setSelectedStatus(e.target.value); resetPage(); }}
+            >
+              {STATUS_FILTERS.map(({ value, label }) => <option key={value || 'all'} value={value}>{label}</option>)}
+            </select>
 
             <div className="relative flex-1 min-w-[180px]">
               <input
@@ -515,7 +576,7 @@ const IncidentStatistic = ({ title, incidents = [], incidentTypes = [] }) => {
               </svg>
             </div>
 
-            {(selectedProject || reportMonth || selectedYear || searchTerm) && (
+            {(selectedProject || reportMonth || selectedYear || selectedStatus || searchTerm) && (
               <button
                 className="px-3 py-1.5 text-xs text-gray-500 border border-gray-300 rounded-lg hover:bg-gray-100"
                 onClick={clearFilters}
@@ -526,15 +587,6 @@ const IncidentStatistic = ({ title, incidents = [], incidentTypes = [] }) => {
           </div>
         </div>
 
-        {/* ── Tab Toggle ────────────────────────────────────────────────── */}
-        <TabCards
-          active={activeTab}
-          onChange={setActiveTab}
-          tabs={[
-            { id: 'table', label: 'Incident Reports', hint: 'List of every report. View each one.', Icon: ClipboardList },
-            { id: 'charts', label: 'Summary & Charts', hint: 'Monthly totals and graphs.', Icon: BarChart3 },
-          ]}
-        />
 
         {/* ══ CHARTS TAB ══════════════════════════════════════════════════════ */}
         {activeTab === 'charts' && (
@@ -653,7 +705,7 @@ const IncidentStatistic = ({ title, incidents = [], incidentTypes = [] }) => {
               <div className="flex items-center gap-2 text-sm text-gray-600">
                 <span>Show</span>
                 <select
-                  className="border border-gray-300 rounded pl-2 pr-8 py-1 text-sm"
+                  className="select-3d border border-gray-300 rounded pl-2 pr-8 py-1 text-sm"
                   value={entriesToShow}
                   onChange={e => { setEntriesToShow(Number(e.target.value)); resetPage(); }}
                 >
@@ -667,7 +719,7 @@ const IncidentStatistic = ({ title, incidents = [], incidentTypes = [] }) => {
               <table className="min-w-full divide-y divide-gray-200 text-sm">
                 <thead className="bg-gray-50">
                   <tr>
-                    {['#', 'Code', 'Period', 'Incident Type', 'Project', 'Category', 'Total', 'Status', 'Actions'].map(h => (
+                    {['#', 'Code', 'Period', 'Incident Type', 'Project', 'Category', 'Status', 'Actions'].map(h => (
                       <th key={h} className="px-3 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider whitespace-nowrap">
                         {h}
                       </th>
@@ -677,7 +729,7 @@ const IncidentStatistic = ({ title, incidents = [], incidentTypes = [] }) => {
                 <tbody className="bg-white divide-y divide-gray-100">
                   {paginated.length === 0 ? (
                     <tr>
-                      <td colSpan={9} className="text-center py-10 text-gray-400 text-sm">No incidents found.</td>
+                      <td colSpan={8} className="text-center py-10 text-gray-400 text-sm">No incidents found.</td>
                     </tr>
                   ) : (
                     paginated.map((inc, idx) => (
@@ -695,7 +747,6 @@ const IncidentStatistic = ({ title, incidents = [], incidentTypes = [] }) => {
                             </span>
                           </div>
                         </td>
-                        <td className="px-3 py-3 text-center font-bold text-gray-800">1</td>
                         <td className="px-3 py-3">{statusBadge(inc.status)}</td>
                         <td className="px-3 py-3 whitespace-nowrap">
                           <Link
@@ -711,15 +762,6 @@ const IncidentStatistic = ({ title, incidents = [], incidentTypes = [] }) => {
                     ))
                   )}
                 </tbody>
-                {filtered.length > 0 && (
-                  <tfoot className="bg-gray-100 border-t-2 border-gray-300">
-                    <tr>
-                      <td colSpan={6} className="px-3 py-2 text-xs font-bold text-gray-600 uppercase">Overall Total</td>
-                      <td className="px-3 py-2 text-center font-bold text-gray-800">{totals.total}</td>
-                      <td colSpan={2} />
-                    </tr>
-                  </tfoot>
-                )}
               </table>
             </div>
 

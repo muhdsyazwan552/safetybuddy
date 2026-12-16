@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Head, Link, usePage } from '@inertiajs/react';
-import { caseStateOf } from '@/Components/shared/caseState';
+import { caseState, caseStateOf } from '@/Components/shared/caseState';
+import StatusCards from '@/Components/shared/StatusCards';
+import { AlertTriangle, CheckCircle2, Layers } from 'lucide-react';
 import AppLayout from '@/Pages/Admin/Company/Safety/Layout';
 import TableViewIcon, { tableViewActionClass } from '@/Components/shared/TableViewIcon';
 import { showAlert } from '@/Helpers/alert';
@@ -29,7 +31,8 @@ const NonConformance = ({ title, auth, nonConformances = [] }) => {
     }
   }, [flash]);
 
-  const filtered = nonConformances.filter(nc => {
+  // search first; the status cards count from this list, then the status filter narrows it
+  const searched = nonConformances.filter(nc => {
     const project = nc.inspection?.project?.name?.toLowerCase() ?? '';
     const topic = nc.inspection?.topic?.name?.toLowerCase() ?? '';
     const subcon = nc.inspection?.subcon_company?.name?.toLowerCase() ?? '';
@@ -40,10 +43,15 @@ const NonConformance = ({ title, auth, nonConformances = [] }) => {
     const matchSearch = code.includes(search) || project.includes(search) || topic.includes(search)
       || subcon.includes(search) || inspector.includes(search);
 
-    const matchStatus = statusFilter === 'all' || (nc.state || nc.status) === statusFilter;
-
-    return matchSearch && matchStatus;
+    return matchSearch;
   });
+  // 'pending' = every case that is not closed yet (awaiting reply, replied or returned)
+  const matchesStatus = (item) => statusFilter === 'all'
+    || (statusFilter === 'pending' ? caseState(item) !== 'closed' : caseState(item) === statusFilter);
+  const filtered = searched.filter(matchesStatus);
+  const counts = searched.reduce((acc, item) => { acc[caseState(item)] = (acc[caseState(item)] ?? 0) + 1; return acc; }, {});
+  const notClosed = searched.length - (counts.closed ?? 0);
+  const chooseStatus = (value) => { setStatusFilter(value); setCurrentPage(1); };
 
   const totalPages = Math.ceil(filtered.length / entriesToShow);
   const startIndex = (currentPage - 1) * entriesToShow;
@@ -58,6 +66,19 @@ const NonConformance = ({ title, auth, nonConformances = [] }) => {
           <h1 className="text-2xl font-bold text-gray-800">{title}</h1>
         </div>
 
+        {/* Status cards (3D, gradient): click one to show only those cases */}
+        <div className="mb-5">
+          <StatusCards
+            value={statusFilter}
+            onChange={chooseStatus}
+            cards={[
+              { value: 'pending', label: 'Not closed yet', count: notClosed, hint: `${counts.open ?? 0} awaiting reply · ${counts.responded ?? 0} replied · ${counts.returned ?? 0} returned`, Icon: AlertTriangle, tone: 'red' },
+              { value: 'closed', label: 'Closed', count: counts.closed ?? 0, hint: 'Reply accepted and closed', Icon: CheckCircle2, tone: 'green' },
+              { value: 'all', label: 'All non-conformances', count: searched.length, hint: 'Every status', Icon: Layers, tone: 'dark' },
+            ]}
+          />
+        </div>
+
         <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
           {/* Controls */}
           <div className="flex flex-col md:flex-row justify-between items-center p-4 border-b border-gray-200 space-y-4 md:space-y-0">
@@ -65,7 +86,7 @@ const NonConformance = ({ title, auth, nonConformances = [] }) => {
               <div>
                 <label className="mr-2 text-sm text-gray-600">Show</label>
                 <select
-                  className="border border-gray-300 rounded px-3 py-1 text-sm"
+                  className="select-3d border border-gray-300 rounded pl-3 py-1 text-sm pr-8"
                   value={entriesToShow}
                   onChange={(e) => { setEntriesToShow(Number(e.target.value)); setCurrentPage(1); }}
                 >
@@ -80,11 +101,12 @@ const NonConformance = ({ title, auth, nonConformances = [] }) => {
               <div>
                 <label className="mr-2 text-sm text-gray-600">Status</label>
                 <select
-                  className="border border-gray-300 rounded px-3 py-1 text-sm"
+                  className="select-3d border border-gray-300 rounded px-3 py-1 text-sm pr-9"
                   value={statusFilter}
                   onChange={(e) => { setStatusFilter(e.target.value); setCurrentPage(1); }}
                 >
                   <option value="all">All</option>
+                  <option value="pending">Not closed yet</option>
                   <option value="open">Awaiting reply</option>
                   <option value="responded">Replied</option>
                   <option value="returned">Returned</option>

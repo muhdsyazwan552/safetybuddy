@@ -8,6 +8,8 @@ import TableViewIcon, { tableViewActionClass, TableEditIcon, TableDeleteIcon, ta
 import Toolbox from './Toolbox';
 import { showAlert } from '@/Helpers/alert';
 import DateInput from '@/Components/shared/DateInput';
+import StatusCards from '@/Components/shared/StatusCards';
+import { AlertTriangle, CheckCircle2, Layers } from 'lucide-react';
 
 const evaluationInitials = { good: 'G', poor: 'P', nonconformance: 'N', clientcomplaint: 'C' };
 
@@ -34,15 +36,21 @@ const Inspection = ({
   const [visitPage, setVisitPage] = useState(1);
   const visitPageSize = 15;
 
-  const filteredVisits = visits.filter((v) => {
+  // search + toolbox first; the status cards count from this list, then the status filter narrows it
+  const searchedVisits = visits.filter((v) => {
     const text = `${v.project || ''} ${v.by || ''} ${v.talk?.series_code || ''} ${v.inspections.map((i) => i.series_code).join(' ')}`.toLowerCase();
     const toolboxOk =
       visitToolbox === 'All' ||
       (visitToolbox === 'none' && !v.talk) ||
       (visitToolbox === 'yes' && v.talk && v.talk.conducted) ||
       (visitToolbox === 'no' && v.talk && !v.talk.conducted);
-    return text.includes(visitSearch.toLowerCase()) && (visitStatus === 'All' || v.status === visitStatus) && toolboxOk;
+    return text.includes(visitSearch.toLowerCase()) && toolboxOk;
   });
+  // 'pending' = every visit not approved yet (pending verification, verified or returned)
+  const filteredVisits = searchedVisits.filter((v) => visitStatus === 'All'
+    || (visitStatus === 'pending' ? v.status !== 'approved' : v.status === visitStatus));
+  const visitCounts = searchedVisits.reduce((acc, v) => { acc[v.status] = (acc[v.status] ?? 0) + 1; return acc; }, {});
+  const chooseVisitStatus = (value) => { setVisitStatus(value); setVisitPage(1); };
   const visitPages = Math.max(1, Math.ceil(filteredVisits.length / visitPageSize));
   const pagedVisits = filteredVisits.slice((visitPage - 1) * visitPageSize, visitPage * visitPageSize);
   const [inspections, setInspections] = useState(initialInspections);
@@ -310,17 +318,31 @@ const Inspection = ({
             </div>
           </div>
 
+          {/* Status cards (3D, gradient): click one to show only those visits */}
+          <div className="mb-5">
+            <StatusCards
+              value={visitStatus}
+              onChange={chooseVisitStatus}
+              cards={[
+                { value: 'pending', label: 'Not approved yet', count: searchedVisits.length - (visitCounts.approved ?? 0), hint: `${visitCounts.pending_verification ?? 0} pending · ${visitCounts.verified ?? 0} verified · ${visitCounts.rejected ?? 0} returned`, Icon: AlertTriangle, tone: 'red' },
+                { value: 'approved', label: 'Approved', count: visitCounts.approved ?? 0, hint: 'Verified and approved', Icon: CheckCircle2, tone: 'green' },
+                { value: 'All', label: 'All visits', count: searchedVisits.length, hint: 'Every status', Icon: Layers, tone: 'dark' },
+              ]}
+            />
+          </div>
+
           <div className="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
             <div className="flex flex-col gap-3 border-b border-gray-200 p-4 md:flex-row md:items-center md:justify-between">
               <div className="flex flex-wrap items-center gap-3">
-                <select className="rounded border border-gray-300 px-3 py-1 text-sm" value={visitStatus} onChange={(e) => { setVisitStatus(e.target.value); setVisitPage(1); }}>
+                <select className="select-3d rounded border border-gray-300 px-3 py-1 text-sm pr-9" value={visitStatus} onChange={(e) => { setVisitStatus(e.target.value); setVisitPage(1); }}>
                   <option value="All">All status</option>
+                  <option value="pending">Not approved yet</option>
                   <option value="pending_verification">Pending verification</option>
                   <option value="verified">Verified</option>
                   <option value="approved">Approved</option>
                   <option value="rejected">Returned</option>
                 </select>
-                <select className="rounded border border-gray-300 px-3 py-1 text-sm" value={visitToolbox} onChange={(e) => { setVisitToolbox(e.target.value); setVisitPage(1); }}>
+                <select className="select-3d rounded border border-gray-300 pl-3 py-1 text-sm pr-9" value={visitToolbox} onChange={(e) => { setVisitToolbox(e.target.value); setVisitPage(1); }}>
                   <option value="All">Toolbox: all</option>
                   <option value="yes">Conducted</option>
                   <option value="no">Not conducted</option>
@@ -743,7 +765,7 @@ const Inspection = ({
                   <div>
                     <label className="mr-2 text-sm text-gray-600">Show</label>
                     <select
-                      className="border border-gray-300 rounded px-3 py-1 text-sm"
+                      className="select-3d border border-gray-300 rounded pl-3 py-1 text-sm pr-8"
                       value={entriesToShow}
                       onChange={(e) => {
                         setEntriesToShow(Number(e.target.value));
@@ -761,7 +783,7 @@ const Inspection = ({
                   <div>
                     <label className="mr-2 text-sm text-gray-600">Evaluation</label>
                     <select
-                      className="border border-gray-300 rounded px-3 py-1 text-sm"
+                      className="select-3d border border-gray-300 rounded px-3 py-1 text-sm pr-9"
                       value={statusFilter}
                       onChange={(e) => setStatusFilter(e.target.value)}
                     >

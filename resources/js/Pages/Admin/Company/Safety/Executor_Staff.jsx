@@ -214,7 +214,7 @@ const ExecutorStaff = ({ title, company, staff, machinery = [], cases = [], atte
                 <div>
                   <label className="mr-2 text-sm text-gray-600">Show</label>
                   <select 
-                    className="border border-gray-300 rounded px-3 py-1 text-sm"
+                    className="select-3d border border-gray-300 rounded pl-3 py-1 text-sm pr-8"
                     value={entriesToShow}
                     onChange={(e) => {
                       setEntriesToShow(Number(e.target.value));

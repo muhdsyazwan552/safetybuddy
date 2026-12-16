@@ -97,7 +97,7 @@ const MonthlyReport = ({ title }) => {
             <div className="flex flex-col md:flex-row gap-4 w-full">
               <div className="flex items-center gap-2">
                 <select
-                  className="border border-gray-300 rounded px-3 py-2 text-sm"
+                  className="select-3d border border-gray-300 rounded px-3 py-2 text-sm pr-9"
                   value={selectedYear}
                   onChange={(e) => setSelectedYear(e.target.value)}
                 >
@@ -108,7 +108,7 @@ const MonthlyReport = ({ title }) => {
                 </select>
                 
                 <select
-                  className="border border-gray-300 rounded px-3 py-2 text-sm"
+                  className="select-3d border border-gray-300 rounded px-3 py-2 text-sm pr-9"
                   value={selectedMonth}
                   onChange={(e) => setSelectedMonth(e.target.value)}
                 >

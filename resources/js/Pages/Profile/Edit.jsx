@@ -44,7 +44,7 @@ function Field({ label, error, icon: Icon, children }) {
                 {children}
             </div>
             {error && (
-                <p className="mt-1.5 ml-1 flex items-center gap-1 text-xs font-medium text-red-500">
+                <p data-field-error className="mt-1.5 ml-1 flex items-center gap-1 text-xs font-medium text-red-500">
                     <AlertCircle className="h-3.5 w-3.5" /> {error}
                 </p>
             )}
@@ -178,12 +178,28 @@ function PaymentForm({ company }) {
     </Card>;
 }
 
+const COMPANY_FIELD_LABELS = {
+    name: 'Company name', registration_no: 'Registration number (SSM)', contact: 'Company phone', email: 'Company email',
+    whatsapp: 'WhatsApp number', address: 'Company address', city: 'City', postcode: 'Postcode', state: 'State',
+};
+
+// same rules as CompanyDetailsController::nameChangeProblem (the server also checks that no other company has the name)
+const COMPANY_NAME_MAX = 150;
+function companyNameProblem(name) {
+    if (!name) return 'Enter the company name.';
+    if (name.length > COMPANY_NAME_MAX) return `The company name is too long: use up to ${COMPANY_NAME_MAX} characters (now ${name.length}).`;
+    const bad = [...new Set(name.match(/[^\p{L}\p{N}\s&.,'()/@+-]/gu) || [])];
+    if (bad.length) return `The company name cannot use ${bad.map((c) => `"${c}"`).join(' ')}. Use letters, numbers, spaces and & . , ' ( ) - / @ + only.`;
+    if ((name.match(/[\p{L}\p{N}]/gu) || []).length < 3 || !/\p{L}/u.test(name)) return 'The company name is too short: it needs at least 3 letters or numbers, with at least one letter.';
+    return null;
+}
+
 function CompanyForm({ company }) {
     const logoForm = useForm({ logo: null });
     const logoInput = useRef(null);
     const logoPreview = useMemo(() => logoForm.data.logo ? URL.createObjectURL(logoForm.data.logo) : null, [logoForm.data.logo]);
     useEffect(() => () => { if (logoPreview) URL.revokeObjectURL(logoPreview); }, [logoPreview]);
-    const { data, setData, put, processing, errors, recentlySuccessful, isDirty, reset } = useForm({
+    const { data, setData, put, processing, errors, clearErrors, recentlySuccessful, isDirty, reset } = useForm({
         name: company.name || '',
         registration_no: company.registration_no || '',
         email: company.email || '',
@@ -194,19 +210,28 @@ function CompanyForm({ company }) {
         postcode: company.postcode || '',
         state: company.state || '',
     });
+    const formRef = useRef(null);
     const namesLeft = Number(company.name_changes_left ?? 0);
     const nameLocked = namesLeft === 0;
     const normalise = (value) => String(value || '').replace(/\s+/g, ' ').trim();
+    const nameChanged = normalise(data.name) !== normalise(company.name);
+    const nameProblem = nameChanged ? companyNameProblem(normalise(data.name)) : null;
     const saveCompany = (event) => {
         event.preventDefault();
-        if (!nameLocked && normalise(data.name) !== normalise(company.name)) {
+        if (nameProblem) return;
+        if (!nameLocked && nameChanged) {
             const after = namesLeft - 1;
             const message = `Change the company name to "${normalise(data.name)}"?\n\n`
                 + (after === 0 ? 'This is your last change: the name will be permanent after this.' : `You will have ${after} more ${after === 1 ? 'change' : 'changes'} left.`);
             if (!window.confirm(message)) return;
         }
-        put('/company-details', { preserveScroll: true });
+        put('/company-details', {
+            preserveScroll: true,
+            // the error can sit far below the field being edited: bring the first one into view
+            onError: () => requestAnimationFrame(() => formRef.current?.querySelector('[data-field-error]')?.scrollIntoView({ behavior: 'smooth', block: 'center' })),
+        });
     };
+    const failedFields = Object.keys(errors).map((key) => COMPANY_FIELD_LABELS[key] || key);
 
     return <Card icon={Building2} title="Company profile" hint="Business information for your account">
         <form onSubmit={(event) => { event.preventDefault(); logoForm.post('/company-details/logo', { forceFormData: true, preserveScroll: true, onSuccess: () => { logoForm.reset('logo'); if (logoInput.current) logoInput.current.value = ''; } }); }} className="mb-6 flex flex-wrap items-center gap-4 rounded-xl border border-gray-200 bg-gray-50 p-4">
@@ -219,15 +244,17 @@ function CompanyForm({ company }) {
             </div>
             <button type="submit" disabled={!logoForm.data.logo || logoForm.processing} className="inline-flex items-center gap-2 rounded-lg bg-ink-900 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-ink-800 disabled:cursor-not-allowed disabled:opacity-40">{logoForm.processing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}{company.logo_url ? 'Replace logo' : 'Upload logo'}</button>
         </form>
-        <form onSubmit={saveCompany} className="space-y-4">
+        <form ref={formRef} onSubmit={saveCompany} className="space-y-4">
             <p className="text-sm text-gray-600">Company code: <span className="font-bold text-ink-900">{company.code || '—'}</span></p>
-            <Field label="Company name" error={errors.name} icon={Building2}>
-                <input className={`${inputClass} pl-12 ${nameLocked ? 'cursor-not-allowed bg-gray-100 text-gray-500' : ''}`} value={data.name} onChange={(event) => setData('name', event.target.value)} readOnly={nameLocked} aria-describedby="company-name-hint" required />
+            <Field label="Company name" error={nameProblem || errors.name} icon={Building2}>
+                <input className={`${inputClass} pl-12 ${nameLocked ? 'cursor-not-allowed bg-gray-100 text-gray-500' : ''} ${nameProblem || errors.name ? 'border-red-300' : ''}`} value={data.name} onChange={(event) => { setData('name', event.target.value); clearErrors('name'); }} readOnly={nameLocked} aria-invalid={Boolean(nameProblem || errors.name)} aria-describedby="company-name-hint" required />
             </Field>
             <p id="company-name-hint" className={`-mt-2 pl-1 text-xs ${nameLocked ? 'font-semibold text-gray-500' : 'text-amber-700'}`}>
                 {nameLocked
-                    ? 'The company name is permanent. WhatsApp us at 016-8865619 if it must be corrected.'
-                    : `You can change the company name ${namesLeft} more ${namesLeft === 1 ? 'time' : 'times'}. After that it is permanent.`}
+                    ? `The company name is permanent: it has already been changed ${company.name_change_limit ?? 2} times. WhatsApp us at 016-8865619 if it must be corrected.`
+                    : nameChanged && !nameProblem
+                        ? `Saving uses 1 of your ${namesLeft} ${namesLeft === 1 ? 'change' : 'changes'} left${namesLeft === 1 ? ': the name will then be permanent' : ''}.`
+                        : `You can change the company name ${namesLeft} more ${namesLeft === 1 ? 'time' : 'times'}. After that it is permanent.`}
             </p>
             <Field label="Registration number (SSM)" error={errors.registration_no} icon={Hash}>
                 <input className={`${inputClass} pl-12`} value={data.registration_no} onChange={(event) => setData('registration_no', event.target.value)} />
@@ -258,11 +285,17 @@ function CompanyForm({ company }) {
                 </Field>
             </div>
             <p className="-mt-2 pl-1 text-xs text-gray-400">A complete address lets us place your company on the Training Provider search by distance.</p>
+            {failedFields.length > 0 && (
+                <p role="alert" className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                    <span>Not saved, so nothing has changed yet. Fix {failedFields.length === 1 ? 'this field' : 'these fields'} first: <strong>{failedFields.join(', ')}</strong>.</span>
+                </p>
+            )}
             <div className="flex items-center justify-between gap-3 pt-1">
                 <Saved show={recentlySuccessful} />
                 <div className="ml-auto flex gap-2">
-                    {isDirty && <button type="button" onClick={() => reset()} className="rounded-2xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-bold text-gray-600">Undo</button>}
-                    <button type="submit" disabled={processing || !isDirty} className="inline-flex items-center gap-2 rounded-2xl bg-brand-500 px-5 py-2.5 text-sm font-extrabold text-ink-900 shadow-md disabled:opacity-40">
+                    {isDirty && <button type="button" onClick={() => { reset(); clearErrors(); }} className="rounded-2xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-bold text-gray-600">Undo</button>}
+                    <button type="submit" disabled={processing || !isDirty || Boolean(nameProblem)} className="inline-flex items-center gap-2 rounded-2xl bg-brand-500 px-5 py-2.5 text-sm font-extrabold text-ink-900 shadow-md disabled:opacity-40">
                         {processing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Save company
                     </button>
                 </div>

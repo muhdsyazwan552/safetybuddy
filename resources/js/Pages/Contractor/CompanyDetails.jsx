@@ -508,7 +508,7 @@ export default function CompanyDetails({
                                     <select
                                         value={roleFilter}
                                         onChange={(e) => setRoleFilter(e.target.value)}
-                                        className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-gray-700"
+                                        className="select-3d w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-gray-700 pr-9"
                                     >
                                         <option value="all">All roles</option>
                                         <option value="__none">No role set</option>

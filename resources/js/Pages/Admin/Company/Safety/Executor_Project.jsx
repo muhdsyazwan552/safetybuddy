@@ -162,7 +162,7 @@ const ExecutorManagement = ({ title }) => {
               <div>
                 <label className="mr-2 text-sm text-gray-600">Show</label>
                 <select
-                  className="border border-gray-300 rounded px-3 py-1 text-sm"
+                  className="select-3d border border-gray-300 rounded pl-3 py-1 text-sm pr-8"
                   value={entriesToShow}
                   onChange={(e) => {
                     setEntriesToShow(Number(e.target.value));
@@ -212,12 +212,15 @@ const ExecutorManagement = ({ title }) => {
                         {startIndex + index + 1}
                       </td>
                       <td className="px-6 py-4">
-                        <div className="flex items-center gap-2">
-                          <div className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-blue-100 text-blue-800 text-xs font-medium">
+                        <div className="flex items-center gap-3">
+                          <div className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-100 text-xs font-medium text-blue-800">
                             {getCompanyInitials(company.name)}
                           </div>
-                          <div className="font-medium text-gray-900">{company.name}</div>
-                          {company.code && <div className="text-xs font-semibold text-gray-500">{company.code}</div>}
+                          {/* code series sits under the name */}
+                          <div className="min-w-0">
+                            <div className="font-medium text-gray-900">{company.name}</div>
+                            {company.code && <div className="mt-0.5 font-mono text-xs font-semibold tracking-wide text-gray-500">{company.code}</div>}
+                          </div>
                         </div>
                       </td>
                       <td className="px-6 py-4">

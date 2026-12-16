@@ -390,7 +390,7 @@ export default function Safety_Induction({ topics = [], defaultCount = 14 }) {
 
                 {/* ------------------------------ preview tab ------------------------------ */}
                 {tab === 'preview' && (
-                    <div className="mx-auto max-w-3xl space-y-4">
+                    <div className="space-y-4">
                         <div className="flex items-start gap-3 rounded-2xl border border-sky-100 bg-sky-50 p-4 text-sm text-sky-900">
                             <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-sky-500" />
                             <p>This is how contractors read the induction before declaring. Hidden topics are not shown ({stats.total - stats.shown} hidden).</p>
@@ -398,15 +398,20 @@ export default function Safety_Induction({ topics = [], defaultCount = 14 }) {
 
                         {visible.length === 0 && <p className="rounded-2xl bg-white p-8 text-center text-gray-400">No topics are shown to contractors.</p>}
 
-                        {visible.map((t, i) => (
-                            <article key={t.id} className="rounded-3xl border border-gray-100 bg-white p-6 shadow-sm">
-                                <h2 className="mb-4 flex items-center gap-3 text-xl font-extrabold tracking-tight text-gray-900">
-                                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-500 text-base text-ink-900">{i + 1}</span>
-                                    {t.title}
-                                </h2>
-                                <Blocks items={t.items} />
-                            </article>
-                        ))}
+                        {/* fills the page: 1 column on phones, 2 on laptops, 3 on very wide screens; cards in a row share a height */}
+                        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 2xl:grid-cols-3">
+                            {visible.map((t, i) => (
+                                <article key={t.id} className="flex min-w-0 flex-col rounded-3xl border border-gray-100 bg-white p-5 shadow-sm sm:p-6">
+                                    <h2 className="mb-4 flex items-center gap-3 text-lg font-extrabold tracking-tight text-gray-900 sm:text-xl">
+                                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-500 text-base text-ink-900">{i + 1}</span>
+                                        <span className="min-w-0 break-words">{t.title}</span>
+                                    </h2>
+                                    <div className="min-w-0 break-words">
+                                        <Blocks items={t.items} />
+                                    </div>
+                                </article>
+                            ))}
+                        </div>
                     </div>
                 )}
             </div>

@@ -76,7 +76,7 @@ export default function Visits({ visits = [], me = null, user }) {
                             </button>
                         )}
                     </label>
-                    <select value={project} onChange={(e) => change(setProject)(e.target.value)} className="w-full rounded-2xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm text-gray-700">
+                    <select value={project} onChange={(e) => change(setProject)(e.target.value)} className="select-3d w-full rounded-2xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm text-gray-700 pr-9">
                         <option value="all">All projects</option>
                         {projects.map((p) => <option key={p} value={p}>{p}</option>)}
                     </select>

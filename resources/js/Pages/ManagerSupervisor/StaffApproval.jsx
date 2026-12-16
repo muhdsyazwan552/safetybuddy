@@ -93,7 +93,7 @@ export default function StaffApproval({ staff = [], myRole = 'supervisor' }) {
                         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
                         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, series number, role, company..." className="w-full rounded-2xl border border-gray-200 bg-white py-2.5 pl-9 pr-3 text-sm" />
                     </div>
-                    <select value={company} onChange={(e) => setCompany(e.target.value)} className="w-full rounded-2xl border border-gray-200 bg-white px-3 py-2.5 text-sm font-semibold text-gray-700 sm:w-64">
+                    <select value={company} onChange={(e) => setCompany(e.target.value)} className="select-3d w-full rounded-2xl border border-gray-200 bg-white px-3 py-2.5 text-sm font-semibold text-gray-700 sm:w-64 pr-9">
                         <option value="">All subcontractors</option>
                         {companies.map((c) => <option key={c} value={c}>{c}</option>)}
                     </select>

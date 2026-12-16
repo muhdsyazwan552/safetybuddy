@@ -41,7 +41,7 @@ export default function Incidents({ incidents = [], projects = [], user }) {
                     <select
                         value={projectId}
                         onChange={(e) => change(setProjectId)(e.target.value)}
-                        className="min-w-0 flex-1 rounded-2xl border border-gray-200 bg-white px-4 py-3 text-sm font-semibold"
+                        className="select-3d min-w-0 flex-1 rounded-2xl border border-gray-200 bg-white px-4 py-3 text-sm font-semibold pr-9"
                     >
                         <option value="all">All my projects ({incidents.length})</option>
                         {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}

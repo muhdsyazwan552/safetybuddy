@@ -10,6 +10,9 @@ use Illuminate\Support\Facades\Auth;
 
 class CompanyDetailsController extends Controller
 {
+    /** Longest company name accepted when it is changed. */
+    private const NAME_MAX = 150;
+
     /**
      * Company profile page for the logged-in company account.
      */
@@ -25,6 +28,17 @@ class CompanyDetailsController extends Controller
     {
         $company = Company::findOrFail(Auth::user()->company_id);
 
+        // a phone saved before numbers were checked stays as it is until the admin edits it,
+        // so an old value they did not touch cannot stop the rest of the form (the name too) from saving
+        $digits = fn ($value) => preg_replace('/\D/', '', (string) $value);
+        foreach (['contact', 'whatsapp'] as $field) {
+            $stored = $company->{$field};
+            if ($request->has($field) && filled($stored) && \App\Support\Phone::normalize($stored) === null
+                && $digits($request->input($field)) === $digits($stored)) {
+                $request->replace($request->except($field));
+            }
+        }
+
         \App\Support\Phone::normalizeRequest($request, 'contact', 'whatsapp');
 
         $validated = $request->validate([
@@ -37,7 +51,7 @@ class CompanyDetailsController extends Controller
             'city' => ['nullable', 'string', 'max:100'],
             'postcode' => ['nullable', 'string', 'max:10'],
             'state' => ['nullable', 'string', 'in:'.implode(',', \App\Http\Controllers\PublicTrainingProviderController::STATES)],
-        ]);
+        ], ['name.required' => 'Enter the company name.']);
 
         // only a real change of the name counts (extra spaces do not)
         $normalise = fn (?string $name) => trim(preg_replace('/\s+/', ' ', (string) $name));
@@ -49,10 +63,9 @@ class CompanyDetailsController extends Controller
 
             // the name may be changed only NAME_CHANGE_LIMIT times; after that it stays as it is
             if ($company->isDirty('name')) {
-                if ($company->nameChangesLeft() === 0) {
-                    throw \Illuminate\Validation\ValidationException::withMessages([
-                        'name' => 'The company name has already been changed '.Company::NAME_CHANGE_LIMIT.' times and is now permanent. WhatsApp us at '.\App\Support\SystemMail::SUPPORT_WHATSAPP.' if it must be corrected.',
-                    ]);
+                $reason = $this->nameChangeProblem($company, $validated['name']);
+                if ($reason !== null) {
+                    throw \Illuminate\Validation\ValidationException::withMessages(['name' => $reason]);
                 }
                 $company->name_changes = (int) $company->name_changes + 1;
             }
@@ -71,6 +84,34 @@ class CompanyDetailsController extends Controller
         }
 
         return redirect('/profile#company')->with('success', 'Company details updated');
+    }
+
+    /**
+     * Why the company may not take this new name, in words the admin can act on; null when it may.
+     * Checked only when the name really changes, so older names that break a rule can still be kept.
+     */
+    private function nameChangeProblem(Company $company, string $name): ?string
+    {
+        if ($company->nameChangesLeft() === 0) {
+            return 'The company name has already been changed '.Company::NAME_CHANGE_LIMIT.' times, so it is now permanent. WhatsApp us at '.\App\Support\SystemMail::SUPPORT_WHATSAPP.' if it must be corrected.';
+        }
+        if (mb_strlen($name) > self::NAME_MAX) {
+            return 'The company name is too long: use up to '.self::NAME_MAX.' characters.';
+        }
+        if (preg_match('/[^\p{L}\p{N}\s&.,\'()\/@+\-]/u', $name)) {
+            return 'The company name may use letters, numbers, spaces and & . , \' ( ) - / @ + only.';
+        }
+        if (preg_match_all('/[\p{L}\p{N}]/u', $name) < 3 || ! preg_match('/\p{L}/u', $name)) {
+            return 'The company name is too short: it needs at least 3 letters or numbers, with at least one letter.';
+        }
+        $taken = Company::whereKeyNot($company->id)
+            ->whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower($name)])
+            ->exists();
+        if ($taken) {
+            return 'Another company on Safety Buddy already uses this name. Use your full registered name (as in SSM), for example with "Sdn Bhd".';
+        }
+
+        return null;
     }
 
     /** Training Provider's bank details for its payment guide email. */

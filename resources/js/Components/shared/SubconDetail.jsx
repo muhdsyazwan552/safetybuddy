@@ -93,7 +93,7 @@ export const AttendanceTab = ({ attendance }) => {
           <span className="font-semibold text-gray-800">{totals.workers}</span> worker-days &middot;{' '}
           <span className="font-semibold text-gray-800">{Math.round(totals.manhours * 100) / 100}</span> manhours
         </div>
-        <select value={month} onChange={e => setMonth(e.target.value)} className="rounded border border-gray-300 px-3 py-1 pr-8 text-sm">
+        <select value={month} onChange={e => setMonth(e.target.value)} className="select-3d rounded border border-gray-300 px-3 py-1 pr-8 text-sm">
           <option value="">All months</option>
           {months.map(m => <option key={m} value={m}>{dayjs(m + '-01').format('MMMM YYYY')}</option>)}
         </select>

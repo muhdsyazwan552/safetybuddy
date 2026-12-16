@@ -434,7 +434,7 @@ export default function TrainingProviders({
                                 onChange={(event) =>
                                     setState(event.target.value)
                                 }
-                                className="mt-2 w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-normal transition focus:border-brand-500 focus:ring-4 focus:ring-brand-400/25"
+                                className="select-3d mt-2 w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-normal transition focus:border-brand-500 focus:ring-4 focus:ring-brand-400/25 pr-9"
                             >
                                 <option value="">All states</option>
                                 {states.map((item) => (

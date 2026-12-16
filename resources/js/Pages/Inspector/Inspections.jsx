@@ -155,19 +155,19 @@ export default function Inspections({ inspections, projects = [], subconCompanie
             >
                 <div className="space-y-4 py-1">
                     <Field label="Evaluation">
-                        <select className={inputClass} value={values.evaluation || ''} onChange={(e) => setValues({ ...values, evaluation: e.target.value })}>
+                        <select className={`select-3d ${inputClass} pr-9`} value={values.evaluation || ''} onChange={(e) => setValues({ ...values, evaluation: e.target.value })}>
                             <option value="">NC and CC</option>
                             {(evaluations.length ? evaluations : FINDING_ORDER).map((ev) => <option key={ev} value={ev}>{EVAL[ev]?.label || ev}</option>)}
                         </select>
                     </Field>
                     <Field label="Project site">
-                        <select className={inputClass} value={values.project_id || ''} onChange={(e) => setValues({ ...values, project_id: e.target.value })}>
+                        <select className={`select-3d ${inputClass} pr-9`} value={values.project_id || ''} onChange={(e) => setValues({ ...values, project_id: e.target.value })}>
                             <option value="">All projects</option>
                             {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                         </select>
                     </Field>
                     <Field label="Subcon company">
-                        <select className={inputClass} value={values.subcon_company_id || ''} onChange={(e) => setValues({ ...values, subcon_company_id: e.target.value })}>
+                        <select className={`select-3d ${inputClass} pr-9`} value={values.subcon_company_id || ''} onChange={(e) => setValues({ ...values, subcon_company_id: e.target.value })}>
                             <option value="">All companies</option>
                             {subconCompanies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                         </select>
