@@ -92,7 +92,7 @@ class HandleInertiaRequests extends Middleware
             return null;
         }
 
-        return ['days_left' => \App\Support\FreeTrial::daysLeft($trial), 'end_date' => $trial->end_date->format('Y-m-d')];
+        return ['time_left' => \App\Support\FreeTrial::timeLeft($trial), 'ends' => \App\Support\FreeTrial::endsLabel($trial)];
     }
 
     private function reviewBadges($user): ?array

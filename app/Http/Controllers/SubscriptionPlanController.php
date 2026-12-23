@@ -46,7 +46,7 @@ class SubscriptionPlanController extends Controller
 
         $trial = \App\Support\FreeTrial::start($company);
 
-        return redirect('/dashboard')->with('success', 'Your free trial is now active. You can use Safety Buddy until '.$trial->end_date->format('j M Y').'.');
+        return redirect('/dashboard')->with('success', 'Your free trial is now active. You can use Safety Buddy until '.\App\Support\FreeTrial::endsLabel($trial).'.');
     }
 
     public static function hasActiveSafety(int $companyId): bool
@@ -56,7 +56,8 @@ class SubscriptionPlanController extends Controller
             ->whereDate('start_date', '<=', today())
             ->whereDate('end_date', '>=', today())
             ->whereHas('module', fn ($query) => $query->where('code', 'SB360-WSIS'))
-            ->exists();
+            ->get()
+            ->contains(fn (SubscriptionsCompany $subscription) => ! $subscription->trialOver());
     }
 
     /** A company counts as a Training Provider while it holds an active Training Provider package; the reference code is issued when its payment is confirmed. */
@@ -173,7 +174,6 @@ class SubscriptionPlanController extends Controller
         $hasPurchased = self::hasPurchased((int) $companyId);
         $trial = $hasPurchased ? null : \App\Support\FreeTrial::of((int) $companyId);
         $running = $trial && \App\Support\FreeTrial::running((int) $companyId);
-        $trialEndsOn = \App\Support\FreeTrial::lastDay();
 
         return Inertia::render('Subscription/Plans', [
             'plans' => SubscriptionPlan::where('is_active', true)->orderBy('sort_order')->get(),
@@ -184,15 +184,11 @@ class SubscriptionPlanController extends Controller
             'canPurchase' => $canPurchase,
             'trial' => $trial ? [
                 'running' => $running,
-                'end_date' => $trial->end_date->format('Y-m-d'),
-                'days_left' => $running ? \App\Support\FreeTrial::daysLeft($trial) : 0,
+                'ends' => \App\Support\FreeTrial::endsLabel($trial),
+                'time_left' => $running ? \App\Support\FreeTrial::timeLeft($trial) : null,
             ] : null,
             'canTrial' => $canPurchase && \App\Support\FreeTrial::eligible($request->user()->company),
             'trialDays' => \App\Support\FreeTrial::DAYS,
-            'trialDates' => [
-                'start' => $trialEndsOn->copy()->subDays(\App\Support\FreeTrial::DAYS - 1)->toDateString(),
-                'end' => $trialEndsOn->toDateString(),
-            ],
             'currentPackage' => $details['currentPackage'],
             'subscriptionHistory' => $details['history'],
             'inspectorSeats' => self::hasActivePaidSafety((int) $companyId) ? [
@@ -237,7 +233,8 @@ class SubscriptionPlanController extends Controller
             $payment = $payments->get($subscription->id);
             $active = $subscription->status === 'active'
                 && $subscription->end_date
-                && $subscription->end_date->toDateString() >= today()->toDateString();
+                && $subscription->end_date->toDateString() >= today()->toDateString()
+                && ! $subscription->trialOver();
 
             return [
                 'id' => $subscription->id,
@@ -254,7 +251,9 @@ class SubscriptionPlanController extends Controller
                 'status' => $active ? 'active' : ($subscription->status === 'active' ? 'expired' : $subscription->status),
                 'type' => $subscription->type,
                 // the end date is the last valid day, so today counts: the last day shows 1 day left, not 0
-                'days_remaining' => $active ? (int) today()->diffInDays($subscription->end_date, false) + 1 : null,
+                'days_remaining' => $active
+                    ? ($subscription->trial_ends_at ? (int) ceil(now()->diffInHours($subscription->trial_ends_at) / 24) : (int) today()->diffInDays($subscription->end_date, false) + 1)
+                    : null,
             ];
         })->values();
 

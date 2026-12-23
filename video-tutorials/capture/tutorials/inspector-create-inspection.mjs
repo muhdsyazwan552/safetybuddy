@@ -66,7 +66,7 @@ await t.shot('Check, then tap Submit', submit, { sub: 'Use "Add another" first i
 if (SUBMIT) {
     await submit.click();
     await page.waitForURL((u) => !u.pathname.endsWith('/visits/create'), { timeout: 30000 });
-    // after submitting the app opens NC / CC; the new visit is under Insp
+    // after submitting the app opens the Insp list, where the new visit is
     await page.goto(t.url('/inspector/visits'));
     await t.settle(800);
     const card = page.locator('main button').filter({ hasText: /Inspector/ }).filter({ hasText: /pending verification/i }).first();

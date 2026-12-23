@@ -415,14 +415,13 @@ function PlanCard({ plan, pending, hasActiveSafety, canPurchase, referenceCode =
   </article>;
 }
 
-function TrialOption({ days, dates }) {
+function TrialOption({ days }) {
   const form = useForm({});
   const duration = `${days} ${days === 1 ? 'day' : 'days'}`;
   const submit = async event => {
     event.preventDefault();
-    const period = dates ? `\n${date(dates.start)} – ${date(dates.end)}` : '';
     const ok = await showAlert.confirm(
-      `${duration}, including today.${period}`,
+      `You have ${duration}, starting now.`,
       'Start your free trial?',
       { confirmText: 'Start trial', cancelText: 'Cancel' },
     );
@@ -445,8 +444,8 @@ function TrialStatus({ trial, dashboard }) {
     <div className="flex items-start gap-3">
       <Clock3 className="mt-0.5 h-5 w-5 shrink-0" />
       <div>
-        <p className="font-black text-ink-950">{trial.running ? `Free trial: ${trial.days_left} ${trial.days_left === 1 ? 'day' : 'days'} left` : 'Your free trial has ended'}</p>
-        <p className="mt-1 text-sm text-ink-700">{trial.running ? `It runs until ${date(trial.end_date)}. You can buy a package at any time and keep everything you entered.` : 'Everything you entered is kept. Buy a package to continue where you stopped.'}</p>
+        <p className="font-black text-ink-950">{trial.running ? `Free trial: ${trial.time_left} left` : 'Your free trial has ended'}</p>
+        <p className="mt-1 text-sm text-ink-700">{trial.running ? `It runs until ${trial.ends}. You can buy a package at any time and keep everything you entered.` : 'Everything you entered is kept. Buy a package to continue where you stopped.'}</p>
       </div>
     </div>
     {trial.running && <Link href={dashboard} className="inline-flex items-center gap-2 rounded-full bg-ink-900 px-5 py-2.5 text-sm font-bold text-white">Go to dashboard <ArrowRight className="h-4 w-4" /></Link>}
@@ -566,7 +565,7 @@ Order number: ${order.order_no || order.id}`;
   </section>;
 }
 
-export default function Plans({ plans = [], hasPurchased = false, hasActiveSafety = false, canPurchase = true, currentPackage = null, subscriptionHistory = [], latestRequest = null, inspectorSeats = null, trainingApplication = null, linkedProvider = null, trial = null, canTrial = false, trialDays, trialDates }) {
+export default function Plans({ plans = [], hasPurchased = false, hasActiveSafety = false, canPurchase = true, currentPackage = null, subscriptionHistory = [], latestRequest = null, inspectorSeats = null, trainingApplication = null, linkedProvider = null, trial = null, canTrial = false, trialDays }) {
   const { flash = {}, auth } = usePage().props;
   const pending = latestRequest?.status === 'pending';
   const trialEnded = Boolean(trial && !trial.running);
@@ -615,7 +614,7 @@ export default function Plans({ plans = [], hasPurchased = false, hasActiveSafet
       {!pending && !tpOrder && <section id="available-plans" className={hasPurchased ? 'mt-14 scroll-mt-8' : 'scroll-mt-8'}><div className="mb-7"><p className="text-xs font-black uppercase tracking-[.2em] text-brand-800">{underProvider ? 'Training Provider' : 'Find your fit'}</p><h2 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">{tab === null ? 'How do you want to start?' : underProvider ? 'Activate your package' : hasPurchased ? 'Available packages' : 'Choose a package'}</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-ink-500">{underProvider ? 'Your Training Provider gives you the activation code.' : tab === null ? 'Choose one option below. You only see the steps for the option you pick.' : 'Compare what’s included, then request the package that fits your team.'}</p>{hasActiveSafety && <p className="mt-2 text-sm text-ink-500">Your current package is active. Contact Us if you would like to change it before expiry.</p>}</div>
         {tab === null
           ? <div className={`grid gap-4 ${canTrial ? 'lg:grid-cols-3' : 'lg:grid-cols-2'}`}>
-            {canTrial && <TrialOption days={trialDays} dates={trialDates} />}
+            {canTrial && <TrialOption days={trialDays} />}
             {/* joining a Training Provider starts from "Register Now" on their public profile, so it is not a choice here */}
             {TABS.filter(item => item.id !== 'under').map(item => <button key={item.id} type="button" onClick={() => setTab(item.id)} className="group flex flex-col rounded-2xl border border-ink-100 bg-white p-6 text-left shadow-sm transition hover:-translate-y-1 hover:border-brand-400 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500">
               <span className="text-lg font-black text-ink-950">{item.label}</span>

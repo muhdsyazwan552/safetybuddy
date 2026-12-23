@@ -194,7 +194,7 @@ class SystemAdminController extends Controller
             'plan' => $subscription->is_trial ? $subscription->plan?->name.' (free trial)' : $subscription->plan?->name,
             'price' => $subscription->is_trial ? 0 : ($subscription->plan?->price_yearly ?? $subscription->module?->price),
             'status' => $subscription->status,
-            'display_status' => in_array($subscription->status, ['active', 'trial'], true) && $subscription->end_date?->lt(today())
+            'display_status' => in_array($subscription->status, ['active', 'trial'], true) && ($subscription->end_date?->lt(today()) || $subscription->trialOver())
                 ? 'expired'
                 : (in_array($subscription->status, ['active', 'trial'], true) && $subscription->start_date?->gt(today()) ? 'upcoming' : $subscription->status),
             'type' => $subscription->type,
@@ -653,6 +653,9 @@ class SystemAdminController extends Controller
             $validated['subscription_plan_id'] = $validated['subscription_plan_id'] ?? null;
         } else {
             unset($validated['subscription_plan_id']);
+        }
+        if ($subscription->trial_ends_at && $validated['end_date'] !== $subscription->end_date->format('Y-m-d')) {
+            $validated['trial_ends_at'] = \App\Support\FreeTrial::endOfDay($validated['end_date']);
         }
         $subscription->update($validated);
 

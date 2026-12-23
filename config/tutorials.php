@@ -16,7 +16,8 @@ return [
         // general-status-words is drawn, not recorded (video-tutorials/remotion/src/StatusWords.tsx).
         ['slug' => 'general-what-is', 'folder' => 'general', 'tab' => 'general', 'title' => 'What is Safety Buddy?', 'summary' => 'A quick look around the home page: modules, roles, pricing and help.', 'seconds' => 22, 'web' => true],
         ['slug' => 'general-register', 'folder' => 'general', 'tab' => 'general', 'title' => 'Register your company', 'summary' => 'Create your Company Admin account, then verify your e-mail.', 'seconds' => 27, 'web' => true],
-        ['slug' => 'general-plans', 'folder' => 'general', 'tab' => 'general', 'title' => 'Plans and free trial', 'summary' => 'The packages, and the 3-day free trial.', 'seconds' => 24, 'web' => true],
+        // hidden (draft): the recording still says the free trial is 3 days. Record it again, then remove 'draft'.
+        ['slug' => 'general-plans', 'folder' => 'general', 'tab' => 'general', 'title' => 'Plans and free trial', 'summary' => 'The packages, and the 1-day free trial.', 'seconds' => 24, 'web' => true, 'draft' => true],
         ['slug' => 'general-check-provider', 'folder' => 'general', 'tab' => 'general', 'title' => 'Is this Training Provider real?', 'summary' => 'Check the Verified provider list, and that the phone, WhatsApp or e-mail is really theirs, before you pay.', 'seconds' => 29, 'web' => true],
         ['slug' => 'general-pay-whatsapp', 'folder' => 'general', 'tab' => 'general', 'title' => 'Register, buy a package and pay by WhatsApp', 'summary' => 'New company: register, verify your e-mail, choose a package, place the order, pay by WhatsApp and send the receipt.', 'seconds' => 46, 'web' => true],
         ['slug' => 'general-status-words', 'folder' => 'general', 'tab' => 'general', 'title' => 'Status words explained', 'summary' => 'Pending verification, Verified, Approved, Returned, Active, and the SPGPNC rank.', 'seconds' => 32, 'web' => true],

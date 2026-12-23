@@ -8,6 +8,7 @@ use App\Models\Inspection;
 use App\Models\Project;
 use App\Models\SubscriptionsCompany;
 use App\Models\User;
+use App\Support\FreeTrial;
 use App\Support\ReviewQueue;
 use App\Support\SystemMail;
 use Carbon\Carbon;
@@ -88,14 +89,19 @@ class SendDailyEmails extends Command
         }
     }
 
-    /** Sent on the last day of the free trial. */
+    /** A 24-hour trial sees one morning run, so everything that ends before the next one is told now. */
     private function endingTrials(): void
     {
         $trials = $this->safetyPackages()->where('is_trial', true)->where('status', 'active')
-            ->whereDate('end_date', today()->toDateString())->get();
+            ->whereDate('end_date', '>=', today())->whereDate('end_date', '<=', today()->addDay())->get()
+            ->filter(fn (SubscriptionsCompany $trial) => $trial->trial_ends_at
+                ? $trial->trial_ends_at->isFuture() && $trial->trial_ends_at->lte(now()->addDay())
+                : $trial->end_date->isToday());
 
         foreach ($trials as $trial) {
             $companyId = (int) $trial->company_id;
+            $ends = FreeTrial::endsLabel($trial);
+            $endsToday = FreeTrial::endsToday($trial);
             $usage = array_filter([
                 'Projects created' => Project::where('company_id', $companyId)->count(),
                 'Inspections recorded' => Inspection::where('company_id', $companyId)->count(),
@@ -103,11 +109,11 @@ class SendDailyEmails extends Command
             ]);
 
             foreach (SystemMail::companyAdmins($companyId) as $admin) {
-                $this->mail("trial:{$trial->id}:{$admin->id}", $admin->email, 'Your free trial ends today', 'trial-ending', [
+                $this->mail("trial:{$trial->id}:{$admin->id}", $admin->email, 'Your free trial ends '.($endsToday ? 'today' : 'on '.$ends), 'trial-ending', [
                     'name' => $admin->name,
                     'companyName' => $trial->company?->name ?? '',
-                    'endDate' => Carbon::parse($trial->end_date)->format('d M Y'),
-                    'endsToday' => true,
+                    'endDate' => $ends,
+                    'endsToday' => $endsToday,
                     'plansUrl' => SystemMail::url('/plans'),
                     'usage' => array_map('strval', $usage),
                 ]);

@@ -30,7 +30,8 @@ class CompanySeatLimits
             ->whereHas('module', fn ($query) => $query->where('code', 'SB360-WSIS'))
             ->orderByDesc('start_date')
             ->orderByDesc('id')
-            ->first();
+            ->get()
+            ->first(fn (SubscriptionsCompany $subscription) => ! $subscription->trialOver());
 
         $plan = $subscription?->plan;
         if ($subscription && ! $plan) {

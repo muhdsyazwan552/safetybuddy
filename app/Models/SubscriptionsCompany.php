@@ -23,13 +23,21 @@ class SubscriptionsCompany extends Model
         'code',
         'is_trial',
         'trial_phone',
+        'trial_ends_at',
     ];
 
     protected $casts = [
         'start_date' => 'date',
         'end_date' => 'date',
         'is_trial' => 'boolean',
+        'trial_ends_at' => 'datetime',
     ];
+
+    /** A free trial closes at an exact time, which can be before its end date is over. */
+    public function trialOver(): bool
+    {
+        return $this->is_trial && $this->trial_ends_at !== null && $this->trial_ends_at->lte(now());
+    }
 
     public function company()
     {

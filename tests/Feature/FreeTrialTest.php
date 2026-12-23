@@ -70,6 +70,7 @@ class FreeTrialTest extends TestCase
         });
         (require database_path('migrations/2026_12_09_000001_add_free_trial_to_subscriptions_company.php'))->up();
         (require database_path('migrations/2026_12_09_000002_use_phone_for_free_trial.php'))->up();
+        (require database_path('migrations/2026_12_23_000001_add_trial_ends_at_to_subscriptions_company.php'))->up();
         foreach (['subscription_plan_requests', 'training_provider_applications'] as $name) {
             Schema::create($name, function (Blueprint $table) {
                 $table->id();
@@ -93,7 +94,7 @@ class FreeTrialTest extends TestCase
         return User::create(['name' => 'Admin', 'email' => "a{$company->id}@example.com", 'password' => 'secret', 'company_id' => $company->id, 'role_id' => 2]);
     }
 
-    public function test_a_new_company_gets_three_days_once(): void
+    public function test_a_new_company_gets_24_hours_once(): void
     {
         $user = $this->admin(['name' => 'New', 'code' => 'NW-1']);
         $this->actingAs($user);
@@ -104,9 +105,10 @@ class FreeTrialTest extends TestCase
 
         $trial = SubscriptionsCompany::sole();
         $this->assertTrue($trial->is_trial);
-        // 9, 10 and 11 December in Malaysia
-        $this->assertSame('2026-12-11', $trial->end_date->toDateString());
-        $this->assertSame(3, FreeTrial::daysLeft($trial));
+        $this->assertSame('2026-12-09 19:00:00', $trial->trial_ends_at->toDateTimeString());
+        $this->assertSame('2026-12-10', $trial->end_date->toDateString());
+        $this->assertSame('10 Dec 2026, 3:00 AM', FreeTrial::endsLabel($trial));
+        $this->assertSame('1 day', FreeTrial::timeLeft($trial));
         // access opens, but nothing counts as bought
         $this->assertTrue(SubscriptionPlanController::hasActiveSafety($user->company_id));
         $this->assertFalse(SubscriptionPlanController::hasActivePaidSafety($user->company_id));
@@ -114,11 +116,34 @@ class FreeTrialTest extends TestCase
 
         $this->postJson('/plans/trial', [])->assertJsonValidationErrors('trial');
 
-        // after the third day the access closes and there is no second trial
-        $this->travelTo('2026-12-12 09:00:00');
+        $this->travelTo('2026-12-09 18:59:00');
+        $this->assertTrue(SubscriptionPlanController::hasActiveSafety($user->company_id));
+        $this->assertNotNull(FreeTrial::running($user->company_id));
+        $this->assertSame('less than 1 hour', FreeTrial::timeLeft($trial));
+
+        // 24 hours later the access closes, though the end date is not over, and there is no second trial
+        $this->travelTo('2026-12-09 19:00:00');
+        $this->assertNull(FreeTrial::running($user->company_id));
         $this->assertFalse(SubscriptionPlanController::hasActiveSafety($user->company_id));
         $this->postJson('/plans/trial', [])->assertJsonValidationErrors('trial');
         $this->assertSame(1, SubscriptionsCompany::count());
+
+        $this->artisan('subscriptions:check-expiry')->assertSuccessful();
+        $this->assertSame('expired', $trial->fresh()->status);
+    }
+
+    public function test_a_trial_counted_in_days_keeps_its_end_date(): void
+    {
+        $user = $this->admin(['name' => 'Old', 'code' => 'OL-1']);
+        $this->travelTo('2026-12-10 09:00:00');
+        SubscriptionsCompany::create(['company_id' => $user->company_id, 'module_id' => 1, 'status' => 'active', 'is_trial' => true,
+            'start_date' => '2026-12-09', 'end_date' => '2026-12-11']);
+
+        $this->assertSame('2 days', FreeTrial::timeLeft(FreeTrial::running($user->company_id)));
+        $this->travelTo('2026-12-11 23:00:00');
+        $this->assertTrue(SubscriptionPlanController::hasActiveSafety($user->company_id));
+        $this->travelTo('2026-12-12 00:00:00');
+        $this->assertFalse(SubscriptionPlanController::hasActiveSafety($user->company_id));
     }
 
     public function test_the_same_phone_number_cannot_take_another_trial(): void

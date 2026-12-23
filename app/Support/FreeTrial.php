@@ -16,29 +16,18 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Three days of the Starter package, once per company and per phone number, without payment.
+ * One day of the Starter package, once per company and per phone number, without payment.
  * It gives access like any package, but it is not a purchase: a company can buy one while the trial runs.
  */
 class FreeTrial
 {
-    /** The day it starts counts as day 1. */
-    public const DAYS = 3;
+    /** Full days of 24 hours, counted from the moment it starts. */
+    public const DAYS = 1;
 
     public const PLAN_CODE = 'STARTER';
 
-    /** Days are counted as the customer sees them; the application clock is UTC, 8 hours behind. */
+    /** Times are shown as the customer sees them; the application clock is UTC, 8 hours behind. */
     private const TIMEZONE = 'Asia/Kuala_Lumpur';
-
-    private static function today(): Carbon
-    {
-        return Carbon::parse(now(self::TIMEZONE)->toDateString());
-    }
-
-    /** The last day of a trial started now. */
-    public static function lastDay(): Carbon
-    {
-        return self::today()->addDays(self::DAYS - 1);
-    }
 
     /** The company's trial, running or over. */
     public static function of(int $companyId): ?SubscriptionsCompany
@@ -50,14 +39,49 @@ class FreeTrial
     {
         return SubscriptionsCompany::where('company_id', $companyId)->where('is_trial', true)->where('status', 'active')
             ->whereDate('start_date', '<=', today())->whereDate('end_date', '>=', today())
-            ->latest('id')->first();
+            ->latest('id')->get()->first(fn (SubscriptionsCompany $trial) => ! $trial->trialOver());
     }
 
-    /** Days left including today: the last day shows 1. */
-    public static function daysLeft(SubscriptionsCompany $trial): int
+    /** "5 hours", or "2 days" for a trial counted in whole days. */
+    public static function timeLeft(SubscriptionsCompany $trial): string
     {
-        // access closes on the application clock, so the morning after the last day still counts as the last day
-        return max(1, (int) self::today()->diffInDays($trial->end_date, false) + 1);
+        if ($trial->trial_ends_at) {
+            $hours = (int) floor(now()->diffInMinutes($trial->trial_ends_at) / 60);
+
+            if ($hours >= 24) {
+                $days = intdiv($hours, 24);
+
+                return $days.' '.($days === 1 ? 'day' : 'days');
+            }
+
+            return $hours < 1 ? 'less than 1 hour' : $hours.' '.($hours === 1 ? 'hour' : 'hours');
+        }
+        // the last day shows 1; access closes on the application clock, so the morning after still counts as the last day
+        $today = Carbon::parse(now(self::TIMEZONE)->toDateString());
+        $days = max(1, (int) $today->diffInDays($trial->end_date, false) + 1);
+
+        return $days.' '.($days === 1 ? 'day' : 'days');
+    }
+
+    /** When it ends, in Malaysia time: "24 Dec 2026, 10:05 AM". */
+    public static function endsLabel(SubscriptionsCompany $trial): string
+    {
+        return $trial->trial_ends_at
+            ? $trial->trial_ends_at->copy()->setTimezone(self::TIMEZONE)->format('j M Y, g:i A')
+            : $trial->end_date->format('j M Y');
+    }
+
+    public static function endsToday(SubscriptionsCompany $trial): bool
+    {
+        $lastDay = $trial->trial_ends_at?->copy()->setTimezone(self::TIMEZONE) ?? $trial->end_date;
+
+        return $lastDay->toDateString() === now(self::TIMEZONE)->toDateString();
+    }
+
+    /** A trial moved to another date runs to the end of that day in Malaysia. */
+    public static function endOfDay(string $date): Carbon
+    {
+        return Carbon::parse($date, self::TIMEZONE)->endOfDay()->utc();
     }
 
     /** Only a company that never had a package. Training Providers and their companies use other ways in. */
@@ -88,11 +112,15 @@ class FreeTrial
                 throw ValidationException::withMessages(['trial' => 'This phone number has already used the free trial. Choose a package, or contact us at 016-8865619.']);
             }
 
+            $endsAt = now()->addDays(self::DAYS);
+
             return SeriesCodes::createSubscription((int) $company->id, [
                 'module_id' => Module::where('code', 'SB360-WSIS')->firstOrFail()->id,
                 'subscription_plan_id' => SubscriptionPlan::where('code', self::PLAN_CODE)->firstOrFail()->id,
                 'start_date' => today(),
-                'end_date' => self::lastDay(),
+                // the date in Malaysia is never before the application's, so the date checks stay open until trial_ends_at
+                'end_date' => $endsAt->copy()->setTimezone(self::TIMEZONE)->toDateString(),
+                'trial_ends_at' => $endsAt,
                 'status' => 'active',
                 'type' => 'new',
                 'is_trial' => true,

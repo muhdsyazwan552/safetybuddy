@@ -424,7 +424,7 @@ class DashboardController extends Controller
             'portal' => $isAdmin ? 'admin' : 'inspector',
             'endpoints' => $isAdmin
                 ? ['store' => '/site-visits', 'done' => '/inspection', 'doneToolbox' => '/inspection']
-                : ['store' => '/inspector/visits', 'done' => '/inspector/inspections', 'doneToolbox' => '/inspector/toolbox-talks'],
+                : ['store' => '/inspector/visits', 'done' => '/inspector/visits', 'doneToolbox' => '/inspector/visits'],
             'projects' => $projects,
             'categories' => \App\Models\InspectionCategory::catalogue(),
             'toolboxCategories' => \App\Models\ToolboxCategory::options(),

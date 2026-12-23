@@ -31,7 +31,7 @@ export const FAQ_ROLES = [
                     {
                         q: 'How do I start a free trial?',
                         a: [
-                            'Choose Create account on the home page and register your company. A new company gets a 3-day free trial, once. The same phone number cannot start another trial. Buying a package ends the trial.',
+                            'Choose Create account on the home page and register your company. A new company gets a 1-day free trial, once. It starts when you choose Start free trial. The same phone number cannot start another trial. Buying a package ends the trial.',
                         ],
                     },
                 ],

@@ -51,6 +51,7 @@ class DailyEmailsTest extends TestCase
             $table->unsignedBigInteger('subscription_plan_id')->nullable();
             $table->string('status');
             $table->boolean('is_trial')->default(false);
+            $table->dateTime('trial_ends_at')->nullable();
             $table->date('start_date');
             $table->date('end_date');
             $table->timestamps();
@@ -144,6 +145,30 @@ class DailyEmailsTest extends TestCase
         $this->assertCount(1, $mails);
         $this->assertSame(['Projects created' => '2'], $mails->first()->data['usage']);
         $this->assertCount(0, $this->sent('subscription-expiring'), 'a trial gets the trial email, not the package one');
+    }
+
+    public function test_a_24_hour_trial_gets_its_ending_email_on_the_one_morning_it_sees(): void
+    {
+        // now is 14 December, 8:05 in Malaysia; this one started at 3:00 this morning
+        $this->package('2026-12-15', ['is_trial' => true, 'start_date' => '2026-12-13', 'trial_ends_at' => '2026-12-14 19:00:00']);
+
+        $this->artisan('emails:daily')->assertSuccessful();
+        Carbon::setTestNow('2026-12-15 00:05:00');
+        $this->artisan('emails:daily')->assertSuccessful();
+
+        $mails = $this->sent('trial-ending');
+        $this->assertCount(1, $mails);
+        $this->assertSame('15 Dec 2026, 3:00 AM', $mails->first()->data['endDate']);
+        $this->assertFalse($mails->first()->data['endsToday']);
+    }
+
+    public function test_a_24_hour_trial_started_yesterday_ends_today(): void
+    {
+        $this->package('2026-12-14', ['is_trial' => true, 'start_date' => '2026-12-13', 'trial_ends_at' => '2026-12-14 02:00:00']);
+
+        $this->artisan('emails:daily')->assertSuccessful();
+
+        $this->assertTrue($this->sent('trial-ending')->sole()->data['endsToday']);
     }
 
     public function test_running_twice_on_the_same_day_sends_once(): void
